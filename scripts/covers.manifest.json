@@ -1,0 +1,1017 @@
+[
+  {
+    "slug": "gta-vi",
+    "title": "Grand Theft Auto VI",
+    "edition": "19 Nov 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://www.rockstargames.com/VI/_next/static/media/Jason_and_Lucia_Beach_portrait.18bejba1ja2jn.jpg",
+    "source_url": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "credit": "Rockstar Games",
+    "focal_x": 0.5,
+    "focal_y": 0,
+    "accent": "#FF375F"
+  },
+  {
+    "slug": "marvels-wolverine",
+    "title": "Marvel's Wolverine",
+    "edition": "Sep 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202605/2215/a69481c5fa50fe19f42896d84fb7cbf37ab8646801a93322.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/marvels-wolverine/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#D97706"
+  },
+  {
+    "slug": "resident-evil-requiem",
+    "title": "Resident Evil Requiem",
+    "edition": "Feb 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202512/1205/79661d7a2bdb9784749b4e57e1456ca89f7ac7bed8615aee.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/resident-evil-requiem/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#DC2626"
+  },
+  {
+    "slug": "cod-mw4",
+    "title": "Call of Duty: Modern Warfare 4",
+    "edition": "23 Okt 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://imgs.callofduty.com/content/dam/atvi/callofduty/cod-touchui/mw4/meta/MW4_LP_Meta.webp",
+    "source_url": "https://www.callofduty.com/modernwarfare4",
+    "credit": "Activision",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#EF4444"
+  },
+  {
+    "slug": "007-first-light",
+    "title": "007 First Light",
+    "edition": "27 Mar 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://blog.playstation.com/tachyon/2025/06/5d78650a856871c7fe6dc1d82c0039416452498d.jpg",
+    "source_url": "https://blog.playstation.com/2025/06/04/unveiling-007-first-light-io-interactives-james-bond-action-adventure-game",
+    "credit": "IO Interactive / PlayStation Blog",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#64748B"
+  },
+  {
+    "slug": "saros",
+    "title": "Saros",
+    "edition": "2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202509/2318/78549217df5077bea107700e077d04be6a9a4b0dfbcd821a.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/saros/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#0284C7"
+  },
+  {
+    "slug": "pragmata",
+    "title": "Pragmata",
+    "edition": "Apr 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202512/1207/40a5c97a2cf4fc4d8e32679095d77f3396eb51a9f8b2a68e.png",
+    "source_url": "https://www.playstation.com/en-us/games/pragmata/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#38BDF8",
+    "fit": "contain",
+    "background": "#FFFFFF"
+  },
+  {
+    "slug": "hades-ii",
+    "title": "Hades II",
+    "edition": "Apr 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202603/2318/cabc65dfd2ab1ffa31f51b20b7128ac69491ea9858c0daa3.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/hades-2/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#10B981"
+  },
+  {
+    "slug": "fc-27",
+    "title": "EA Sports FC 27",
+    "edition": "25 Sep 2026",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://drop-assets.ea.com/images/7yoMZ6xTTBIOiJzyuuaS9l/7df7927425c4bcfda0b1603453f2ec44/EA_FC27_STD_KeyArt_RGB_16-9_3840x2160__1_.jpg",
+    "source_url": "https://www.ea.com/games/ea-sports-fc/fc-27",
+    "credit": "EA Sports",
+    "focal_x": 0.82,
+    "focal_y": 0.5,
+    "accent": "#6C3CE9"
+  },
+  {
+    "slug": "efootball",
+    "title": "eFootball",
+    "edition": "Rutin diperbarui",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202608/1804/51aba58072e55f50d98061563deb9610226e0f18ba149787.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/efootball/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#19B5A5"
+  },
+  {
+    "slug": "nba-2k27",
+    "title": "NBA 2K27",
+    "edition": "4 Sep 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://cdn.prgloo.com/media/af785268f5db4bd8aed73a800ef433d7.jpg?width=1920&height=2880",
+    "source_url": "https://newsroom.2k.com/resources/nba-2k27-standard-edition",
+    "credit": "2K Sports",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#3454D1"
+  },
+  {
+    "slug": "wwe-2k26",
+    "title": "WWE 2K26",
+    "edition": "Mar 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202511/2716/a1a698c1912cbafeaec1744f804491492af00a1c359d5806.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/wwe-2k/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#E11D48"
+  },
+  {
+    "slug": "ufc-5",
+    "title": "EA Sports UFC 5",
+    "edition": "2023",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202309/0421/418704276d35ce02e8cb532c6ca3826cf866ad2ec66c0b17.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/ea-sports-ufc-5/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#DC2626"
+  },
+  {
+    "slug": "f1-25",
+    "title": "F1 25: 2026 Season Edition",
+    "edition": "Jun 2026",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://drop-assets.ea.com/images/2kqSbfawI7SSYCe7Xg30oV/4a8b8edd51bcbcddbbb04158521ed74f/F1_25_2026_Season_Pack_DLC_Key_Art_3840x2160_RGB.jpg",
+    "source_url": "https://www.ea.com/games/f1/f1-25",
+    "credit": "EA Sports / Codemasters",
+    "focal_x": 0.72,
+    "focal_y": 0.5,
+    "accent": "#EF4444"
+  },
+  {
+    "slug": "gran-turismo-7",
+    "title": "Gran Turismo 7",
+    "edition": "4 Mar 2022",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202109/1321/yZ7dpmjtHr1olhutHT57IFRh.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/gran-turismo-7/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.8,
+    "focal_y": 0.5,
+    "accent": "#2563EB"
+  },
+  {
+    "slug": "forza-horizon-5",
+    "title": "Forza Horizon 5",
+    "edition": "2025 (PS5)",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202501/2717/42b3ee6b1b2094212231b0b0a82824f687fc5c4dc9bde31c.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/forza-horizon-5/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#FF375F"
+  },
+  {
+    "slug": "tekken-8",
+    "title": "Tekken 8",
+    "edition": "2024",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202308/0312/aff71a0ced271048f5079b1fcf715bcb45110efc13e9704a.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/tekken-8/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#F45B69"
+  },
+  {
+    "slug": "street-fighter-6",
+    "title": "Street Fighter 6",
+    "edition": "2023",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202211/1407/XFU0aPBvtm3W2od1ZvhByAOv.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/street-fighter-6/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#FF5A3C"
+  },
+  {
+    "slug": "mortal-kombat-1",
+    "title": "Mortal Kombat 1",
+    "edition": "2023",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202305/1515/1cc63f4f4b2c9a9852fabefba4ca7eea936b1ef7867811a5.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/mortal-kombat-1/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#3B4BDB"
+  },
+  {
+    "slug": "mk-11-ultimate",
+    "title": "Mortal Kombat 11 Ultimate",
+    "edition": "2019",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202009/0123/bF1qmEL5RM6aMfL0oLcxRe8B.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/mortal-kombat-11/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#F59E0B"
+  },
+  {
+    "slug": "tekken-7",
+    "title": "Tekken 7",
+    "edition": "2017",
+    "platforms": [
+      "PS4"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/cdn/UP0700/CUSA05972_00/4yfeeKKfJdD5WzDQsoiM3xrcqPlpDLm7.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/tekken-7/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#E11D48"
+  },
+  {
+    "slug": "split-fiction",
+    "title": "Split Fiction",
+    "edition": "2025",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202502/2109/0c582584b280e3bf8872316fd4626ec084efaeb9ba436c65.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/split-fiction/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#28B5F4"
+  },
+  {
+    "slug": "it-takes-two",
+    "title": "It Takes Two",
+    "edition": "2021",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202012/0815/7CRynuLSAb0vysSC4TmZy5e4.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/it-takes-two/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#0A84FF"
+  },
+  {
+    "slug": "a-way-out",
+    "title": "A Way Out",
+    "edition": "2018",
+    "platforms": [
+      "PS4"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/cdn/UP0006/CUSA07995_00/n3DB0JqnM3vTpswFEnNUYenmqS5wSln9.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/a-way-out/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#EA580C"
+  },
+  {
+    "slug": "overcooked-2",
+    "title": "Overcooked! All You Can Eat",
+    "edition": "2020",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/img/rnd/202011/2700/hKBAhyUmI0fv5JrDxITp5rRJ.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/overcooked--all-you-can-eat",
+    "credit": "Team17 / PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#FF8FB8"
+  },
+  {
+    "slug": "sackboy",
+    "title": "Sackboy: A Big Adventure",
+    "edition": "2020",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/img/rnd/202010/1614/TJiBEQMJ9qa93lWBu4sKScY9.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/sackboy-a-big-adventure/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#38BDF8"
+  },
+  {
+    "slug": "minecraft",
+    "title": "Minecraft",
+    "edition": "PS4 / PS5",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202407/0401/670c294ded3baf4fa11068db2ec6758c63f7daeb266a35a1.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/minecraft/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#22C55E"
+  },
+  {
+    "slug": "rayman-legends",
+    "title": "Rayman Legends",
+    "edition": "2014",
+    "platforms": [
+      "PS4"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202610/1516/bcea032f15bbac70cf83c611c87a911ceb9ebfe1cd430dd1.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/rayman-legends/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#FACC15"
+  },
+  {
+    "slug": "cuphead",
+    "title": "Cuphead",
+    "edition": "2017",
+    "platforms": [
+      "PS4"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/img/cfn/11307fllh6D-IvbpCa18N0vRggVeRYWA06paTNCj3DENJMScAzW2f3ry4IwFcXBAt9kWXdZGpGoOGjxJ_e9MdordMVAosNhZ.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/cuphead/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#F59E0B",
+    "fit": "contain",
+    "background": "#FFD119"
+  },
+  {
+    "slug": "human-fall-flat",
+    "title": "Human: Fall Flat",
+    "edition": "2016",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202612/0313/ce86b82785e76620e82aa6d48ed61b6358b2687b01e98f7c.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/human-fall-flat/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#60A5FA"
+  },
+  {
+    "slug": "party-animals",
+    "title": "Party Animals",
+    "edition": "2023",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202405/0904/5a7cc905a82c67bca58a6fde83e19d22fe01865d78add83b.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/party-animals/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#FF8FB8"
+  },
+  {
+    "slug": "gang-beasts",
+    "title": "Gang Beasts",
+    "edition": "2017",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202012/0912/DaMDXP75LV9pti5nA2IALzhO.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/gang-beasts/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#F43F5E"
+  },
+  {
+    "slug": "rocket-league",
+    "title": "Rocket League",
+    "edition": "2015",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202609/1706/a03b0fde2903545c6b1e1906841e5991b52a108f9eec2e0f.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/rocket-league/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#3B82F6"
+  },
+  {
+    "slug": "brawlhalla",
+    "title": "Brawlhalla",
+    "edition": "2017",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202312/1523/74556527e4ff3c0aa86824c7297ce9ad248c35bb4a460267.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/brawlhalla/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#06B6D4"
+  },
+  {
+    "slug": "crash-team-racing",
+    "title": "Crash Team Racing Nitro-Fueled",
+    "edition": "21 Jun 2019",
+    "platforms": [
+      "PS4"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/cdn/UP0002/CUSA13795_00/NArMrNBkoQP6JFiyxllNL4F3YzEj52qQ.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/crash-team-racing-nitro-fueled/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#EA580C"
+  },
+  {
+    "slug": "lego-star-wars",
+    "title": "LEGO Star Wars: The Skywalker Saga",
+    "edition": "2022",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202112/2121/qrpfY71rsvMn6beyjgStw3cH.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/lego-star-wars-the-skywalker-saga/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#FACC15"
+  },
+  {
+    "slug": "stardew-valley",
+    "title": "Stardew Valley",
+    "edition": "2016",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/cdn/UP2456/CUSA06840_00/0WuZecPtRr7aEsQPv2nJqiPa2ZvDOpYm.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/stardew-valley/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#10B981"
+  },
+  {
+    "slug": "astro-bot",
+    "title": "Astro Bot",
+    "edition": "6 Sep 2024",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202406/0500/8f15268257b878597757fcc5f2c9545840867bc71fc863b1.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/astro-bot/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#38BDF8"
+  },
+  {
+    "slug": "spider-man-2",
+    "title": "Marvel's Spider-Man 2",
+    "edition": "2023",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202306/1219/1c7b75d8ed9271516546560d219ad0b22ee0a263b4537bd8.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/marvels-spider-man-2/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#FF453A"
+  },
+  {
+    "slug": "god-of-war-ragnarok",
+    "title": "God of War Ragnarök",
+    "edition": "2022",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202207/1117/utLG9UiwvCptEdEjHb0yiFna.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/god-of-war-ragnarok/",
+    "credit": "Santa Monica Studio / PlayStation Blog",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#0EA5E9",
+    "trim_top": 0.27
+  },
+  {
+    "slug": "ghost-of-yotei",
+    "title": "Ghost of Yōtei",
+    "edition": "2 Okt 2025",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202504/2116/050bb77f895515e0b0e906b0b9d75b6174b37eece097b462.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/ghost-of-yotei/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#E11D48"
+  },
+  {
+    "slug": "ghost-of-tsushima",
+    "title": "Ghost of Tsushima Director's Cut",
+    "edition": "2021",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202106/2322/c16gs6a7lbAYzPf7ZTikbH1c.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/ghost-of-tsushima/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#DC2626"
+  },
+  {
+    "slug": "elden-ring-nightreign",
+    "title": "Elden Ring Nightreign",
+    "edition": "2025",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202501/2901/9ff4b9fde2b7dce20fa282961454b7a81695d598eb5c7404.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/elden-ring-nightreign/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#30D158"
+  },
+  {
+    "slug": "black-myth-wukong",
+    "title": "Black Myth: Wukong",
+    "edition": "2024",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202405/2117/bd406f42e9352fdb398efcf21a4ffe575b2306ac40089d21.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/black-myth-wukong/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#FFD60A"
+  },
+  {
+    "slug": "monster-hunter-wilds",
+    "title": "Monster Hunter Wilds",
+    "edition": "2025",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202409/0506/aa5c40ba185302dfcc88edc276a876fdc6c516c4db07ec9d.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/monster-hunter-wilds/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#26C485"
+  },
+  {
+    "slug": "red-dead-redemption-2",
+    "title": "Red Dead Redemption 2",
+    "edition": "2018",
+    "platforms": [
+      "PS4"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/cdn/UP1004/CUSA03041_00/Hpl5MtwQgOVF9vJqlfui6SDB5Jl4oBSq.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/red-dead-redemption-2/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#DC2626"
+  },
+  {
+    "slug": "gta-v",
+    "title": "Grand Theft Auto V",
+    "edition": "2013",
+    "platforms": [
+      "PS4",
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202202/2816/K6mmm89oNII1iI1aqaClO0wh.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/grand-theft-auto-v/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#1D1A2F"
+  },
+  {
+    "slug": "the-last-of-us-part-i",
+    "title": "The Last of Us Part I",
+    "edition": "2022",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202206/0720/eEczyEMDd2BLa3dtkGJVE9Id.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/the-last-of-us-part-i/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#16A34A"
+  },
+  {
+    "slug": "clair-obscur-expedition-33",
+    "title": "Clair Obscur: Expedition 33",
+    "edition": "24 Apr 2025",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202501/2217/e5833a53529ff9879e87689f1e8b04d45ba7e6c97fa791e2.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/clair-obscur--expedition-33/",
+    "credit": "Kepler Interactive / PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "accent": "#A855F7"
+  },
+  {
+    "slug": "battlefield-6",
+    "title": "Battlefield 6",
+    "edition": "Okt 2025",
+    "platforms": [
+      "PS5"
+    ],
+    "mode": "official_art",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202507/2514/606363ddf40fc2a7ec23f78f5310de1d41008d316dc2c98d.png?h=1920",
+    "source_url": "https://www.playstation.com/en-us/games/battlefield-6/",
+    "credit": "PlayStation Store",
+    "focal_x": 0.5,
+    "focal_y": 0.42,
+    "accent": "#0284C7"
+  },
+  {
+    "slug": "catan",
+    "title": "Catan",
+    "edition": "1995",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://www.catan.com/",
+    "credit": "CATAN Studio",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "C",
+    "accent": "#FF5A3C"
+  },
+  {
+    "slug": "uno",
+    "title": "UNO",
+    "edition": "1971",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://shop.mattel.com/",
+    "credit": "Mattel",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "U",
+    "accent": "#FFC93C"
+  },
+  {
+    "slug": "monopoly",
+    "title": "Monopoly",
+    "edition": "1935",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://shop.hasbro.com/",
+    "credit": "Hasbro",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "M",
+    "accent": "#19B5A5"
+  },
+  {
+    "slug": "codenames",
+    "title": "Codenames",
+    "edition": "2015",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://czechgames.com/",
+    "credit": "Czech Games Edition",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "C",
+    "accent": "#3B4BDB"
+  },
+  {
+    "slug": "exploding-kittens",
+    "title": "Exploding Kittens",
+    "edition": "2015",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://www.explodingkittens.com/",
+    "credit": "Exploding Kittens",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "EK",
+    "accent": "#FF8FB8"
+  },
+  {
+    "slug": "splendor",
+    "title": "Splendor",
+    "edition": "2014",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://www.spacecowboys.fr/",
+    "credit": "Space Cowboys / Asmodee",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "S",
+    "accent": "#3B4BDB"
+  },
+  {
+    "slug": "jenga",
+    "title": "Jenga",
+    "edition": "1983",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://shop.hasbro.com/",
+    "credit": "Hasbro",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "J",
+    "accent": "#D97706"
+  },
+  {
+    "slug": "ultimate-werewolf",
+    "title": "Ultimate Werewolf",
+    "edition": "2008",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://beziergames.com/",
+    "credit": "Bezier Games",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "UW",
+    "accent": "#7C3AED"
+  },
+  {
+    "slug": "ticket-to-ride",
+    "title": "Ticket to Ride",
+    "edition": "2004",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://www.daysofwonder.com/",
+    "credit": "Days of Wonder",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "TR",
+    "accent": "#2563EB"
+  },
+  {
+    "slug": "carcassonne",
+    "title": "Carcassonne",
+    "edition": "2000",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://www.zmangames.com/",
+    "credit": "Z-Man Games",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "C",
+    "accent": "#0EA5E9"
+  },
+  {
+    "slug": "dixit",
+    "title": "Dixit",
+    "edition": "2008",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://www.libellud.com/",
+    "credit": "Libellud",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "D",
+    "accent": "#9333EA"
+  },
+  {
+    "slug": "pandemic",
+    "title": "Pandemic",
+    "edition": "2008",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://www.zmangames.com/",
+    "credit": "Z-Man Games",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "P",
+    "accent": "#0D9488"
+  },
+  {
+    "slug": "cluedo",
+    "title": "Cluedo",
+    "edition": "1949",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://shop.hasbro.com/",
+    "credit": "Hasbro",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "C",
+    "accent": "#B91C1C"
+  },
+  {
+    "slug": "taboo",
+    "title": "Taboo",
+    "edition": "1989",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://shop.hasbro.com/",
+    "credit": "Hasbro",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "T",
+    "accent": "#EC4899"
+  },
+  {
+    "slug": "azul",
+    "title": "Azul",
+    "edition": "2017",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://www.nextmovegames.com/",
+    "credit": "Next Move Games",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "A",
+    "accent": "#0EA5E9"
+  },
+  {
+    "slug": "kingdomino",
+    "title": "Kingdomino",
+    "edition": "2016",
+    "platforms": [
+      "BOARD"
+    ],
+    "mode": "typography",
+    "source_url": "https://blueorangegames.com/",
+    "credit": "Blue Orange Games",
+    "focal_x": 0.5,
+    "focal_y": 0.5,
+    "monogram": "K",
+    "accent": "#16A34A"
+  }
+]
