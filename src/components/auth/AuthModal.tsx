@@ -6,92 +6,83 @@ import { useVenue } from "@/lib/realtime/VenueProvider";
 interface AuthModalProps {
   open: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (identity?: { nickname: string; phone: string }) => void;
   subtitle?: string;
-}
-
-function GoogleLogoSvg() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <path
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-        fill="#4285F4"
-      />
-      <path
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-        fill="#34A853"
-      />
-      <path
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-        fill="#FBBC05"
-      />
-      <path
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-        fill="#EA4335"
-      />
-    </svg>
-  );
+  initialMode?: "guest" | "staff";
+  submitLabel?: string;
 }
 
 export function AuthModal({
   open,
   onClose,
   onSuccess,
-  subtitle = "Masuk atau daftar akun terlebih dahulu untuk mengunci meja dan menyimpan kode booking.",
+  subtitle = "Cukup isi nama panggilan dan nomor WhatsApp aktif untuk mengunci meja dan menyimpan tiket.",
+  initialMode = "guest",
+  submitLabel = "Simpan & Lanjut Booking →",
 }: AuthModalProps) {
-  const { loginDemo } = useVenue();
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [nickname, setNickname] = useState("");
+  const { isDemoLocal, currentUser, loginAsGuest, loginWithEmail } = useVenue();
+  const [mode, setMode] = useState<"guest" | "staff">(initialMode);
+
+  // Guest booking fields (ala necutbarber.shop — tanpa password & tanpa Google)
+  const [nickname, setNickname] = useState(
+    currentUser.nickname !== "Pemain Tamu" ? currentUser.nickname : ""
+  );
+  const [phone, setPhone] = useState(currentUser.phone ?? "");
+
+  // Staff/Admin login fields
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleGuestSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const cleanEmail = email.trim();
-    if (!cleanEmail || !cleanEmail.includes("@")) {
-      setError("Masukkan alamat email yang valid.");
-      return;
-    }
-    if (password.trim().length < 4) {
-      setError("Kata sandi minimal 4 karakter.");
-      return;
-    }
-    if (mode === "register" && nickname.trim().length < 2) {
-      setError("Nama panggilan minimal 2 karakter.");
-      return;
-    }
-
-    const derivedName =
-      nickname.trim() ||
-      cleanEmail.split("@")[0].replace(/[._-]+/g, " ").trim() ||
-      "Pemain";
-
-    loginDemo({
-      nickname: derivedName,
-      email: cleanEmail,
-      provider: "email",
-    });
+    if (submitting) return;
     setError(null);
-    onSuccess?.();
+    setSubmitting(true);
+    try {
+      const res = await loginAsGuest({ nickname, phone });
+      if (!res.ok) {
+        setError(res.error ?? "Periksa kembali nama dan nomor WhatsApp.");
+        return;
+      }
+      onSuccess?.({ nickname: nickname.trim(), phone: phone.trim() });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleGoogleLogin = () => {
-    loginDemo({
-      nickname: "Pemain Google",
-      email: "pemain.demo@gmail.com",
-      provider: "google",
-    });
+  const handleStaffSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setError("Masukkan alamat email staf/admin yang valid.");
+      return;
+    }
+    if (password.trim().length < (isDemoLocal ? 4 : 6)) {
+      setError(`Kata sandi minimal ${isDemoLocal ? 4 : 6} karakter.`);
+      return;
+    }
     setError(null);
-    onSuccess?.();
+    setSubmitting(true);
+    try {
+      const res = await loginWithEmail({
+        mode: "login",
+        email: cleanEmail,
+        password: password.trim(),
+      });
+      if (!res.ok) {
+        setError(res.error ?? "Email atau kata sandi salah.");
+        return;
+      }
+      onSuccess?.({ nickname: nickname.trim(), phone: phone.trim() });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -106,22 +97,28 @@ export function AuthModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#38BDF8]">
-              Demo Akun Booking
+              {mode === "staff"
+                ? "Portal Staf & Admin"
+                : isDemoLocal
+                  ? "Booking Cepat · Demo"
+                  : "Booking Cepat"}
             </span>
             <h3 className="font-display mt-2 text-2xl">
-              {mode === "login" ? "Masuk untuk Booking" : "Daftar Akun Baru"}
+              {mode === "staff" ? "Masuk Staf / Admin" : "Atas Nama Siapa?"}
             </h3>
             <p
               className="mt-1 text-xs leading-relaxed"
               style={{ color: "var(--ink-muted)" }}
             >
-              {subtitle}
+              {mode === "staff"
+                ? "Khusus pemilik dan kasir Rental.in untuk mengelola sesi meja."
+                : subtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog login"
+            aria-label="Tutup dialog"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold transition-colors hover:bg-white/10"
             style={{
               backgroundColor: "var(--paper)",
@@ -132,84 +129,18 @@ export function AuthModal({
           </button>
         </div>
 
-        {/* Tombol Google Resmi */}
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          className="mt-5 flex w-full items-center justify-center gap-3 rounded-2xl border bg-white px-4 py-3 text-sm font-bold text-[#1F2937] shadow-sm transition-transform hover:-translate-y-0.5 active:translate-y-0"
-          style={{ borderColor: "rgba(255,255,255,0.2)" }}
-        >
-          <GoogleLogoSvg />
-          <span>Lanjutkan dengan Google</span>
-        </button>
-
-        <div className="my-4 flex items-center gap-3">
-          <div
-            className="h-px flex-1"
-            style={{ backgroundColor: "var(--border-ink)" }}
-          />
-          <span
-            className="text-[11px] font-semibold uppercase tracking-wider"
-            style={{ color: "var(--ink-muted)" }}
-          >
-            atau dengan email
-          </span>
-          <div
-            className="h-px flex-1"
-            style={{ backgroundColor: "var(--border-ink)" }}
-          />
-        </div>
-
-        {/* Switch Masuk / Daftar */}
-        <div
-          className="grid grid-cols-2 gap-1 rounded-xl border p-1"
-          style={{
-            backgroundColor: "var(--paper)",
-            borderColor: "var(--border-ink)",
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setMode("login");
-              setError(null);
-            }}
-            className="rounded-lg py-1.5 text-xs font-bold transition-colors"
-            style={{
-              backgroundColor:
-                mode === "login" ? "var(--biru-tinta)" : "transparent",
-              color: mode === "login" ? "#FFF4DC" : "var(--ink-muted)",
-            }}
-          >
-            Masuk
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("register");
-              setError(null);
-            }}
-            className="rounded-lg py-1.5 text-xs font-bold transition-colors"
-            style={{
-              backgroundColor:
-                mode === "register" ? "var(--biru-tinta)" : "transparent",
-              color: mode === "register" ? "#FFF4DC" : "var(--ink-muted)",
-            }}
-          >
-            Daftar
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-          {mode === "register" && (
+        {mode === "guest" ? (
+          <form onSubmit={handleGuestSubmit} className="mt-5 space-y-3.5">
             <div>
-              <label className="text-xs font-bold">Nama Panggilan</label>
+              <label className="text-xs font-bold">Nama Panggilan / Lengkap</label>
               <input
                 type="text"
+                maxLength={32}
+                required
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
                 placeholder="Contoh: Raka"
-                className="mt-1 w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-[#38BDF8]"
+                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[#38BDF8]"
                 style={{
                   backgroundColor: "var(--paper)",
                   borderColor: "var(--border-ink)",
@@ -217,59 +148,127 @@ export function AuthModal({
                 }}
               />
             </div>
-          )}
 
-          <div>
-            <label className="text-xs font-bold">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@email.com"
-              className="mt-1 w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-[#38BDF8]"
-              style={{
-                backgroundColor: "var(--paper)",
-                borderColor: "var(--border-ink)",
-                color: "var(--ink)",
-              }}
-            />
-          </div>
+            <div>
+              <label className="text-xs font-bold">Nomor WhatsApp</label>
+              <input
+                type="tel"
+                inputMode="tel"
+                maxLength={20}
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Contoh: 081234567890"
+                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm font-mono outline-none focus:border-[#38BDF8]"
+                style={{
+                  backgroundColor: "var(--paper)",
+                  borderColor: "var(--border-ink)",
+                  color: "var(--ink)",
+                }}
+              />
+            </div>
 
-          <div>
-            <label className="text-xs font-bold">Kata Sandi</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimal 4 karakter"
-              className="mt-1 w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-[#38BDF8]"
-              style={{
-                backgroundColor: "var(--paper)",
-                borderColor: "var(--border-ink)",
-                color: "var(--ink)",
-              }}
-            />
-          </div>
+            {error && (
+              <p
+                className="rounded-xl p-2.5 text-xs font-bold"
+                style={{ backgroundColor: "var(--tomat)", color: "#fff" }}
+              >
+                {error}
+              </p>
+            )}
 
-          {error && (
-            <p
-              className="rounded-xl p-2.5 text-xs font-bold"
-              style={{ backgroundColor: "var(--tomat)", color: "#fff" }}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="sticker-btn mt-1 w-full rounded-2xl py-3 text-sm font-bold text-[#0B0C10] disabled:opacity-60"
+              style={{ backgroundColor: "#38BDF8" }}
             >
-              {error}
-            </p>
-          )}
+              {submitting ? "Menyimpan..." : submitLabel}
+            </button>
 
-          <button
-            type="submit"
-            className="sticker-btn mt-1 w-full rounded-2xl py-3 text-sm font-bold text-[#0B0C10]"
-            style={{ backgroundColor: "#38BDF8" }}
-          >
-            {mode === "login"
-              ? "Masuk & Lanjut Booking →"
-              : "Daftar & Lanjut Booking →"}
-          </button>
-        </form>
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("staff");
+                  setError(null);
+                }}
+                className="text-[11px] font-semibold underline opacity-65 transition-opacity hover:opacity-100"
+                style={{ color: "var(--ink-muted)" }}
+              >
+                Masuk sebagai Staf / Admin
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleStaffSubmit} className="mt-5 space-y-3.5">
+            <div>
+              <label className="text-xs font-bold">Email Staf / Admin</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@rentalin.id"
+                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[#38BDF8]"
+                style={{
+                  backgroundColor: "var(--paper)",
+                  borderColor: "var(--border-ink)",
+                  color: "var(--ink)",
+                }}
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold">Kata Sandi</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimal 6 karakter"
+                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[#38BDF8]"
+                style={{
+                  backgroundColor: "var(--paper)",
+                  borderColor: "var(--border-ink)",
+                  color: "var(--ink)",
+                }}
+              />
+            </div>
+
+            {error && (
+              <p
+                className="rounded-xl p-2.5 text-xs font-bold"
+                style={{ backgroundColor: "var(--tomat)", color: "#fff" }}
+              >
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="sticker-btn mt-1 w-full rounded-2xl py-3 text-sm font-bold text-[#0B0C10] disabled:opacity-60"
+              style={{ backgroundColor: "#38BDF8" }}
+            >
+              {submitting ? "Memeriksa..." : "Masuk ke Panel Staf →"}
+            </button>
+
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("guest");
+                  setError(null);
+                }}
+                className="text-[11px] font-semibold underline opacity-65 transition-opacity hover:opacity-100"
+                style={{ color: "var(--ink-muted)" }}
+              >
+                ← Kembali ke Booking Pelanggan
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

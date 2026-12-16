@@ -572,11 +572,14 @@ export default function GradientASCII({
     fontFamily: fontFamily || DEFAULT_FONT,
     dpr,
   };
+  const colorsKey = palette.join(",");
+  const settingsKey = `${colorsKey}|${shape}|${characters}|${cellSize}|${density}|${glyphOpacity}|${glow}|${depthOfField}|${flicker}|${softness}|${scale}|${flow}|${speed}|${gradientOpacity}|${grain}|${variation}|${mouseInteraction}|${scrambleRadius}|${clickEffect}|${intro}|${lightMode}|${fontFamily}|${dpr ?? ""}`;
   const settingsRef = useRef(settings);
   useEffect(() => {
     settingsRef.current = settings;
     wakeRef.current?.();
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsKey]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -801,7 +804,7 @@ export default function GradientASCII({
       const s = settingsRef.current;
       view.width = Math.max(1, container.clientWidth);
       view.height = Math.max(1, container.clientHeight);
-      view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.max(1, Math.round(view.width * view.ratio));
       canvas.height = Math.max(1, Math.round(view.height * view.ratio));
       sizeTarget(
@@ -863,6 +866,12 @@ export default function GradientASCII({
           return;
         }
         ready = true;
+      }
+      const interactiveActive =
+        introClock < 1 || clicks.length > 0 || trail.length > 0;
+      if (last && !interactiveActive && now - last < 30) {
+        raf = requestAnimationFrame(frame);
+        return;
       }
       const s = settingsRef.current;
       const dt = last ? clamp((now - last) / 1000, 0.001, 0.05) : 1 / 60;

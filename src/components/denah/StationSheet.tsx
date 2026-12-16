@@ -4,10 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AuthModal } from "@/components/auth/AuthModal";
-import { STATION_GAME_MAP } from "@/data/seed";
 import { formatCountdown, formatRupiah } from "@/lib/domain/codes";
 import { STATUS_META } from "@/lib/domain/stationStatus";
-import { useVenue } from "@/lib/realtime/VenueProvider";
+import { useVenue, useVenueClock } from "@/lib/realtime/VenueProvider";
 import type { StationComputedState } from "@/types/rentalin";
 
 interface StationSheetProps {
@@ -78,13 +77,22 @@ export function StationSheet({
   onClose,
 }: StationSheetProps) {
   const router = useRouter();
-  const { nowMs, games, bookings, createBooking, joinQueue, currentUser } =
-    useVenue();
+  const {
+    games,
+    stationGamesMap,
+    bookings,
+    createBooking,
+    joinQueue,
+    currentUser,
+  } = useVenue();
+  const nowMs = useVenueClock();
   const [startTimeStr, setStartTimeStr] = useState("13:00");
   const [endTimeStr, setEndTimeStr] = useState("15:00");
   const [partySize, setPartySize] = useState(2);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"book" | "queue">("book");
+  const [submitting, setSubmitting] = useState(false);
 
   const stationId = state?.station.id ?? "";
   const session = state?.session ?? null;
@@ -100,7 +108,12 @@ export function StationSheet({
     }
     for (const b of bookings) {
       if (b.station_id !== stationId) continue;
-      if (b.status !== "confirmed" && b.status !== "checked_in") continue;
+      const active =
+        b.status === "confirmed" ||
+        b.status === "checked_in" ||
+        (b.status === "pending" &&
+          (!b.expires_at || Date.parse(b.expires_at) > nowMs));
+      if (!active) continue;
       list.push({ start: Date.parse(b.start_at), end: Date.parse(b.end_at) });
     }
     return list.sort((a, b) => a.start - b.start);
@@ -226,9 +239,18 @@ export function StationSheet({
 
   if (!state || typeof document === "undefined") return null;
 
-  const { station, status, remainingMs } = state;
+  const { station, status } = state;
+  const liveTargetIso =
+    state.hold && !state.hold.claimed
+      ? state.hold.expires_at
+      : session && !session.closed_at
+        ? session.ends_at
+        : null;
+  const remainingMs = liveTargetIso
+    ? Math.max(0, Date.parse(liveTargetIso) - nowMs)
+    : state.remainingMs;
   const meta = STATUS_META[status];
-  const installedIds = STATION_GAME_MAP[station.id] ?? [];
+  const installedIds = stationGamesMap[station.id] ?? [];
   const installedGames = games.filter((g) => installedIds.includes(g.id));
 
   const latestBusyEnd =
@@ -240,48 +262,81 @@ export function StationSheet({
     ? Math.round((station.price_per_hour / 60) * timeEval.durationMin)
     : 0;
 
-  const proceedBooking = () => {
+  const proceedBooking = async (identity?: { nickname: string; phone: string }) => {
+    if (submitting) return;
     if (!timeEval.valid) {
       setFeedback(timeEval.error ?? "Periksa kembali jam main Anda.");
       return;
     }
-    const res = createBooking({
-      stationId: station.id,
-      startMs: timeEval.startMs,
-      hours: timeEval.durationMin / 60,
-      endMs: timeEval.endMs,
-      gameId: installedGames[0]?.id ?? null,
-      partySize,
-    });
-    if (!res.ok || !res.booking) {
-      setFeedback(res.error ?? "Gagal memesan meja.");
-      return;
+    setSubmitting(true);
+    try {
+      const res = await createBooking({
+        stationId: station.id,
+        startMs: timeEval.startMs,
+        hours: timeEval.durationMin / 60,
+        endMs: timeEval.endMs,
+        gameId: installedGames[0]?.id ?? null,
+        partySize,
+        customerName: identity?.nickname ?? currentUser.nickname,
+        customerPhone: identity?.phone ?? currentUser.phone,
+      });
+      if (!res.ok || !res.booking) {
+        setFeedback(res.error ?? "Gagal memesan meja.");
+        return;
+      }
+      router.push(`/booking/${res.booking.code}`);
+    } finally {
+      setSubmitting(false);
     }
-    router.push(`/booking/${res.booking.code}`);
   };
+
+  const needsGuestIdentity =
+    currentUser.provider !== "email" &&
+    (!currentUser.phone || currentUser.nickname === "Pemain Tamu");
 
   const handleBook = () => {
     if (!timeEval.valid) {
       setFeedback(timeEval.error ?? "Periksa kembali jam main Anda.");
       return;
     }
-    if (currentUser.isGuest) {
+    if (needsGuestIdentity) {
+      setPendingAction("book");
       setShowAuthModal(true);
       return;
     }
-    proceedBooking();
+    void proceedBooking();
+  };
+
+  const proceedQueue = async (identity?: { nickname: string; phone: string }) => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const nick = identity?.nickname ?? currentUser.nickname;
+      const res = await joinQueue({
+        stationType: station.type,
+        gameId: installedGames[0]?.id ?? null,
+        partySize,
+        nickname: nick,
+      });
+      if (!res.ok) {
+        setFeedback(res.error ?? "Gagal masuk antrean.");
+        return;
+      }
+      setFeedback(
+        `Masuk antrean ${station.type.toUpperCase()} atas nama ${nick}.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleQueue = () => {
-    joinQueue({
-      stationType: station.type,
-      gameId: installedGames[0]?.id ?? null,
-      partySize,
-      nickname: currentUser.nickname,
-    });
-    setFeedback(
-      `Masuk antrean ${station.type.toUpperCase()} atas nama ${currentUser.nickname}.`
-    );
+    if (needsGuestIdentity) {
+      setPendingAction("queue");
+      setShowAuthModal(true);
+      return;
+    }
+    void proceedQueue();
   };
 
   return createPortal(
@@ -568,15 +623,17 @@ export function StationSheet({
             <>
               <button
                 type="button"
-                disabled={!timeEval.valid}
+                disabled={!timeEval.valid || submitting}
                 onClick={handleBook}
                 className="flex-1 rounded-full bg-[#CFE9FF] py-3 text-sm font-extrabold text-[#0B0F17] transition-transform hover:-translate-y-0.5 disabled:opacity-40"
               >
-                {timeEval.valid
-                  ? `Booking ${startTimeStr}–${endTimeStr} · ${formatRupiah(
-                      computedPrice
-                    )}`
-                  : "Atur Jam Main (10.20–21.00)"}
+                {submitting
+                  ? "Memproses..."
+                  : timeEval.valid
+                    ? `Booking ${startTimeStr}–${endTimeStr} · ${formatRupiah(
+                        computedPrice
+                      )}`
+                    : "Atur Jam Main (10.20–21.00)"}
               </button>
               {status !== "kosong" && (
                 <button
@@ -595,9 +652,13 @@ export function StationSheet({
       <AuthModal
         open={showAuthModal}
         onClose={() => setShowAuthModal(false)}
-        onSuccess={() => {
+        onSuccess={(identity) => {
           setShowAuthModal(false);
-          proceedBooking();
+          if (pendingAction === "queue") {
+            void proceedQueue(identity);
+          } else {
+            void proceedBooking(identity);
+          }
         }}
       />
     </div>,

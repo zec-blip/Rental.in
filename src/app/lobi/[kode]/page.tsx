@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { AuthModal } from "@/components/auth/AuthModal";
 import { KOSI_AVATARS } from "@/data/seed";
 import { Kosi } from "@/components/ui/Kosi";
 import { useVenue } from "@/lib/realtime/VenueProvider";
@@ -15,6 +16,7 @@ function LobbyRoomContent() {
   const code = (params.kode ?? "").toUpperCase();
 
   const {
+    isDemoLocal,
     lobbies,
     games,
     currentUser,
@@ -28,6 +30,8 @@ function LobbyRoomContent() {
   const [copied, setCopied] = useState(false);
   const [reactionBanner, setReactionBanner] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   if (!lobby) {
     return (
@@ -63,14 +67,64 @@ function LobbyRoomContent() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleLock = () => {
+  const handleLock = async () => {
+    if (busyAction) return;
     setErrorMsg(null);
-    const res = lockLobby(lobby.code);
-    if (!res.ok || !res.bookingCode) {
-      setErrorMsg(res.error ?? "Gagal mengunci meja.");
+    setBusyAction(true);
+    try {
+      const res = await lockLobby(lobby.code);
+      if (!res.ok || !res.bookingCode) {
+        setErrorMsg(res.error ?? "Gagal mengunci meja.");
+        return;
+      }
+      router.push(`/booking/${res.bookingCode}`);
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const needsGuestIdentity =
+    !isDemoLocal &&
+    currentUser.provider !== "email" &&
+    (!currentUser.phone || currentUser.nickname === "Pemain Tamu");
+
+  const handleJoinThisLobby = async (identity?: {
+    nickname: string;
+    phone: string;
+  }) => {
+    if (!identity && needsGuestIdentity) {
+      setShowAuthModal(true);
       return;
     }
-    router.push(`/booking/${res.bookingCode}`);
+    if (busyAction) return;
+    setErrorMsg(null);
+    setBusyAction(true);
+    try {
+      const res = await joinLobby(
+        lobby.code,
+        identity?.nickname ?? currentUser.nickname,
+        currentUser.avatar
+      );
+      if (!res.ok) {
+        setErrorMsg(res.error ?? "Gagal gabung lobi.");
+      }
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleToggleReady = async () => {
+    if (busyAction) return;
+    setErrorMsg(null);
+    setBusyAction(true);
+    try {
+      const res = await toggleLobbyReady(lobby.code);
+      if (!res.ok) {
+        setErrorMsg(res.error ?? "Gagal mengubah status siap.");
+      }
+    } finally {
+      setBusyAction(false);
+    }
   };
 
   return (
@@ -110,7 +164,7 @@ function LobbyRoomContent() {
             >
               {copied ? "Link Disalin!" : "Salin Link Ajak"}
             </button>
-            {lobby.status === "open" && (
+            {isDemoLocal && lobby.status === "open" && (
               <button
                 type="button"
                 onClick={() => simulateBotJoinLobby(lobby.code)}
@@ -250,13 +304,12 @@ function LobbyRoomContent() {
         {!isMember ? (
           <button
             type="button"
-            onClick={() =>
-              joinLobby(lobby.code, currentUser.nickname, currentUser.avatar)
-            }
-            className="sticker-btn flex-1 rounded-2xl py-3.5 text-sm font-bold"
+            disabled={busyAction}
+            onClick={() => void handleJoinThisLobby()}
+            className="sticker-btn flex-1 rounded-2xl py-3.5 text-sm font-bold disabled:opacity-60"
             style={{ backgroundColor: "var(--kuning)", color: "#1D1A2F" }}
           >
-            Gabung ke Lobi Ini
+            {busyAction ? "Bergabung..." : "Gabung ke Lobi Ini"}
           </button>
         ) : lobby.status === "locked" && lobby.booking_code ? (
           <Link
@@ -270,8 +323,9 @@ function LobbyRoomContent() {
           <>
             <button
               type="button"
-              onClick={() => toggleLobbyReady(lobby.code)}
-              className="sticker-btn flex-1 rounded-2xl py-3.5 text-sm font-bold"
+              disabled={busyAction}
+              onClick={handleToggleReady}
+              className="sticker-btn flex-1 rounded-2xl py-3.5 text-sm font-bold disabled:opacity-60"
               style={{
                 backgroundColor: myMember?.is_ready
                   ? "var(--abu-hangus)"
@@ -284,18 +338,31 @@ function LobbyRoomContent() {
 
             <button
               type="button"
-              disabled={!quorumMet}
+              disabled={!quorumMet || busyAction}
               onClick={handleLock}
               className="sticker-btn flex-1 rounded-2xl py-3.5 text-sm font-bold text-white disabled:opacity-45"
               style={{ backgroundColor: "var(--tomat)" }}
             >
-              {quorumMet
-                ? "Kunci Meja Terbaik Sekarang →"
-                : `Butuh ${lobby.quorum - readyCount} Pemain Siap Lagi`}
+              {busyAction
+                ? "Mengunci Meja..."
+                : quorumMet
+                  ? "Kunci Meja Terbaik Sekarang →"
+                  : `Butuh ${lobby.quorum - readyCount} Pemain Siap Lagi`}
             </button>
           </>
         )}
       </div>
+
+      <AuthModal
+        open={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        subtitle="Isi nama panggilan dan nomor WhatsApp aktif untuk bergabung ke lobi."
+        submitLabel="Simpan & Gabung Lobi →"
+        onSuccess={(identity) => {
+          setShowAuthModal(false);
+          void handleJoinThisLobby(identity);
+        }}
+      />
     </div>
   );
 }

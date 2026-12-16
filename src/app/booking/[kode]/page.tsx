@@ -129,24 +129,88 @@ function formatDurationId(totalMinutes: number): string {
 function BookingTicketContent() {
   const params = useParams<{ kode: string }>();
   const code = (params.kode ?? "").toUpperCase();
-  const { bookings, stations, games, currentUser } = useVenue();
+  const {
+    isDemoLocal,
+    bookings,
+    stations,
+    games,
+    currentUser,
+    refreshVenueData,
+    markLocalBookingPaid,
+  } = useVenue();
 
+  const [fetchedBooking, setFetchedBooking] = useState<
+    (typeof bookings)[number] | null
+  >(null);
+  const [lookupDoneCode, setLookupDoneCode] = useState<string | null>(null);
   const [selectedMethodId, setSelectedMethodId] = useState("qris");
-  const [paid, setPaid] = useState(false);
-  const [paidAt, setPaidAt] = useState<string>("");
+  const [paidOverride, setPaidOverride] = useState(false);
+  const [paidAtOverride, setPaidAtOverride] = useState<string>("");
+  const [orderIdOverride, setOrderIdOverride] = useState<string>("");
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [remainingPaySec, setRemainingPaySec] = useState(600);
 
+  const booking = bookings.find((b) => b.code === code) ?? fetchedBooking;
+  const loadingLookup = !isDemoLocal && Boolean(code) && !booking && lookupDoneCode !== code;
+  const isAlreadyConfirmed =
+    booking?.status === "confirmed" || booking?.status === "checked_in";
+  const paid = paidOverride || Boolean(isAlreadyConfirmed);
+
   useEffect(() => {
-    if (paid) return;
+    if (isDemoLocal || !code) return;
+    let active = true;
+    fetch(`/api/bookings?code=${encodeURIComponent(code)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { ok?: boolean; booking?: (typeof bookings)[number] } | null) => {
+        if (!active) return;
+        if (json?.ok && json.booking) {
+          setFetchedBooking(json.booking);
+          if (json.booking.payment_method) {
+            setSelectedMethodId(json.booking.payment_method);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLookupDoneCode(code);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isDemoLocal, code]);
+
+  useEffect(() => {
+    if (!booking?.expires_at || paid) return;
+    const syncRemaining = () => {
+      const sec = Math.max(
+        0,
+        Math.floor((Date.parse(booking.expires_at!) - Date.now()) / 1000)
+      );
+      setRemainingPaySec(sec);
+    };
+    syncRemaining();
+    const id = setInterval(syncRemaining, 1000);
+    return () => clearInterval(id);
+  }, [booking?.expires_at, paid]);
+
+  useEffect(() => {
+    if (booking?.expires_at || paid) return;
     const id = setInterval(() => {
       setRemainingPaySec((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(id);
-  }, [paid]);
+  }, [booking?.expires_at, paid]);
 
-  const booking = bookings.find((b) => b.code === code);
   const station = stations.find((s) => s.id === booking?.station_id);
   const game = games.find((g) => g.id === booking?.game_id);
+
+  if (!booking && loadingLookup) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-12 text-center text-sm text-slate-400">
+        Memuat detail tiket {code}...
+      </div>
+    );
+  }
 
   if (!booking) {
     return (
@@ -169,16 +233,36 @@ function BookingTicketContent() {
     15,
     Math.round((endDate.getTime() - startDate.getTime()) / 60000)
   );
-  const totalPrice = Math.round(
-    ((station?.price_per_hour ?? 10000) / 60) * durationMinutes
-  );
+  const totalPrice =
+    booking.amount_idr && booking.amount_idr > 0
+      ? booking.amount_idr
+      : Math.round(
+          ((station?.price_per_hour ?? 10000) / 60) * durationMinutes
+        );
 
+  const effectiveMethodId = booking.payment_method ?? selectedMethodId;
   const selectedMethod =
-    PAYMENT_METHODS.find((m) => m.id === selectedMethodId) ?? PAYMENT_METHODS[0];
-  const orderId = `ORD-${booking.code}-${startDate
-    .getHours()
-    .toString()
-    .padStart(2, "0")}${startDate.getMinutes().toString().padStart(2, "0")}`;
+    PAYMENT_METHODS.find((m) => m.id === effectiveMethodId) ?? PAYMENT_METHODS[0];
+  const orderId =
+    orderIdOverride ||
+    booking.order_id ||
+    `ORD-${booking.code}-${startDate
+      .getHours()
+      .toString()
+      .padStart(2, "0")}${startDate.getMinutes().toString().padStart(2, "0")}`;
+
+  const fmtDateTime = (isoOrDate: string | Date) =>
+    new Date(isoOrDate).toLocaleString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  const paidAt =
+    paidAtOverride ||
+    (booking.paid_at ? fmtDateTime(booking.paid_at) : fmtDateTime(new Date()));
 
   const fmtTime = (d: Date) =>
     d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
@@ -190,20 +274,52 @@ function BookingTicketContent() {
   });
 
   const handlePaymentConfirm = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    setPaymentError(null);
+    if (isDemoLocal) {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      const nowIso = new Date().toISOString();
+      markLocalBookingPaid(booking.code, selectedMethodId, orderId, nowIso);
+      setPaidAtOverride(fmtDateTime(nowIso));
+      return;
+    }
+
+    const res = await fetch("/api/payments/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bookingCode: booking.code,
+        methodId: selectedMethodId,
+      }),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+      redirectUrl?: string | null;
+      orderId?: string;
+      paidAt?: string;
+    };
+
+    if (!res.ok || !json.ok) {
+      const msg = json.error ?? "Pembayaran gagal diproses.";
+      setPaymentError(msg);
+      throw new Error(msg);
+    }
+
+    if (json.redirectUrl) {
+      window.location.assign(json.redirectUrl);
+      return;
+    }
+
+    if (json.orderId) setOrderIdOverride(json.orderId);
+    if (json.paidAt) setPaidAtOverride(fmtDateTime(json.paidAt));
+    await refreshVenueData();
   };
 
   const handlePaymentDone = () => {
-    setPaidAt(
-      new Date().toLocaleString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    );
-    setPaid(true);
+    if (!paidAtOverride) {
+      setPaidAtOverride(fmtDateTime(new Date()));
+    }
+    setPaidOverride(true);
   };
 
   const ewalletMethods = PAYMENT_METHODS.filter((m) => m.group === "ewallet");
@@ -327,22 +443,36 @@ function BookingTicketContent() {
 
             {/* SlideCommit Payment Slider */}
             <div className="flex flex-col items-center gap-2 pt-2">
-              <SlideCommit
-                label={`Geser untuk bayar ${formatRupiah(totalPrice)}`}
-                doneLabel="Pembayaran Berhasil"
-                errorLabel="Pembayaran gagal"
-                onConfirm={handlePaymentConfirm}
-                onDone={handlePaymentDone}
-                trackColor="#181D29"
-                handleColor="#CFE9FF"
-                successColor="#22C55E"
-                dangerColor="#E5484D"
-                width={320}
-                height={56}
-                radius={28}
-                speed={42}
-                holdMs={0}
-              />
+              {booking.status === "cancelled" || remainingPaySec === 0 ? (
+                <div className="w-full rounded-2xl bg-rose-500/15 p-4 text-center text-xs font-bold text-rose-300">
+                  Batas pembayaran 10 menit telah habis dan meja telah dilepas kembali.{" "}
+                  <Link href="/denah" className="underline text-white">
+                    Pilih jadwal lagi →
+                  </Link>
+                </div>
+              ) : (
+                <SlideCommit
+                  label={`Geser untuk bayar ${formatRupiah(totalPrice)}`}
+                  doneLabel="Pembayaran Berhasil"
+                  errorLabel="Pembayaran gagal"
+                  onConfirm={handlePaymentConfirm}
+                  onDone={handlePaymentDone}
+                  trackColor="#181D29"
+                  handleColor="#CFE9FF"
+                  successColor="#22C55E"
+                  dangerColor="#E5484D"
+                  width={320}
+                  height={56}
+                  radius={28}
+                  speed={42}
+                  holdMs={0}
+                />
+              )}
+              {paymentError && (
+                <p className="text-xs font-semibold text-rose-400">
+                  {paymentError}
+                </p>
+              )}
               <p className="text-[11px] text-slate-400">
                 Metode dipilih:{" "}
                 <span className="font-semibold text-white">
@@ -386,11 +516,11 @@ function BookingTicketContent() {
                 <div>
                   <p className="text-slate-400">Atas Nama</p>
                   <p className="mt-0.5 font-bold text-white">
-                    {currentUser.nickname}
+                    {booking.customer_name || currentUser.nickname}
                   </p>
-                  {currentUser.email && (
-                    <p className="text-[11px] text-slate-400">
-                      {currentUser.email}
+                  {(booking.customer_phone || currentUser.phone || currentUser.email) && (
+                    <p className="text-[11px] font-mono text-slate-400">
+                      {booking.customer_phone || currentUser.phone || currentUser.email}
                     </p>
                   )}
                 </div>

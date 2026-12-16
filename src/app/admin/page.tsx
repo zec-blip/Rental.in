@@ -1,22 +1,68 @@
 "use client";
 
+import { useState } from "react";
 import { formatCountdown } from "@/lib/domain/codes";
 import { STATUS_META } from "@/lib/domain/stationStatus";
-import { useVenue } from "@/lib/realtime/VenueProvider";
+import { useVenue, useVenueClock } from "@/lib/realtime/VenueProvider";
+import type { StationComputedState } from "@/types/rentalin";
+
+function LiveRemainingTime({ state }: { state: StationComputedState }) {
+  const clockMs = useVenueClock();
+  const targetIso =
+    state.hold && !state.hold.claimed
+      ? state.hold.expires_at
+      : state.session && !state.session.closed_at
+        ? state.session.ends_at
+        : null;
+  const remaining = targetIso
+    ? Math.max(0, Date.parse(targetIso) - clockMs)
+    : state.remainingMs;
+
+  return (
+    <span className="font-mono-num text-sm">
+      {remaining ? formatCountdown(remaining) : "—"}
+    </span>
+  );
+}
 
 export default function AdminDashboardPage() {
   const {
+    isDemoLocal,
     getComputedStates,
     startSession,
     extendSession,
     closeSession,
     toggleStationActive,
+    checkInBooking,
     demoExpoActive,
     toggleDemoExpo,
     resetDemoData,
   } = useVenue();
 
+  const [checkInCode, setCheckInCode] = useState("");
+  const [adminMessage, setAdminMessage] = useState<string | null>(null);
   const states = getComputedStates();
+
+  const handleAction = async (fn: () => Promise<{ ok: boolean; error?: string }>) => {
+    setAdminMessage(null);
+    const res = await fn();
+    if (!res.ok && res.error) {
+      setAdminMessage(res.error);
+    }
+  };
+
+  const handleCheckIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checkInCode.trim()) return;
+    setAdminMessage(null);
+    const res = await checkInBooking(checkInCode);
+    if (!res.ok) {
+      setAdminMessage(res.error ?? "Gagal check-in booking.");
+      return;
+    }
+    setAdminMessage(`Check-in ${checkInCode.toUpperCase()} berhasil!`);
+    setCheckInCode("");
+  };
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
@@ -32,29 +78,64 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={toggleDemoExpo}
-            className="sticker-btn rounded-xl px-4 py-2 text-xs font-bold"
-            style={{
-              backgroundColor: demoExpoActive
-                ? "var(--tosca)"
-                : "var(--kuning)",
-              color: "#1D1A2F",
-            }}
-          >
-            {demoExpoActive ? "Mode Demo Expo: AKTIF" : "Nyalakan Demo Expo"}
-          </button>
-          <button
-            type="button"
-            onClick={resetDemoData}
-            className="sticker-btn rounded-xl px-4 py-2 text-xs font-bold text-white"
-            style={{ backgroundColor: "var(--tomat)" }}
-          >
-            Reset Data Seed
-          </button>
+          <form onSubmit={handleCheckIn} className="flex gap-1.5">
+            <input
+              type="text"
+              maxLength={8}
+              value={checkInCode}
+              onChange={(e) => setCheckInCode(e.target.value.toUpperCase())}
+              placeholder="Kode Booking"
+              className="font-mono-num w-32 rounded-xl border px-3 py-2 text-xs font-bold uppercase outline-none"
+              style={{
+                backgroundColor: "var(--paper)",
+                borderColor: "var(--border-ink)",
+              }}
+            />
+            <button
+              type="submit"
+              className="sticker-btn rounded-xl px-3.5 py-2 text-xs font-bold text-white"
+              style={{ backgroundColor: "var(--biru-tinta)" }}
+            >
+              Check-in
+            </button>
+          </form>
+
+          {isDemoLocal && (
+            <>
+              <button
+                type="button"
+                onClick={toggleDemoExpo}
+                className="sticker-btn rounded-xl px-4 py-2 text-xs font-bold"
+                style={{
+                  backgroundColor: demoExpoActive
+                    ? "var(--tosca)"
+                    : "var(--kuning)",
+                  color: "#1D1A2F",
+                }}
+              >
+                {demoExpoActive ? "Mode Demo Expo: AKTIF" : "Nyalakan Demo Expo"}
+              </button>
+              <button
+                type="button"
+                onClick={resetDemoData}
+                className="sticker-btn rounded-xl px-4 py-2 text-xs font-bold text-white"
+                style={{ backgroundColor: "var(--tomat)" }}
+              >
+                Reset Data Seed
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {adminMessage && (
+        <div
+          className="sticker-box rounded-2xl px-4 py-3 text-xs font-bold"
+          style={{ borderColor: "var(--border-strong)" }}
+        >
+          {adminMessage}
+        </div>
+      )}
 
       {/* Station Quick Controls */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -85,15 +166,13 @@ export default function AdminDashboardPage() {
 
               <div className="mt-3 flex items-center justify-between text-xs font-bold">
                 <span style={{ color: "var(--ink-muted)" }}>Sisa waktu:</span>
-                <span className="font-mono-num text-sm">
-                  {st.remainingMs ? formatCountdown(st.remainingMs) : "—"}
-                </span>
+                <LiveRemainingTime state={st} />
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => startSession(st.station.id, 60)}
+                  onClick={() => void handleAction(() => startSession(st.station.id, 60))}
                   className="sticker-btn rounded-xl py-2 text-xs font-bold"
                   style={{ backgroundColor: "var(--tosca)", color: "#1D1A2F" }}
                 >
@@ -101,7 +180,7 @@ export default function AdminDashboardPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => extendSession(st.station.id, 30)}
+                  onClick={() => void handleAction(() => extendSession(st.station.id, 30))}
                   className="sticker-btn rounded-xl py-2 text-xs font-bold"
                   style={{ backgroundColor: "var(--kuning)", color: "#1D1A2F" }}
                 >
@@ -109,7 +188,7 @@ export default function AdminDashboardPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => closeSession(st.station.id)}
+                  onClick={() => void handleAction(() => closeSession(st.station.id))}
                   className="sticker-btn rounded-xl py-2 text-xs font-bold text-white"
                   style={{ backgroundColor: "var(--tomat)" }}
                 >
@@ -117,7 +196,7 @@ export default function AdminDashboardPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => toggleStationActive(st.station.id)}
+                  onClick={() => void handleAction(() => toggleStationActive(st.station.id))}
                   className="sticker-btn rounded-xl py-2 text-xs font-bold"
                   style={{ backgroundColor: "var(--paper)" }}
                 >

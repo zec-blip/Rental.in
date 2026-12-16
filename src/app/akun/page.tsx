@@ -1,51 +1,141 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { KOSI_AVATARS } from "@/data/seed";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { AuthModal } from "@/components/auth/AuthModal";
 import { Kosi } from "@/components/ui/Kosi";
+import { KOSI_AVATARS } from "@/data/seed";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
-export default function AkunPage() {
-  const { currentUser, setCurrentUserProfile, bookings, lobbies } = useVenue();
-  const [nickname, setNickname] = useState(currentUser.nickname);
-  const [avatar, setAvatar] = useState(currentUser.avatar);
-  const [saved, setSaved] = useState(false);
+function AkunContent() {
+  const searchParams = useSearchParams();
+  const notice = searchParams.get("notice");
+  const authError = searchParams.get("auth_error");
 
-  const handleSave = (e: React.FormEvent) => {
+  const {
+    currentUser,
+    setCurrentUserProfile,
+    logout,
+    bookings,
+    lobbies,
+  } = useVenue();
+
+  const [draftNick, setDraftNick] = useState<string | null>(null);
+  const [draftPhone, setDraftPhone] = useState<string | null>(null);
+  const [draftAvatar, setDraftAvatar] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [showStaffModal, setShowStaffModal] = useState(false);
+
+  const nickname = draftNick ?? currentUser.nickname;
+  const phone = draftPhone ?? (currentUser.phone ?? "");
+  const avatar = draftAvatar ?? currentUser.avatar;
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCurrentUserProfile(nickname, avatar);
+    await setCurrentUserProfile(nickname, avatar, phone);
+    setDraftNick(null);
+    setDraftPhone(null);
+    setDraftAvatar(null);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
 
+  const myBookings = bookings.filter((b) => Boolean(b.code));
+  const isStaffLoggedIn = currentUser.provider === "email" && !currentUser.isGuest;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
-      <div>
-        <h1 className="font-display text-3xl sm:text-4xl">Akun & Profil Kosi</h1>
-        <p className="mt-1 text-sm" style={{ color: "var(--ink-muted)" }}>
-          Masuk sebagai tamu aktif — ubah nama panggilan dan avatar Kosi untuk
-          tampil di lobi.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-3xl sm:text-4xl">
+            Akun & Profil Kosi
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: "var(--ink-muted)" }}>
+            {isStaffLoggedIn
+              ? `Masuk sebagai ${currentUser.email ?? currentUser.nickname}${
+                  currentUser.role === "admin" ? " · Admin" : ""
+                }`
+              : "Atur nama panggilan, nomor WhatsApp, dan avatar Kosi untuk booking cepat & lobi."}
+          </p>
+        </div>
+
+        <div className="flex gap-2">
+          {!isStaffLoggedIn ? (
+            <button
+              type="button"
+              onClick={() => setShowStaffModal(true)}
+              className="sticker-btn rounded-2xl px-4 py-2 text-xs font-bold"
+              style={{ backgroundColor: "var(--paper)" }}
+            >
+              Masuk Staf / Admin
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="sticker-btn rounded-2xl px-4 py-2 text-xs font-bold"
+              style={{ backgroundColor: "var(--paper)" }}
+            >
+              Keluar Akun Staf
+            </button>
+          )}
+        </div>
       </div>
 
+      {(notice || authError) && (
+        <div
+          className="sticker-box rounded-2xl p-4 text-xs font-semibold"
+          style={{ borderColor: "var(--tomat)" }}
+        >
+          {notice === "admin-login" &&
+            "Silakan masuk dengan akun staf/admin untuk mengakses Panel Admin."}
+          {notice === "admin-role" &&
+            "Akun ini belum memiliki role admin. Ubah kolom profiles.role menjadi 'admin' di Supabase Dashboard untuk membuka Panel Admin."}
+          {authError === "callback" &&
+            "Gagal memverifikasi tautan masuk. Silakan coba kembali."}
+        </div>
+      )}
+
       <form onSubmit={handleSave} className="sticker-box space-y-4 rounded-3xl p-5">
-        <div>
-          <label htmlFor="akun-nick" className="text-xs font-bold">
-            Nama Panggilan
-          </label>
-          <input
-            id="akun-nick"
-            type="text"
-            maxLength={16}
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border-2 px-3.5 py-2.5 text-sm font-semibold outline-none"
-            style={{
-              backgroundColor: "var(--paper)",
-              borderColor: "var(--border-ink)",
-            }}
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="akun-nick" className="text-xs font-bold">
+              Nama Panggilan
+            </label>
+            <input
+              id="akun-nick"
+              type="text"
+              maxLength={32}
+              value={nickname}
+              onChange={(e) => setDraftNick(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border-2 px-3.5 py-2.5 text-sm font-semibold outline-none"
+              style={{
+                backgroundColor: "var(--paper)",
+                borderColor: "var(--border-ink)",
+              }}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="akun-wa" className="text-xs font-bold">
+              Nomor WhatsApp
+            </label>
+            <input
+              id="akun-wa"
+              type="tel"
+              inputMode="tel"
+              maxLength={20}
+              placeholder="081234567890"
+              value={phone}
+              onChange={(e) => setDraftPhone(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border-2 px-3.5 py-2.5 font-mono text-sm font-semibold outline-none"
+              style={{
+                backgroundColor: "var(--paper)",
+                borderColor: "var(--border-ink)",
+              }}
+            />
+          </div>
         </div>
 
         <div>
@@ -57,7 +147,7 @@ export default function AkunPage() {
                 <button
                   key={av.id}
                   type="button"
-                  onClick={() => setAvatar(av.id)}
+                  onClick={() => setDraftAvatar(av.id)}
                   className="sticker-btn flex items-center gap-2 rounded-2xl p-2 text-xs font-bold"
                   style={{
                     backgroundColor: active
@@ -86,9 +176,11 @@ export default function AkunPage() {
       {/* Bookings & Lobbies */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sticker-box rounded-3xl p-5">
-          <h2 className="font-display text-xl">Tiket Booking ({bookings.length})</h2>
+          <h2 className="font-display text-xl">
+            Tiket Booking ({myBookings.length})
+          </h2>
           <div className="mt-3 space-y-2">
-            {bookings.map((b) => (
+            {myBookings.map((b) => (
               <Link
                 key={b.id}
                 href={`/booking/${b.code}`}
@@ -119,6 +211,21 @@ export default function AkunPage() {
           </div>
         </div>
       </div>
+
+      <AuthModal
+        open={showStaffModal}
+        initialMode="staff"
+        onClose={() => setShowStaffModal(false)}
+        onSuccess={() => setShowStaffModal(false)}
+      />
     </div>
+  );
+}
+
+export default function AkunPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm">Memuat akun...</div>}>
+      <AkunContent />
+    </Suspense>
   );
 }

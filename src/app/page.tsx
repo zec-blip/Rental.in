@@ -18,6 +18,13 @@ import { useTheme } from "@/components/ui/ThemeProvider";
 import { formatRupiah } from "@/lib/domain/codes";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
+const ASCII_COLORS = ["#1e3fd8", "#f6f8ff", "#a5d8ff", "#38bdf8"];
+const ROTATING_TEXTS = [
+  "sebelum berangkat.",
+  "langsung dari ponsel.",
+  "tanpa perlu antre.",
+];
+
 const FAQS = [
   {
     q: "Apakah harus bayar DP online dulu?",
@@ -99,7 +106,7 @@ export default function HomePage() {
       <section className="relative -mt-16 overflow-hidden pt-24 pb-8 sm:pt-28 sm:pb-10">
         <div className="pointer-events-none absolute inset-0 z-0 opacity-75">
           <GradientASCII
-            colors={["#1e3fd8", "#f6f8ff", "#a5d8ff", "#38bdf8"]}
+            colors={ASCII_COLORS}
             shape="horizon"
             characters=" =+xX0S8#@"
             cellSize={18}
@@ -134,11 +141,7 @@ export default function HomePage() {
                 className="font-display tracking-tight drop-shadow-[0_6px_28px_rgba(56,189,248,0.35)]"
               />
               <RotatingText
-                texts={[
-                  "sebelum berangkat.",
-                  "langsung dari ponsel.",
-                  "tanpa perlu antre.",
-                ]}
+                texts={ROTATING_TEXTS}
                 effect="slide"
                 direction="up"
                 highlight

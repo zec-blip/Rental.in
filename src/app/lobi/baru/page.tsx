@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AuthModal } from "@/components/auth/AuthModal";
 import { KOSI_AVATARS } from "@/data/seed";
 import { Kosi } from "@/components/ui/Kosi";
 import { useVenue } from "@/lib/realtime/VenueProvider";
@@ -11,8 +12,14 @@ function CreateLobbyForm() {
   const searchParams = useSearchParams();
   const gameSlug = searchParams.get("game");
 
-  const { games, currentUser, createLobby, joinLobby, setCurrentUserProfile } =
-    useVenue();
+  const {
+    isDemoLocal,
+    games,
+    currentUser,
+    createLobby,
+    joinLobby,
+    setCurrentUserProfile,
+  } = useVenue();
 
   const defaultGame =
     games.find((g) => g.slug === gameSlug)?.id ?? games[0]?.id ?? "";
@@ -25,30 +32,80 @@ function CreateLobbyForm() {
   const [avatar, setAvatar] = useState(currentUser.avatar);
   const [joinCode, setJoinCode] = useState("");
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    { type: "create" } | { type: "join"; code: string } | null
+  >(null);
+
+  const runCreate = async (identity?: { nickname: string; phone: string }) => {
+    if (submitting) return;
+    setJoinError(null);
+    setSubmitting(true);
+    try {
+      const nick = identity?.nickname ?? nickname;
+      await setCurrentUserProfile(nick, avatar, identity?.phone);
+      const res = await createLobby({
+        gameId,
+        wantedStartMs: Date.now() + offsetMin * 60000,
+        durationH,
+        quorum,
+        nickname: nick,
+        avatar,
+      });
+      if (!res.ok || !res.lobby) {
+        setJoinError(res.error ?? "Gagal membuat lobi.");
+        return;
+      }
+      router.push(`/lobi/${res.lobby.code}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const runJoin = async (
+    codeToJoin: string,
+    identity?: { nickname: string; phone: string }
+  ) => {
+    if (submitting) return;
+    setJoinError(null);
+    setSubmitting(true);
+    try {
+      const nick = identity?.nickname ?? nickname;
+      await setCurrentUserProfile(nick, avatar, identity?.phone);
+      const res = await joinLobby(codeToJoin, nick, avatar);
+      if (!res.ok || !res.lobby) {
+        setJoinError(res.error ?? "Gagal gabung lobi.");
+        return;
+      }
+      router.push(`/lobi/${res.lobby.code}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const needsGuestIdentity =
+    !isDemoLocal &&
+    currentUser.provider !== "email" &&
+    (!currentUser.phone || currentUser.nickname === "Pemain Tamu");
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    setCurrentUserProfile(nickname, avatar);
-    const lobby = createLobby({
-      gameId,
-      wantedStartMs: Date.now() + offsetMin * 60000,
-      durationH,
-      quorum,
-      nickname,
-      avatar,
-    });
-    router.push(`/lobi/${lobby.code}`);
+    if (needsGuestIdentity) {
+      setPendingAction({ type: "create" });
+      setShowAuthModal(true);
+      return;
+    }
+    void runCreate();
   };
 
   const handleJoin = (codeToJoin: string) => {
-    setJoinError(null);
-    setCurrentUserProfile(nickname, avatar);
-    const res = joinLobby(codeToJoin, nickname, avatar);
-    if (!res.ok || !res.lobby) {
-      setJoinError(res.error ?? "Gagal gabung lobi.");
+    if (needsGuestIdentity) {
+      setPendingAction({ type: "join", code: codeToJoin });
+      setShowAuthModal(true);
       return;
     }
-    router.push(`/lobi/${res.lobby.code}`);
+    void runJoin(codeToJoin);
   };
 
   return (
@@ -258,12 +315,28 @@ function CreateLobbyForm() {
 
         <button
           type="submit"
-          className="sticker-btn w-full rounded-2xl py-3.5 text-sm font-bold text-white"
+          disabled={submitting}
+          className="sticker-btn w-full rounded-2xl py-3.5 text-sm font-bold text-white disabled:opacity-60"
           style={{ backgroundColor: "var(--tomat)" }}
         >
-          Buat Lobi & Bagikan Link →
+          {submitting ? "Membuat Lobi..." : "Buat Lobi & Bagikan Link →"}
         </button>
       </form>
+
+      <AuthModal
+        open={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        subtitle="Isi nama panggilan dan nomor WhatsApp aktif untuk membuat atau bergabung di Lobi Main."
+        submitLabel="Simpan & Lanjut ke Lobi →"
+        onSuccess={(identity) => {
+          setShowAuthModal(false);
+          if (pendingAction?.type === "join") {
+            void runJoin(pendingAction.code, identity);
+          } else {
+            void runCreate(identity);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -330,6 +330,8 @@ export default function GooeyNav({
     hoverRgb: parse(PILLS[palette].hover),
     shadow: PILLS[palette].shadow,
   };
+  const colorsKey = colors.join(",");
+  const settingsKey = `${current}|${palette}|${pillColor}|${colorsKey}|${animationTime}|${particleCount}|${timeVariance}|${spread}|${gooeyness}|${wobble}|${hoverEffect}`;
   const settingsRef = useRef(settings);
 
   useEffect(() => {
@@ -337,7 +339,8 @@ export default function GooeyNav({
     settingsRef.current = settings;
     engineRef.current?.go(current);
     engineRef.current?.refresh();
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsKey, current]);
 
   const select = (index: number) => {
     if (activeIndex === undefined) setInnerIndex(index);
@@ -381,6 +384,11 @@ export default function GooeyNav({
 
     const measure = () => {
       const box = stage.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) {
+        view.width = 0;
+        view.height = 0;
+        return;
+      }
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       view.width = box.width;
       view.height = box.height;
@@ -569,6 +577,7 @@ export default function GooeyNav({
     };
 
     const render = () => {
+      if (view.width <= 0 || view.height <= 0) return;
       const s = settingsRef.current;
       const height = rects[target]?.h ?? rects[0]?.h ?? 36;
       const smooth = height * (0.18 + 0.5 * clamp01(s.gooeyness));
@@ -824,7 +833,7 @@ export default function GooeyNav({
     };
 
     const wake = () => {
-      if (raf || disposed) return;
+      if (raf || disposed || view.width <= 0 || view.height <= 0) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };

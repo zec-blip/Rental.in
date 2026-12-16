@@ -12,6 +12,7 @@ export type StationVisualStatus =
 
 export interface Station {
   id: string;
+  slug?: string;
   name: string;
   type: StationType;
   floor: 1 | 2;
@@ -68,11 +69,21 @@ export interface StationBookingSlot {
   id: string;
   code: string;
   station_id: string;
+  user_id?: string | null;
+  lobby_id?: string | null;
   game_id?: string | null;
   start_at: string;
   end_at: string;
   party_size: number;
-  status: "confirmed" | "checked_in" | "done" | "cancelled";
+  status: "pending" | "confirmed" | "checked_in" | "done" | "cancelled" | "no_show";
+  expires_at?: string | null;
+  amount_idr?: number;
+  payment_method?: string | null;
+  payment_status?: "unpaid" | "pending" | "paid" | "expired" | "failed" | "refunded";
+  order_id?: string | null;
+  paid_at?: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
 }
 
 export interface StationComputedState {

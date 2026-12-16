@@ -1,0 +1,328 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { parsePgRange } from "@/lib/domain/pgRange";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { getSupabaseServerClient } from "@/lib/supabase/server";
+
+const GUEST_COOKIE_NAME = "rentalin_guest_token";
+
+const CreateBookingSchema = z.object({
+  stationId: z.string().uuid("ID meja tidak valid."),
+  startIso: z.string().datetime("Waktu mulai tidak valid."),
+  endIso: z.string().datetime("Waktu selesai tidak valid."),
+  gameId: z.string().uuid().nullable().optional(),
+  partySize: z.number().int().min(1).max(16).default(1),
+  customerName: z.string().trim().max(40).optional(),
+  customerPhone: z.string().trim().max(24).optional(),
+});
+
+function formatBookingRow(row: Record<string, unknown>) {
+  const parsed = parsePgRange(row.during as string | null);
+  return {
+    id: row.id as string,
+    code: row.code as string,
+    station_id: row.station_id as string,
+    user_id: (row.user_id as string | null) ?? null,
+    lobby_id: (row.lobby_id as string | null) ?? null,
+    game_id: (row.game_id as string | null) ?? null,
+    start_at: parsed?.start_at ?? new Date().toISOString(),
+    end_at: parsed?.end_at ?? new Date().toISOString(),
+    party_size: Number(row.party_size ?? 1),
+    status: row.status as string,
+    expires_at: (row.expires_at as string | null) ?? null,
+    amount_idr: Number(row.amount_idr ?? 0),
+    payment_method: (row.payment_method as string | null) ?? null,
+    payment_status: (row.payment_status as string | undefined) ?? "unpaid",
+    order_id: (row.order_id as string | null) ?? null,
+    paid_at: (row.paid_at as string | null) ?? null,
+    customer_name: (row.customer_name as string | null) ?? null,
+    customer_phone: (row.customer_phone as string | null) ?? null,
+  };
+}
+
+export async function GET(request: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json(
+      { ok: false, demoMode: true, error: "Supabase belum dikonfigurasi." },
+      { status: 501 }
+    );
+  }
+
+  const supabase = await getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ ok: false, error: "Supabase client gagal." }, { status: 500 });
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const code = request.nextUrl.searchParams.get("code")?.trim().toUpperCase();
+
+  if (user) {
+    let query = supabase
+      .from("bookings")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (code) {
+      query = query.eq("code", code).limit(1);
+    } else {
+      query = query.limit(50);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    }
+
+    const rows = (data ?? []).map((r) => formatBookingRow(r as Record<string, unknown>));
+    if (code) {
+      if (!rows[0]) {
+        return NextResponse.json({ ok: false, error: "Tiket tidak ditemukan." }, { status: 404 });
+      }
+      return NextResponse.json({ ok: true, booking: rows[0] });
+    }
+
+    return NextResponse.json({ ok: true, bookings: rows });
+  }
+
+  // Fallback: Guest token cookie lookup when Anonymous Sign-Ins is disabled
+  const cookieStore = await cookies();
+  const guestToken = cookieStore.get(GUEST_COOKIE_NAME)?.value;
+  const admin = getSupabaseAdminClient();
+  if (!guestToken || !admin) {
+    return NextResponse.json(
+      { ok: false, error: "Sesi pemesan tidak ditemukan." },
+      { status: 401 }
+    );
+  }
+
+  let guestQuery = admin
+    .from("bookings")
+    .select("*")
+    .eq("guest_token", guestToken)
+    .order("created_at", { ascending: false });
+
+  if (code) {
+    guestQuery = guestQuery.eq("code", code).limit(1);
+  } else {
+    guestQuery = guestQuery.limit(20);
+  }
+
+  const { data: guestRows, error: guestErr } = await guestQuery;
+  if (guestErr) {
+    return NextResponse.json({ ok: false, error: guestErr.message }, { status: 400 });
+  }
+
+  const formatted = (guestRows ?? []).map((r) =>
+    formatBookingRow(r as Record<string, unknown>)
+  );
+  if (code) {
+    if (!formatted[0]) {
+      return NextResponse.json({ ok: false, error: "Tiket tidak ditemukan." }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true, booking: formatted[0] });
+  }
+
+  return NextResponse.json({ ok: true, bookings: formatted });
+}
+
+export async function POST(request: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json(
+      { ok: false, demoMode: true, error: "Supabase belum dikonfigurasi." },
+      { status: 501 }
+    );
+  }
+
+  const supabase = await getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ ok: false, error: "Supabase client gagal." }, { status: 500 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = CreateBookingSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { ok: false, error: parsed.error.issues[0]?.message ?? "Data booking tidak valid." },
+      { status: 400 }
+    );
+  }
+
+  const {
+    stationId,
+    startIso,
+    endIso,
+    gameId,
+    partySize,
+    customerName,
+    customerPhone,
+  } = parsed.data;
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    const { data, error } = await supabase.rpc("create_booking_v2", {
+      p_station_id: stationId,
+      p_start: startIso,
+      p_end: endIso,
+      p_game_id: gameId ?? null,
+      p_party: partySize,
+      p_initial_status: "pending",
+      p_customer_name: customerName ?? null,
+      p_customer_phone: customerPhone ?? null,
+    });
+
+    if (error || !data) {
+      return NextResponse.json(
+        { ok: false, error: error?.message ?? "Gagal membuat booking." },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      booking: formatBookingRow(data as Record<string, unknown>),
+    });
+  }
+
+  // Fallback when Anonymous Sign-Ins is disabled in Supabase: use server guest_token cookie + admin client
+  const admin = getSupabaseAdminClient();
+  if (!admin) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Aktifkan 'Allow anonymous sign-ins' di Supabase Auth atau isi SUPABASE_SERVICE_ROLE_KEY di .env.local.",
+      },
+      { status: 401 }
+    );
+  }
+
+  const cleanName = customerName?.trim() ?? "";
+  const cleanPhone = customerPhone?.trim() ?? "";
+  if (cleanName.length < 2 || cleanPhone.replace(/\D/g, "").length < 9) {
+    return NextResponse.json(
+      { ok: false, error: "Isi nama dan nomor WhatsApp yang valid terlebih dahulu." },
+      { status: 400 }
+    );
+  }
+
+  const startMs = Date.parse(startIso);
+  const endMs = Date.parse(endIso);
+  const minutes = (endMs - startMs) / 60000;
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || minutes < 15) {
+    return NextResponse.json(
+      { ok: false, error: "Minimal durasi bermain adalah 15 menit." },
+      { status: 400 }
+    );
+  }
+
+  const cookieStore = await cookies();
+  let guestToken = cookieStore.get(GUEST_COOKIE_NAME)?.value;
+  const shouldSetCookie = !guestToken;
+  if (!guestToken) {
+    guestToken = crypto.randomUUID();
+  }
+
+  // Expire stale pending bookings first
+  await admin.rpc("expire_stale_records");
+
+  const { count: pendingCount } = await admin
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("guest_token", guestToken)
+    .eq("status", "pending");
+
+  if ((pendingCount ?? 0) >= 2) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Kamu masih punya 2 booking yang belum dibayar. Selesaikan atau tunggu 10 menit dulu ya.",
+      },
+      { status: 429 }
+    );
+  }
+
+  const { data: station } = await admin
+    .from("stations")
+    .select("id, price_per_hour, is_active")
+    .eq("id", stationId)
+    .maybeSingle();
+
+  if (!station || !station.is_active) {
+    return NextResponse.json(
+      { ok: false, error: "Meja sedang dalam perawatan." },
+      { status: 409 }
+    );
+  }
+
+  const { data: codeData } = await admin.rpc("gen_short_code", { len: 6 });
+  const bookingCode = String(codeData || crypto.randomBytes(3).toString("hex").toUpperCase());
+  const startWib = new Date(startMs + 7 * 3600000);
+  const hhmm = `${String(startWib.getUTCHours()).padStart(2, "0")}${String(
+    startWib.getUTCMinutes()
+  ).padStart(2, "0")}`;
+  const orderId = `ORD-${bookingCode}-${hhmm}`;
+  const amountIdr = Math.max(
+    0,
+    Math.round((Number(station.price_per_hour) / 60) * minutes)
+  );
+
+  const { data: inserted, error: insertErr } = await admin
+    .from("bookings")
+    .insert({
+      code: bookingCode,
+      station_id: stationId,
+      user_id: null,
+      guest_token: guestToken,
+      game_id: gameId ?? null,
+      during: `[${new Date(startMs).toISOString()},${new Date(endMs).toISOString()})`,
+      status: "pending",
+      party_size: Math.max(1, partySize),
+      expires_at: new Date(Date.now() + 10 * 60000).toISOString(),
+      amount_idr: amountIdr,
+      payment_status: "unpaid",
+      order_id: orderId,
+      customer_name: cleanName.slice(0, 40),
+      customer_phone: cleanPhone.slice(0, 24),
+    })
+    .select("*")
+    .single();
+
+  if (insertErr || !inserted) {
+    const isConflict = insertErr?.code === "23P01";
+    return NextResponse.json(
+      {
+        ok: false,
+        error: isConflict
+          ? "Yah, baru saja diambil orang di jam tersebut."
+          : insertErr?.message ?? "Gagal membuat booking.",
+      },
+      { status: 409 }
+    );
+  }
+
+  const response = NextResponse.json({
+    ok: true,
+    booking: formatBookingRow(inserted as Record<string, unknown>),
+  });
+
+  if (shouldSetCookie) {
+    response.cookies.set(GUEST_COOKIE_NAME, guestToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  }
+
+  return response;
+}

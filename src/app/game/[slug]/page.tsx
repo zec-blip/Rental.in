@@ -7,14 +7,13 @@ import { useParams } from "next/navigation";
 import { StationSheet } from "@/components/denah/StationSheet";
 import ShinyText from "@/components/ui/ShinyText";
 import SplitText from "@/components/ui/SplitText";
-import { STATION_GAME_MAP } from "@/data/seed";
 import { formatRupiah } from "@/lib/domain/codes";
 import { STATUS_META } from "@/lib/domain/stationStatus";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
 function GameDetailContent() {
   const params = useParams<{ slug: string }>();
-  const { nowMs, games, getComputedStates } = useVenue();
+  const { nowMs, games, stationGamesMap, getComputedStates } = useVenue();
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
     null
   );
@@ -37,7 +36,7 @@ function GameDetailContent() {
 
   const states = getComputedStates();
   const matchingStations = states
-    .filter((st) => (STATION_GAME_MAP[st.station.id] ?? []).includes(game.id))
+    .filter((st) => (stationGamesMap[st.station.id] ?? []).includes(game.id))
     .sort((a, b) => {
       if (a.status === "kosong" && b.status !== "kosong") return -1;
       if (a.status !== "kosong" && b.status === "kosong") return 1;

@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { FloorMap } from "@/components/denah/FloorMap";
 import { StationSheet } from "@/components/denah/StationSheet";
-import { STATION_GAME_MAP } from "@/data/seed";
 import { estimateWaitMinutes } from "@/lib/domain/queueEstimate";
 import { STATUS_META } from "@/lib/domain/stationStatus";
 import { useVenue } from "@/lib/realtime/VenueProvider";
@@ -17,7 +16,7 @@ const TYPE_FILTERS: { key: "all" | StationType; label: string }[] = [
 ];
 
 export default function DenahPage() {
-  const { nowMs, games, queue, getComputedStates } = useVenue();
+  const { nowMs, games, queue, stationGamesMap, getComputedStates } = useVenue();
   const [typeFilter, setTypeFilter] = useState<"all" | StationType>("all");
   const [gameFilterId, setGameFilterId] = useState<string>("");
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
@@ -37,13 +36,13 @@ export default function DenahPage() {
         typeFilter === "all" || st.station.type === typeFilter;
       const matchGame =
         !gameFilterId ||
-        (STATION_GAME_MAP[st.station.id] ?? []).includes(gameFilterId);
+        (stationGamesMap[st.station.id] ?? []).includes(gameFilterId);
       if (matchType && matchGame) {
         set.add(st.station.id);
       }
     }
     return set;
-  }, [states, typeFilter, gameFilterId]);
+  }, [states, typeFilter, gameFilterId, stationGamesMap]);
 
   const selectedState =
     states.find((s) => s.station.id === selectedStationId) ?? null;

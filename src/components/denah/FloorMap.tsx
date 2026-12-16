@@ -3,7 +3,29 @@
 import { useState } from "react";
 import FadeContent from "@/components/ui/FadeContent";
 import { formatCountdown, formatRupiah } from "@/lib/domain/codes";
+import { useVenueClock } from "@/lib/realtime/VenueProvider";
 import type { StationComputedState } from "@/types/rentalin";
+
+function LiveSelectedSubtitle({ state }: { state: StationComputedState }) {
+  const clockMs = useVenueClock();
+  const targetIso =
+    state.hold && !state.hold.claimed
+      ? state.hold.expires_at
+      : state.session && !state.session.closed_at
+        ? state.session.ends_at
+        : null;
+  const remaining = targetIso
+    ? Math.max(0, Date.parse(targetIso) - clockMs)
+    : state.remainingMs;
+
+  return (
+    <p className="mt-0.5 text-xs text-slate-400">
+      {remaining
+        ? `Sisa sesi ${formatCountdown(remaining)} · Bisa antre atau booking jam berikutnya`
+        : "Siap digunakan"}
+    </p>
+  );
+}
 
 interface FloorMapProps {
   states: StationComputedState[];
@@ -333,7 +355,10 @@ export function FloorMap({
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {vipStates.map((st) => {
               const hasGtaVi =
-                st.station.id === "st-15" || st.station.id === "st-16";
+                st.station.id === "st-15" ||
+                st.station.id === "st-16" ||
+                st.station.slug === "st-15" ||
+                st.station.slug === "st-16";
               return (
                 <SeatGlyph
                   key={st.station.id}
@@ -388,11 +413,7 @@ export function FloorMap({
                     {activeState.station.floor}
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-slate-400">
-                  {activeState.remainingMs
-                    ? `Sisa sesi ${formatCountdown(activeState.remainingMs)} · Bisa antre atau booking jam berikutnya`
-                    : "Siap digunakan"}
-                </p>
+                <LiveSelectedSubtitle state={activeState} />
               </>
             ) : (
               <>

@@ -56,10 +56,15 @@ export function computeStationStatus(
     }
   }
 
-  // Check overlapping confirmed/checked-in booking for the selected time slot
+  // Check overlapping confirmed/checked-in or unexpired pending booking for the selected time slot
   const hasOverlap = bookings.some((b) => {
     if (b.station_id !== station.id) return false;
-    if (b.status !== "confirmed" && b.status !== "checked_in") return false;
+    const active =
+      b.status === "confirmed" ||
+      b.status === "checked_in" ||
+      (b.status === "pending" &&
+        (!b.expires_at || Date.parse(b.expires_at) > nowMs));
+    if (!active) return false;
     const bStart = Date.parse(b.start_at);
     const bEnd = Date.parse(b.end_at);
     return bStart < slotEndMs && bEnd > slotStartMs;

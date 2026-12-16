@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import './ShapeWaves.css';
 
 const SHAPE_MODES = { mixed: 0, squares: 1, circles: 2, triangles: 3 } as const;
-const MAX_DPR = 2;
+const MAX_DPR = 1;
 const NOISE_CELLS = 32;
 const TIME_RATE = 0.14;
 const SIMULATION_STEP = 1 / 60;
@@ -309,6 +309,7 @@ export default function ShapeWaves({
     paused
   };
 
+  const configKey = `${shapes}|${cellSize}|${dotSize}|${color}|${hoverColor}|${backgroundColor}|${speed}|${scale}|${contrast}|${brightness}|${flow}|${direction}|${fade}|${interactive}|${splashRadius}|${splashStrength}|${glow}|${intro}|${introDuration}|${paused}`;
   const settingsRef = useRef(settings);
   const onErrorRef = useRef(onError);
   const wakeRef = useRef<() => void>(() => {});
@@ -320,7 +321,8 @@ export default function ShapeWaves({
     onErrorRef.current = onError;
     configureRef.current();
     wakeRef.current();
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configKey]);
 
   useEffect(() => {
     if (introKey) replayRef.current();
@@ -415,6 +417,10 @@ export default function ShapeWaves({
     let introArmed = settingsRef.current.intro;
     let chargesActive = false;
     let bounds: DOMRect | null = null;
+    let cBase = parseColor(settingsRef.current.color, '#929292');
+    let cHover = parseColor(settingsRef.current.hoverColor, '#ffffff');
+    let cBg = parseColor(settingsRef.current.backgroundColor, '#000000');
+    let colorCacheKey = `${settingsRef.current.color}|${settingsRef.current.hoverColor}|${settingsRef.current.backgroundColor}`;
     const pointer = { x: 0, y: 0, at: 0, inside: false };
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -484,7 +490,7 @@ export default function ShapeWaves({
     };
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (!settingsRef.current.interactive) return;
+      if (!visible || document.hidden || !settingsRef.current.interactive) return;
       if (!bounds) bounds = root.getBoundingClientRect();
       const now = performance.now();
       const x = event.clientX - bounds.left;
@@ -556,8 +562,13 @@ export default function ShapeWaves({
 
     const render = (now: number) => {
       frameId = 0;
-      if (disposed) return;
+      if (disposed || !visible || document.hidden) return;
       const s = settingsRef.current;
+      const introPlaying = introProgress < INTRO_END;
+      if (lastFrameTime && !chargesActive && !introPlaying && now - lastFrameTime < 30) {
+        frameId = requestAnimationFrame(render);
+        return;
+      }
       const deltaSeconds = lastFrameTime ? Math.min(0.1, (now - lastFrameTime) / 1000) : 0;
       lastFrameTime = now;
 
@@ -575,14 +586,17 @@ export default function ShapeWaves({
         introStart = now;
         introProgress = 0;
       }
-      const introPlaying = introProgress < INTRO_END;
       if (introPlaying) {
         introProgress = Math.min(INTRO_END, ((now - introStart) / 1000 / s.introDuration) * INTRO_END);
       }
 
-      const cBase = parseColor(s.color, '#929292');
-      const cHover = parseColor(s.hoverColor, '#ffffff');
-      const cBg = parseColor(s.backgroundColor, '#000000');
+      const nextColorKey = `${s.color}|${s.hoverColor}|${s.backgroundColor}`;
+      if (nextColorKey !== colorCacheKey) {
+        colorCacheKey = nextColorKey;
+        cBase = parseColor(s.color, '#929292');
+        cHover = parseColor(s.hoverColor, '#ffffff');
+        cBg = parseColor(s.backgroundColor, '#000000');
+      }
 
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(prog);

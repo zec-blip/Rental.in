@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { GameCard } from "@/components/game/GameCard";
 import { useCardTransition } from "@/components/ui/CardTransitionProvider";
 import type { Game } from "@/types/rentalin";
@@ -27,7 +27,7 @@ export function GameCarousel({ games }: GameCarouselProps) {
   const lastTickIdxRef = useRef(0);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
-  const ensureAudio = () => {
+  const ensureAudio = useCallback(() => {
     if (typeof window === "undefined") return null;
     if (!audioCtxRef.current) {
       const Ctx =
@@ -40,9 +40,9 @@ export function GameCarousel({ games }: GameCarouselProps) {
       audioCtxRef.current.resume().catch(() => {});
     }
     return audioCtxRef.current;
-  };
+  }, []);
 
-  const playCardTick = () => {
+  const playCardTick = useCallback(() => {
     const ctx = ensureAudio();
     if (!ctx || ctx.state !== "running") return;
     const now = ctx.currentTime;
@@ -84,13 +84,18 @@ export function GameCarousel({ games }: GameCarouselProps) {
         // ignore unsupported
       }
     }
-  };
+  }, [ensureAudio]);
 
   useEffect(() => {
+    const stage = stageRef.current;
     let rafId = 0;
     let prevTs = performance.now();
+    let visible = true;
+    const hiddenFlags = new Uint8Array(total);
 
-    const renderFrame = (ts: number) => {
+    const tickFrame = (ts: number) => {
+      rafId = 0;
+      if (!visible || document.hidden) return;
       const dt = Math.min(0.05, (ts - prevTs) / 1000);
       prevTs = ts;
 
@@ -123,9 +128,20 @@ export function GameCarousel({ games }: GameCarouselProps) {
         const absDiff = Math.abs(diff);
 
         if (absDiff > 3.6) {
-          el.style.opacity = "0";
-          el.style.pointerEvents = "none";
+          if (hiddenFlags[i] !== 1) {
+            hiddenFlags[i] = 1;
+            el.style.opacity = "0";
+            el.style.visibility = "hidden";
+            el.style.pointerEvents = "none";
+            el.style.willChange = "auto";
+          }
           continue;
+        }
+
+        if (hiddenFlags[i] !== 0) {
+          hiddenFlags[i] = 0;
+          el.style.visibility = "visible";
+          el.style.willChange = "transform, opacity";
         }
 
         const x = diff * CARD_SPACING;
@@ -141,12 +157,47 @@ export function GameCarousel({ games }: GameCarouselProps) {
         el.style.pointerEvents = opacity > 0.25 ? "auto" : "none";
       }
 
-      rafId = requestAnimationFrame(renderFrame);
+      rafId = requestAnimationFrame(tickFrame);
     };
 
-    rafId = requestAnimationFrame(renderFrame);
-    return () => cancelAnimationFrame(rafId);
-  }, [total]);
+    const wake = () => {
+      if (rafId || !visible || document.hidden) return;
+      prevTs = performance.now();
+      rafId = requestAnimationFrame(tickFrame);
+    };
+
+    const observer =
+      stage && typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              visible = entries.some((entry) => entry.isIntersecting);
+              if (visible) wake();
+              else if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+              }
+            },
+            { rootMargin: "120px" }
+          )
+        : null;
+    if (observer && stage) observer.observe(stage);
+
+    const onVisibility = () => {
+      if (!document.hidden && visible) wake();
+      else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    rafId = requestAnimationFrame(tickFrame);
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [total, playCardTick]);
 
   const handleStagePointerDown = (e: React.PointerEvent) => {
     ensureAudio();
@@ -227,9 +278,10 @@ export function GameCarousel({ games }: GameCarouselProps) {
               openGameWithTransition(game, cardRefs.current[idx]);
             }
           }}
-          className="absolute w-[188px] cursor-pointer will-change-transform sm:w-[216px]"
+          className="absolute w-[188px] cursor-pointer sm:w-[216px]"
           style={{
             opacity: 0,
+            visibility: "hidden",
           }}
         >
           <GameCard game={game} priority={idx < 4} />

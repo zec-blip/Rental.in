@@ -215,6 +215,7 @@ export default function FoldText({
 
     let timeline: gsap.core.Timeline | null = null;
     let scrollTrigger: ScrollTrigger | null = null;
+    let loopObserver: IntersectionObserver | null = null;
 
     const play = (loop: boolean) => {
       timeline?.kill();
@@ -245,6 +246,15 @@ export default function FoldText({
       });
     } else {
       play(trigger === 'loop');
+      if (trigger === 'loop' && typeof IntersectionObserver !== 'undefined') {
+        loopObserver = new IntersectionObserver(entries => {
+          const inView = entries.some(entry => entry.isIntersecting);
+          if (!timeline) return;
+          if (inView) timeline.resume();
+          else timeline.pause();
+        });
+        loopObserver.observe(root);
+      }
     }
 
     let pointer: { x: number; y: number } | null = null;
@@ -331,6 +341,7 @@ export default function FoldText({
       window.removeEventListener('scroll', handleScroll, { capture: true });
       document.documentElement.removeEventListener('pointerleave', handleLeave);
       gsap.ticker.remove(relax);
+      loopObserver?.disconnect();
       scrollTrigger?.kill();
       timeline?.kill();
       gsap.killTweensOf(pieces);
