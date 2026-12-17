@@ -192,10 +192,17 @@ function DesktopNavSkeleton() {
 }
 
 function MobileNavSkeleton() {
-  return (
+  const skeleton = (
     <div
       aria-hidden="true"
-      className="fixed bottom-5 left-3 right-3 z-40 flex justify-center md:hidden"
+      className="z-40 flex justify-center md:hidden"
+      style={{
+        position: "fixed",
+        top: "auto",
+        bottom: "calc(1.35rem + env(safe-area-inset-bottom, 0px))",
+        left: "0.75rem",
+        right: "0.75rem",
+      }}
     >
       <div
         className="flex items-center gap-2 rounded-full px-3 py-2 backdrop-blur-md"
@@ -209,6 +216,11 @@ function MobileNavSkeleton() {
       </div>
     </div>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(skeleton, document.body);
+  }
+  return skeleton;
 }
 
 function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
@@ -243,11 +255,11 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
         className="pointer-events-none absolute -inset-x-12 z-0 overflow-hidden"
         style={{
           top: `${topPx}px`,
-          height: "1520px",
+          height: "2050px",
           maskImage:
-            "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.06) 10%, rgba(0,0,0,0.35) 20%, rgba(0,0,0,0.85) 30%, black 40%, black 62%, rgba(0,0,0,0.5) 80%, rgba(0,0,0,0.12) 92%, transparent 100%)",
+            "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.06) 8%, rgba(0,0,0,0.35) 16%, rgba(0,0,0,0.85) 24%, black 32%, black 72%, rgba(0,0,0,0.55) 85%, rgba(0,0,0,0.15) 94%, transparent 100%)",
           WebkitMaskImage:
-            "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.06) 10%, rgba(0,0,0,0.35) 20%, rgba(0,0,0,0.85) 30%, black 40%, black 62%, rgba(0,0,0,0.5) 80%, rgba(0,0,0,0.12) 92%, transparent 100%)",
+            "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.06) 8%, rgba(0,0,0,0.35) 16%, rgba(0,0,0,0.85) 24%, black 32%, black 72%, rgba(0,0,0,0.55) 85%, rgba(0,0,0,0.15) 94%, transparent 100%)",
         }}
       >
         <LightRays
@@ -255,8 +267,8 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
           raysColor="#7FE3FF"
           raysSpeed={0.5}
           lightSpread={2.8}
-          rayLength={5.0}
-          fadeDistance={2.3}
+          rayLength={6.2}
+          fadeDistance={3.0}
           glow={0.92}
           haze={0.62}
           followMouse

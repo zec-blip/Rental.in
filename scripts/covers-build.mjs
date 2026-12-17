@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import sharp from "sharp";
 import opentype from "opentype.js";
 import {
@@ -167,6 +168,12 @@ async function cropOfficial(entry, src) {
   if (srcW / srcH > ratio) cropW = Math.round(srcH * ratio);
   else cropH = Math.round(srcW / ratio);
 
+  const zoom = Math.min(2, Math.max(1, entry.zoom ?? 1));
+  if (zoom > 1) {
+    cropW = Math.max(1, Math.round(cropW / zoom));
+    cropH = Math.max(1, Math.round(cropH / zoom));
+  }
+
   const maxLeft = srcW - cropW;
   const maxTop = srcH - cropH;
   const fx = Math.min(1, Math.max(0, entry.focal_x ?? 0.5));
@@ -242,9 +249,16 @@ async function buildOne(entry) {
   fs.writeFileSync(path.join(OUT_DIR, `${entry.slug}.avif`), avif.buf);
   fs.writeFileSync(path.join(OUT_DIR, `${entry.slug}.webp`), webp.buf);
 
+  const version = crypto
+    .createHash("sha256")
+    .update(avif.buf)
+    .digest("hex")
+    .slice(0, 10);
+
   return {
     cover_url: `/covers/${entry.slug}.avif`,
     webp_url: `/covers/${entry.slug}.webp`,
+    version,
     blur,
     cover_mode: entry.mode,
     edition: entry.edition,
@@ -307,7 +321,7 @@ async function uploadAndPatch(generated) {
     const { error } = await supabase
       .from("games")
       .update({
-        cover_url: `${base}/storage/v1/object/public/${BUCKET}/${slug}.avif`,
+        cover_url: `${base}/storage/v1/object/public/${BUCKET}/${slug}.avif?v=${meta.version}`,
         blur: meta.blur,
         cover_mode: meta.cover_mode,
         platforms: meta.platforms,

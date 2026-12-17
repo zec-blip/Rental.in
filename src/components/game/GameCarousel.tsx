@@ -199,8 +199,13 @@ export const GameCarousel = memo(function GameCarousel({ games }: GameCarouselPr
     };
   }, [total, playCardTick]);
 
-  const handleStagePointerDown = (e: React.PointerEvent) => {
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     ensureAudio();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if unsupported
+    }
     draggingRef.current = true;
     downPosRef.current = { x: e.clientX, y: e.clientY };
     lastXRef.current = e.clientX;
@@ -209,7 +214,7 @@ export const GameCarousel = memo(function GameCarousel({ games }: GameCarouselPr
     autoPauseUntilRef.current = performance.now() + 3500;
   };
 
-  const handleStagePointerMove = (e: React.PointerEvent) => {
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
     const now = performance.now();
     const dx = e.clientX - lastXRef.current;
@@ -223,7 +228,16 @@ export const GameCarousel = memo(function GameCarousel({ games }: GameCarouselPr
     lastTimeRef.current = now;
   };
 
-  const handleStagePointerUp = () => {
+  const handleStagePointerUp = (e?: React.PointerEvent<HTMLDivElement>) => {
+    if (e) {
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // ignore
+      }
+    }
     draggingRef.current = false;
     autoPauseUntilRef.current = performance.now() + 2500;
   };
@@ -279,8 +293,9 @@ export const GameCarousel = memo(function GameCarousel({ games }: GameCarouselPr
             }
           }}
           className="absolute w-[188px] cursor-pointer opacity-0 sm:w-[216px]"
+          style={{ contain: "layout style paint" }}
         >
-          <GameCard game={game} priority={idx < 4} />
+          <GameCard game={game} priority={idx < 3 || idx >= total - 2} />
         </div>
       ))}
     </div>

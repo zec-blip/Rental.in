@@ -12,6 +12,7 @@
     "credit": "Rockstar Games",
     "focal_x": 0.5,
     "focal_y": 0.5,
+    "zoom": 1.25,
     "accent": "#FF375F"
   },
   {
@@ -22,13 +23,12 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202605/2215/a69481c5fa50fe19f42896d84fb7cbf37ab8646801a93322.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202605/2221/f28cc39bf768df589267931fe6e5722a03c617691d81ec87.jpg",
     "source_url": "https://www.playstation.com/en-us/games/marvels-wolverine/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#D97706",
-    "fit": "extend"
+    "accent": "#D97706"
   },
   {
     "slug": "resident-evil-requiem",
@@ -74,7 +74,6 @@
     "focal_x": 0.5,
     "focal_y": 0.5,
     "accent": "#64748B",
-    "fit": "extend",
     "trim_bottom": 0.1
   },
   {
@@ -167,8 +166,7 @@
     "credit": "2K Sports",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#3454D1",
-    "fit": "extend"
+    "accent": "#3454D1"
   },
   {
     "slug": "wwe-2k26",
@@ -183,8 +181,7 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#E11D48",
-    "fit": "extend"
+    "accent": "#E11D48"
   },
   {
     "slug": "ufc-5",
@@ -276,8 +273,7 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#FF5A3C",
-    "fit": "extend"
+    "accent": "#FF5A3C"
   },
   {
     "slug": "mortal-kombat-1",
@@ -292,8 +288,7 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#3B4BDB",
-    "fit": "extend"
+    "accent": "#3B4BDB"
   },
   {
     "slug": "mk-11-ultimate",
@@ -386,8 +381,7 @@
     "credit": "Team17 / PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#FF8FB8",
-    "fit": "extend"
+    "accent": "#FF8FB8"
   },
   {
     "slug": "sackboy",
@@ -444,14 +438,12 @@
       "PS4"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/img/cfn/11307fllh6D-IvbpCa18N0vRggVeRYWA06paTNCj3DENJMScAzW2f3ry4IwFcXBAt9kWXdZGpGoOGjxJ_e9MdordMVAosNhZ.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/268910/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/cuphead/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#F59E0B",
-    "fit": "contain",
-    "background": "#FFD119"
+    "focal_y": 0.5,
+    "accent": "#F59E0B"
   },
   {
     "slug": "human-fall-flat",
@@ -531,8 +523,7 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#06B6D4",
-    "fit": "extend"
+    "accent": "#06B6D4"
   },
   {
     "slug": "crash-team-racing",
@@ -574,13 +565,12 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/cdn/UP2456/CUSA06840_00/0WuZecPtRr7aEsQPv2nJqiPa2ZvDOpYm.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/413150/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/stardew-valley/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#10B981",
-    "fit": "extend"
+    "accent": "#10B981"
   },
   {
     "slug": "astro-bot",
@@ -605,13 +595,12 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202306/1219/1c7b75d8ed9271516546560d219ad0b22ee0a263b4537bd8.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202306/1219/60eca3ac155247e21850c7d075d01ebf0f3f5dbf19ccd2a1.jpg",
     "source_url": "https://www.playstation.com/en-us/games/marvels-spider-man-2/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#FF453A",
-    "fit": "extend"
+    "accent": "#FF453A"
   },
   {
     "slug": "god-of-war-ragnarok",
@@ -627,8 +616,7 @@
     "credit": "Santa Monica Studio / PlayStation Blog",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#0EA5E9",
-    "fit": "extend"
+    "accent": "#0EA5E9"
   },
   {
     "slug": "ghost-of-yotei",
@@ -638,13 +626,12 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202504/2116/050bb77f895515e0b0e906b0b9d75b6174b37eece097b462.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202504/2116/395b45219557497b6580e4ce372f8dea604ee5dd16f45da5.png",
     "source_url": "https://www.playstation.com/en-us/games/ghost-of-yotei/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#E11D48",
-    "fit": "extend"
+    "accent": "#E11D48"
   },
   {
     "slug": "ghost-of-tsushima",
@@ -706,8 +693,7 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#26C485",
-    "fit": "extend"
+    "accent": "#26C485"
   },
   {
     "slug": "red-dead-redemption-2",
@@ -733,13 +719,12 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202202/2816/K6mmm89oNII1iI1aqaClO0wh.png?h=1920",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.32034.68565266983380288.0f5ef871-88c0-45f7-b108-6aacbc041fcf.9b094362-c51d-49e5-9e92-80710c585fca",
     "source_url": "https://www.playstation.com/en-us/games/grand-theft-auto-v/",
     "credit": "PlayStation Store",
-    "focal_x": 0.5,
+    "focal_x": 0,
     "focal_y": 0.5,
-    "accent": "#1D1A2F",
-    "fit": "extend"
+    "accent": "#1D1A2F"
   },
   {
     "slug": "the-last-of-us-part-i",
@@ -769,8 +754,7 @@
     "credit": "Kepler Interactive / PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#A855F7",
-    "fit": "extend"
+    "accent": "#A855F7"
   },
   {
     "slug": "battlefield-6",
@@ -785,8 +769,7 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#0284C7",
-    "fit": "extend"
+    "accent": "#0284C7"
   },
   {
     "slug": "catan",

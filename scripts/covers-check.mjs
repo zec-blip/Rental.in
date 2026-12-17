@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import sharp from "sharp";
 
 const ROOT = process.cwd();
@@ -239,6 +240,21 @@ for (let i = 0; i < manifest.length; i++) {
         "trim_bottom harus 0..0.5"
       );
     }
+    if (entry.zoom !== undefined) {
+      ok(
+        typeof entry.zoom === "number" &&
+          Number.isFinite(entry.zoom) &&
+          entry.zoom >= 1 &&
+          entry.zoom <= 2,
+        slug,
+        "zoom harus 1..2"
+      );
+      ok(
+        entry.fit !== "extend" && entry.fit !== "contain",
+        slug,
+        "zoom tidak boleh digabung dengan fit extend/contain"
+      );
+    }
     if (entry.fit !== undefined) {
       ok(
         entry.fit === "contain" || entry.fit === "extend",
@@ -325,6 +341,11 @@ for (let i = 0; i < manifest.length; i++) {
     slug,
     "platforms generated tidak cocok"
   );
+  ok(
+    typeof meta.version === "string" && /^[a-f0-9]{10}$/.test(meta.version),
+    slug,
+    "version harus hash 10 karakter hex"
+  );
   ok(meta.cover_url === `/covers/${slug}.avif`, slug, "cover_url harus AVIF lokal");
   ok(meta.webp_url === `/covers/${slug}.webp`, slug, "webp_url harus WebP lokal");
   ok(meta.width === W && meta.height === H, slug, "generated width/height bukan 540x960");
@@ -349,6 +370,12 @@ for (let i = 0; i < manifest.length; i++) {
 
   const avifBytes = fs.statSync(avifPath).size;
   const webpBytes = fs.statSync(webpPath).size;
+  const avifHash = crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(avifPath))
+    .digest("hex")
+    .slice(0, 10);
+  ok(meta.version === avifHash, slug, "version tidak cocok dengan isi file AVIF");
   ok(avifBytes <= MAX_BYTES, slug, `AVIF ${fileKb(avifBytes)} KB > 80 KB`);
   ok(webpBytes <= MAX_BYTES, slug, `WebP ${fileKb(webpBytes)} KB > 80 KB`);
   ok(meta.bytes === avifBytes, slug, "bytes generated tidak sama dengan file AVIF");

@@ -126,6 +126,7 @@ export default function HomePage() {
             characters=" =+xX0S8#@"
             cellSize={18}
             density={0.8}
+            dpr={1.25}
             lightMode={theme === "light"}
           />
         </div>

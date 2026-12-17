@@ -38,7 +38,7 @@ export const GameCard = forwardRef<HTMLDivElement, GameCardProps>(
               }
             : undefined
         }
-        className={`group relative aspect-[9/16] w-full overflow-hidden rounded-3xl text-left shadow-2xl transition-transform duration-300 hover:-translate-y-1 ${
+        className={`group relative aspect-[9/16] w-full overflow-hidden rounded-3xl text-left shadow-lg transition-transform duration-300 hover:-translate-y-1 ${
           onClick ? "cursor-pointer" : ""
         } ${className}`}
       >
@@ -75,6 +75,8 @@ export const GameCard = forwardRef<HTMLDivElement, GameCardProps>(
             placeholder={game.blur ? "blur" : "empty"}
             blurDataURL={game.blur}
             priority={priority}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
             draggable={false}
             className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
@@ -93,35 +95,12 @@ export const GameCard = forwardRef<HTMLDivElement, GameCardProps>(
           </span>
         )}
 
-        {/* Thin Subtle Feathered Blur at Bottom (no harsh cutoff) */}
-        {!isTypography && (
-          <div
-            className="pointer-events-none absolute inset-0 overflow-hidden"
-            style={{
-              WebkitMaskImage:
-                "linear-gradient(to top, black 0%, rgba(0,0,0,0.82) 9%, rgba(0,0,0,0.42) 19%, rgba(0,0,0,0.12) 28%, transparent 36%)",
-              maskImage:
-                "linear-gradient(to top, black 0%, rgba(0,0,0,0.82) 9%, rgba(0,0,0,0.42) 19%, rgba(0,0,0,0.12) 28%, transparent 36%)",
-            }}
-          >
-            <Image
-              src={game.cover_url}
-              alt=""
-              fill
-              sizes="(max-width:640px) 45vw, 220px"
-              aria-hidden="true"
-              draggable={false}
-              className="scale-105 object-cover blur-sm"
-            />
-          </div>
-        )}
-
         {/* Thin Feathered Bottom Gradient for Legibility */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[36%]"
           style={{
             background:
-              "linear-gradient(to top, rgba(9, 10, 15, 0.76) 0%, rgba(9, 10, 15, 0.45) 36%, rgba(9, 10, 15, 0.14) 70%, rgba(9, 10, 15, 0) 100%)",
+              "linear-gradient(to top, rgba(9, 10, 15, 0.84) 0%, rgba(9, 10, 15, 0.52) 38%, rgba(9, 10, 15, 0.16) 72%, rgba(9, 10, 15, 0) 100%)",
           }}
         />
 

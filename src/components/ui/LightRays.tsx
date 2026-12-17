@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./LightRays.css";
 
-const PIXEL_BUDGET = 2.4e6;
+const PIXEL_BUDGET = 1.1e6;
 const MAX_PULSES = 4;
 
 type RaysOrigin =

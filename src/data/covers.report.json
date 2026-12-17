@@ -1,11 +1,11 @@
 {
   "ok": true,
-  "checked_at": "2026-12-17T08:54:16.805Z",
+  "checked_at": "2026-12-17T12:38:40.492Z",
   "total": 66,
   "passed": 66,
   "official_art": 50,
   "typography": 16,
   "max_avif_bytes": 81023,
-  "max_webp_bytes": 81450,
+  "max_webp_bytes": 81904,
   "failures": []
 }

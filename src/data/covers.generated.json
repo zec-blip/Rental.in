@@ -2,7 +2,8 @@
   "gta-vi": {
     "cover_url": "/covers/gta-vi.avif",
     "webp_url": "/covers/gta-vi.webp",
-    "blur": "data:image/webp;base64,UklGRggCAABXRUJQVlA4IPwBAADwCACdASoYACsAPu1qqU6ppiOiMBqoATAdiWwAnTLKaTj7W07plb5vTwGAHuKJp6sBSMlU4PHv5jfwWv916vQCx2XMyfZRjhxzvozxRhW4QAD+hBJAeCZiVdLTLkTN8J41HQ6D0uvGTBAZhgdAtXZ8VpxiNUytHa8wE9iWmgYpM1hqtRYbUYOmpAFNqmdmcdto9PxvGxCZmtp2/mkT5JRv5PKfhpOgYOOasKQ2AqfBbNVXp9qfWMvrN9m2eKAS6xC5W+hp0yId+OpoDGJcuN/BkXR9OhNy5Z+GWrp1CVgcjPyzT0XQwsvzgE0+PeDj2/kTCAGBeCID9/cBOcr291H5rRHdqcWKvuljSRapY7lCQw6XK/Scj1j3CzEj1HGUqOc40pXnkYJDoezsMeNfniVRZVzB3G9jDevHVi+FIZ7wn2PEydYbUqDG9TaFzSa8xtjBPxs8kfBSeYEL8/XuUnPgNrjNNRXL/XYXn/n02/qdugxpPA3yUIVw6s+m07sc74BwZfWErTW2E68JbQHGiCs5qhCnUm4oVeq58BXpf5Kbv7PbCos0IVd8Hif0B1O5A98kAa/db0e5r28Et0Z3K1ofoL+GJltk3uGBU/t3yZdluTqTNvIcd1/FL7HWaouVTiMOObj5RXhoPhvd4AySvEtmT7NubhhaKicdiAAA",
+    "version": "9536f5385f",
+    "blur": "data:image/webp;base64,UklGRgoCAABXRUJQVlA4IP4BAABwCQCdASoYACsAPu1kqU2ppaOiMAgBMB2JbAC1GoMu0baeZ3cBAlcSIMDtRzAlUA0vydH1j5WWpi4ntblE5j8ZtdPVLQycMh50X7Q+LeaS7phJSQAA/OebCjdwkvKZ2sq0t1x/eueVMed+VmFnZ5st4cmdksjs1LeOnvLkYOS3okWuGgHrsjICRhGzTNnujEQ1HIlAOU7e9njzx2q2Q7sIjOdGfLVA7aZzGQFw1/1ZFpp+X/bBjIYecMXca0ADGS+1Pp3+3uwX0S1/DV9EciLLiQdzsRwTR1zKZ5A5yWHSWf1RWh4KJLLpUTQTJZqQjldGrmSdeNKum/wuZ1EOnhxLVumDCKM6LfzbU4x2aNCkp+dZtvBD1qJbAed0tl7kDSyce27mNGX8rQhSj8X1GliPrhJBNyPxB2R99H/eeRiUcnsWWMYiKvUnHxOO9ToGcJLl07G8jRHjwPSxUDxla5Q3oCs9960J98lDe8TtGpi++WsSOJosSZwFxT2r0vWk2ApS6XIm0fAK+cDP/vS/Lww9SL139OmG5JbujDQRD/GDi6S0v7kth66QoPimYSx46BNL3vEQBn4MvhiH17FEJdOLvfliqERVaWQE6hP2XvNtexFfKRFG5P8ipsOTmUpox69lWnt1tIOF9prQwmU5KwvDKMcl8PvJS+TE+l+XGAA=",
     "cover_mode": "official_art",
     "edition": "19 Nov 2026",
     "platforms": [
@@ -14,16 +15,17 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 75919,
-    "avif_bytes": 75919,
-    "webp_bytes": 78834,
+    "bytes": 79889,
+    "avif_bytes": 79889,
+    "webp_bytes": 79924,
     "avif_quality": 58,
-    "webp_quality": 54
+    "webp_quality": 50
   },
   "marvels-wolverine": {
     "cover_url": "/covers/marvels-wolverine.avif",
     "webp_url": "/covers/marvels-wolverine.webp",
-    "blur": "data:image/webp;base64,UklGRnoBAABXRUJQVlA4IG4BAAAwCACdASoYACsAPu1srFEppiQipWzJMB2JbACdMoSGgRw9m/Wi6AM8TuZ7Sr5w8ZECAjTwlLzymLZ8iTRmuKgUNVM0SFnrNhGSAAD+0yvflVMlIbCs3/Q2oXIK30lgzhc+H2PK+mjAiQ7HhO3SGaDd/+P/T3lTeb7dzz7ZEDeV3eK0DxT05e3YmKCpQ1q7D7nNiF7NmuEu8YB4eObsd20DaWVm7Ho6HgGHORtSlM53+JAzMAcQQefoHcP4GBIF845rhyCzL4azuTZWAqmvkzWLDB+LW2qrzJhfZiEH546tWkD0U6c4dV88h5C+zlo7BGpen4tSsXak0z+ejb0aoA9I9MviXNc5d0evwp90rWpKmd09+PGFiOnzu068chplvyCO82olWaIoufN79kNzHu2TO6LCkfWI9seZ8YIA0JxrkF7+BcKwk+u+I9QMbwy6LaUvJ93IYWLe+UD0C0/Ow8S4cN2gh3yYTn6T2IoMAAA=",
+    "version": "520cc4f6ad",
+    "blur": "data:image/webp;base64,UklGRugBAABXRUJQVlA4INwBAACwCQCdASoYACsAPu1ipU4ppaMiMBqqqTAdiWwAnTLHAadjOrXp/PVHhWaJlhHeqVvymtTp/7PmsQY6TyjViMZQFCfco7LoLcj645Oo4q3JMd7j0ti9zAD+4QbdwZ8zfUTZJD0bq3eTg0/Sx4lRdZBGf8vXq5gyJy8dZakcqT9Ul/czXBMkjuDr7dgM9vYd9XvEvxvz/+ElTRvhrlkO9gIaUmfrM/Sj4efq1Hpt30u0o0crMcfa+9JORtRFTWY5Ex+tSOZio17ZjiAlWBNj8KT8MdS7yfOhRRJT8yz/4uD7VaQJTxg0zB29xbCLblQ6UNbS8lnR9GTkFbLxJ7kv1qtiMOel6PkaE8x8PkY7MDN1bPpNcyPdm5b/8bMQUX/9cqcI4tuQW8N01dNgGnj7LfXoGBFUfAW0r/i2ItO3VrqGKYwWVDfE40yH6FEzFzUhOYmQJbIuvJqIuCeb397V5QWUXJMd3gBF0eSkFak4ubNjN+dqlM3zFdDR9SNw59ebu7EftYAgPscbaN22GVM/Q/MazUVUg3pazpZ66igwmBkfiKswS+eF5ja1BeBmUdf4J0c7BNV4vzg1LsbgOVNd3MrM/SFqZrJ+I6hPjOEu3btgU94xW4IhFDhgAAAAAA==",
     "cover_mode": "official_art",
     "edition": "Sep 2026",
     "platforms": [
@@ -35,15 +37,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 34276,
-    "avif_bytes": 34276,
-    "webp_bytes": 49696,
+    "bytes": 76095,
+    "avif_bytes": 76095,
+    "webp_bytes": 79926,
     "avif_quality": 62,
-    "webp_quality": 82
+    "webp_quality": 70
   },
   "resident-evil-requiem": {
     "cover_url": "/covers/resident-evil-requiem.avif",
     "webp_url": "/covers/resident-evil-requiem.webp",
+    "version": "46846b1870",
     "blur": "data:image/webp;base64,UklGRpwBAABXRUJQVlA4IJABAABwCACdASoYACsAPu1orU+ppiQiKqoBMB2JYwDQOSG6gSaut7D9NEhfcehAm0PLjCp27aguvcMV6VI/pwqmAOkXcQKJ4+Fj0LCnOkAAAP7kW7rN5iIIWmfSv9YWQ1kvzRd8QaQ0O9N0sqd/mmKEzClp5VeqJZKBvJwDaNjhwOEU7lfm6BlXxg2UOCXYPp7Res+s326xCkbkjhdWFiF8X3/IvP112QLr+5WcPYoSzzAksUgzQE1pdG8etBUUALXMQyLXa8lah4pMna01/qphfY1WHNcSAs7d8j1+KjaqRGKkKFS1Xo3hX5sWeiIf0iHRcQOpoGklpp+DH2dxUfcVX7PDPfzth6JEcPwHZI8BrkuNX3HX+RoFlARxOmIbNNIIPFNRbsR4hkLKGLnK4ilKuBr4mrbCjucmLQ6ffN9ecQBDBCZ3bSeJ0P8Bfe8oYS+9Rfj4AKNnsgFfA96WMG+D7xGiFdwp6UUWSGd4NwXg6GThlYSTeI3yn6o5N90sekY/7mXrBdIynENLO/HTcCy/aZgA",
     "cover_mode": "official_art",
     "edition": "Feb 2026",
@@ -65,6 +68,7 @@
   "cod-mw4": {
     "cover_url": "/covers/cod-mw4.avif",
     "webp_url": "/covers/cod-mw4.webp",
+    "version": "103fdc472c",
     "blur": "data:image/webp;base64,UklGRmwBAABXRUJQVlA4IGABAADwBwCdASoYACsAPu1mr1KppKQiqrgIATAdiWcA0BswLgZVDBCwieAq3FmafIu0azyOzRLP2BHRc5sNYWDWIt+TsrGgGLFv14AA/vKyl0VNIPo/9ICwFiaGK6HzD7dcYfN6rK0h5UW3NG8kFMD5djsMZ8l0BC6Zwau4jM9tHqOeac5d27AxvxPX2CkP5ujOZksJy/u5U5guQpLnnIhFwVtSYJxdu3KLuADhdmKAVqAiW5KOfhUpD3T0nRF3CndBvZL9waV20GgCe5E87dtIoUVxhDlnk611lLO2XgLYymbHbxtA4QbSjm9SrudDgo6yMrmNuy+39rzU49c7BgCslTcBZyNXzwk6plOBCVshNQ5g0LPzPpvmHZR23zHu+z8vLJg84bwL0Jm7odTjz1DLq+eEQL3Sc2NXf7Y7LwTLFPMZVxW7b9fVrbUoadp9/+czGgMqPi9cVu7FDbQ475vIAAAA",
     "cover_mode": "official_art",
     "edition": "23 Okt 2026",
@@ -86,7 +90,8 @@
   "007-first-light": {
     "cover_url": "/covers/007-first-light.avif",
     "webp_url": "/covers/007-first-light.webp",
-    "blur": "data:image/webp;base64,UklGRhoBAABXRUJQVlA4IA4BAAAQBwCdASoYACsAPu1wrVKppiOipWsxMB2JQBcGBcqsqScSFvXP8hoUzzVjedfoJXT0eboYy5IrIr9IefleSOJAAAD+9CWY6bLHtPWYPSrU4e4G6zUnV3sJAAxjy9VZzkzj70s6OXDsUj/sQUh9A2/qkvAXCf/kWlXoE3EzLcxCGbHfIkly4Z/ATL0K8O1E6J841hI13pKSeD3wcxeCykm2RgiETEFmR6oBBR7N4lJddUGKgq5TteGu4/+o9bATWli2jW3pur8n/9AB15ohAEUXv+c0oRH3d5+rji/2Mjj4Z/WVYnKua5oWr+fGugTbck8/JT5wCaB9yh2MlCkKv2QDPwAVaGyKY6PjN1YMAAA=",
+    "version": "98d333ddc7",
+    "blur": "data:image/webp;base64,UklGRigBAABXRUJQVlA4IBwBAADQBgCdASoYACsAPu1oqE8ppiOiKqwBMB2JYwDE2BZR9BCwj86Sn+lnyhqwRiYRVQLBu3YXssEEIZHjg4M+BbgA/ujmxYFWaxsP9CqPYms8Nndxm57HpphhbKNIays0eXHSijDNimMSJhgaxyE1LvZWp2ftJNzuWlnBfKdcMOI1LhmI/viddL1Pp2fWYdFtRD7NHtlSBd6cDZTsd1PtR1LpB0pdM2t8mpyosgo96n34ikjnZK0unv7OR72P/X82njupgodAqRiasIwRCaLlE7HrmfXeZDp4e6t/fzE9zXBnhrIw3oHyZRo/Y2HIlSa0LCF7bN+trayKPVTZAGRKjzlb/s08z+q05PB7vKPnsl53L6ZLjFQk6giRS8AAAA==",
     "cover_mode": "official_art",
     "edition": "27 Mar 2026",
     "platforms": [
@@ -98,15 +103,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 27812,
-    "avif_bytes": 27812,
-    "webp_bytes": 32178,
+    "bytes": 36576,
+    "avif_bytes": 36576,
+    "webp_bytes": 42624,
     "avif_quality": 62,
     "webp_quality": 82
   },
   "saros": {
     "cover_url": "/covers/saros.avif",
     "webp_url": "/covers/saros.webp",
+    "version": "f7b2d3290a",
     "blur": "data:image/webp;base64,UklGRjQBAABXRUJQVlA4ICgBAABQBwCdASoYACsAPu1oqk6ppiOiKqwBMB2JbACdMvtF4dGQrxF/W1z545G3LvvxsBc3/9RBUVX7gPc3WVVo5gvaCi3AAP7yohDgSLmSPeQ/QG4E/jUa2PZUnr6F4p62n/NsXt5jnGSbcMSqE5AATWTSlX75MkfKEObAHCGThrm6+IHrAKiACfLIwHQtGyoMO5sHfCXyQT97P4IMVoFCfea3m+432lR7uozBS2t3TuBLMAtR+F6SOY4fcq2Ca/Z44EcLnoBzWGgy9Pwc7tqMtm6aG1DC508CQL0wmpbgNBsiGs8oBkD/0/MrzpFykcloTJDrOlWpzW9tWbdZw21eAX+Jy2zA+C9uxWkBNbEvTk2rwVQgCxPrJy1shvg1VzIE5GxkZMf0tQAAAA==",
     "cover_mode": "official_art",
     "edition": "2026",
@@ -128,6 +134,7 @@
   "pragmata": {
     "cover_url": "/covers/pragmata.avif",
     "webp_url": "/covers/pragmata.webp",
+    "version": "04232db287",
     "blur": "data:image/webp;base64,UklGRoABAABXRUJQVlA4IHQBAAAQCACdASoYACsAPu1urVIppiQipWsxMB2JZgCdMwOA0I0lBWfSRegOVIa0j6uNni/kZ1DNg22g/ZOA8Z0AIW7sVUmXozV0L2SYAPge42pI5V8RnaNLi+5n9YqoVZp/Ls29Papo0Xx3xv5zBCLRDB4mzGfieSVFtEMIDzxAXjLZ+9yJF1YWbfrv1pWw2/eZaiwzCg6g1pxzFd7KjioIEiwugNi/zJCGsmYfySivEp1jJlM9HvErkLnaEs6I8QPOzqSBJ/6Pmso6WZ0hyfNzhv8FT4QtffW+5VGra49r/jNnbfZ5UBkWmsdtaLtBGDcIoN/viMjy21HYMjaYBVSFkiRKKOsUG6HVII8ZIbtr2bHgNF5qQQtfdqKLb3g3Cbi943yZuKVQgZCwbnoo4aylPufjH/x6p78WOmnC4p9pBZPGJ8mBkdAJ62G/Zs3H+aX32gLD0Npdqa1E+ncgqsTrPNdKqXr4uf2PA9vp6ZulQNQgv3VgAAA=",
     "cover_mode": "official_art",
     "edition": "Apr 2026",
@@ -149,6 +156,7 @@
   "hades-ii": {
     "cover_url": "/covers/hades-ii.avif",
     "webp_url": "/covers/hades-ii.webp",
+    "version": "e94aa5eb4c",
     "blur": "data:image/webp;base64,UklGRn4BAABXRUJQVlA4IHIBAAAwCACdASoYACsAPu1mrFAppSQiqrgMATAdiWgAuE2SPlt4ifgVUC3tHfOT3kUzZROcqE/SynbnktZ81MOBJaiHpzw8xodQik84AAD+7Hxunx4+OiWAq3XhXoo1z+XnByBeAAiGIQ323/MKcwCJWJNaUYg+e9lsc4Z99+v9MQvs8jLDwBnYfTJ05Fqnda5xCJLR2csZMYHSSNY0DPSLjc4iBhiMYFFcvxgv0J5Z9dhpoYLtVFx4QSiXVp+UfEhVVcYsv2nuxW120Z7CiDUNYtFvPPZmlY9S+JXkI6ksJIvpyjNk8gT73VvhqFmstdlZ1/u513IJxw3nkKotOU0jyU8xdcP6HBW8ueuddaQWXpIg067OrksysOaxMUtxW+ZLUep0/d4+XaFX2IaCwk1APQeGMjOdE41D7TRRcCKjXjglu4n0buGPLvrIoI9kz7fN3ePECAvn3va9W5t9jsoBN3nC6L8HWFL9FArmrYB+LDzSlwAA",
     "cover_mode": "official_art",
     "edition": "Apr 2026",
@@ -170,6 +178,7 @@
   "fc-27": {
     "cover_url": "/covers/fc-27.avif",
     "webp_url": "/covers/fc-27.webp",
+    "version": "a6657eadd6",
     "blur": "data:image/webp;base64,UklGRnYBAABXRUJQVlA4IGoBAAAQCACdASoYACsAPu1wrlCppqQiqrgKATAdiWMAthm3MaHqIiNt5dxPzyNErMi7S/ZSkEuwmCtx4xgRlQyNySYoSMtTiN6IqvyAAPzS0zcOs2ovH3cvHJp/nDyJc1wSSLXgXI9GRJ7iVuPXcoKHvGTxYMGoYIlCP2/T6BAsNOMgHjX5NPBQK6D8kpbVqtw9Ddb+xGOzo9744b/uVRk+96gyUv/53PoNJS3YLXl9P2mI5cCHAaLr68BnwJH71rykIkh5FEUH/hqDbVsZixoTMizsoE8B5CrtJ/keCMxDAy1tEVXBcIQk56qYSz1KQu2ndCrPQQ7s1Y7V5Hm8osNvRMr1s5BGrlWxsEFMcFboQ5NKSnAMDX/lFLgSVN/DDy1lF/EB5cDATbPdy07BKvNaYYKM9LZoKCQfQ9oMjSTU2bGxGIesExnWyGmewXG7QNS3GPL+wYV4YTSRDb4cQmygtHKMYtOj1Lw0TT2AAA==",
     "cover_mode": "official_art",
     "edition": "25 Sep 2026",
@@ -192,6 +201,7 @@
   "efootball": {
     "cover_url": "/covers/efootball.avif",
     "webp_url": "/covers/efootball.webp",
+    "version": "7363dc0ce4",
     "blur": "data:image/webp;base64,UklGRiACAABXRUJQVlA4IBQCAACQCwCdASoYACsAPu1gp02ppSMiMAgBMB2JbAC1IUFQHgHmB3inHrYZzk3X6ntspzuXoA3kTeca6jrz7c0Epv11ABlbncyKE5+bAVemokXsozIfErzMapiPXy9wryeBFKe+c1FiwAD+8qfkyc+hgHxyWk+PFftgHt4FhMS3eoFB+HUarj4WYjBbLWhI/b3lBUkd6P9DkNEadqS+V/mJxVAzzjlvwMU38bAXMXdJZtSl/uYrtF4baZmas7mCxsTlPSI/tMvmVFOoUmqw0YF5OVdiK2WayrF3vfdDzt2PCNBsB+zYZ9GZno482cWxWvCCP+x9af8KJiSE7NaCprMUli/HKx2ODz9HWZVth6tDCw0Xu2QKmW/tnKPieVfhOtfHtmHQvF9WVncJrdyI0fRvt2cr7b4JBydMX/j8BFkD4/P0MyiKa0649wjT+AIzZO56qE2LjmAcxcY5+/uGZJWsDphqPVyYNGsTzLN9d1Fvvs5d5/zN4fF0mdRPahgLLWy7FE4JST+zqXD2F4X/7IfWfxPnAUojW0Xfiuu+ELAJ6E8UvT/oNKR6y5HVmM6pBVzBTVIX/pOEs18d6ZGrPXYFvRO/xc7yeiJjBO/Kzq7ji8xJsxFzg+W/R+hqLzy9+DPwtA38oJ79a2XTuNtd9+EBHKRVtWt7d1Z+y4lUPlmtOdHNhZMbZ6wWffinHi7OQ0bQmdb94AAA",
     "cover_mode": "official_art",
     "edition": "Rutin diperbarui",
@@ -214,7 +224,8 @@
   "nba-2k27": {
     "cover_url": "/covers/nba-2k27.avif",
     "webp_url": "/covers/nba-2k27.webp",
-    "blur": "data:image/webp;base64,UklGRm4BAABXRUJQVlA4IGIBAAAQCACdASoYACsAPu1qqU6ppiOiKrgN+TAdiWwAnTKEe1+18anTJ1CZL0GhryiqTJ3W4uWnTon4JdQK90SB/0dvIjYIyUeWYV1oAP7A8qoQoNs7EH7ld8i5PvJkJaaPjRykbYCWEsKJQudeOp68UyWQO1Hg7x6POL8t3Y5HiUOM2S35roniIAs3bG9l+kHPnP/+LIcCXIywSK8pv4UrWHoFw5AagwzL3PZepq6urCD56cS4t5Jbzd9HE515KL6oi9Iuj8P9037DKVwVuc1IpfVOKH9S6hNw2bkHs9JjMH8dYT0uvY67zySBN675E8qOvHAxCEByYgOXeOsZ5UmXa6orkPw1lQGy7+1Q56WBpgbCStUr0XXyZXVA9xKRAQunbd6avAjQvzBDa/ce10RaGQN2rz2Y6n0UhOvICnBSDHfPxOEeT2Xwd0cDswAy/oBmNEoV1LJOmCHhf+yScGryNWYAAAA=",
+    "version": "135bb09812",
+    "blur": "data:image/webp;base64,UklGRogBAABXRUJQVlA4IHwBAACwCACdASoYACsAPu1kpk4ppaMiKq35MB2JbACdOUFSHf1908wSt/13dMTL+4AqFA/H1dWqbbhS336BphfJmdem5l5yVa4i+GfBBVC+gQAA/ak5B7c9JIPJ5Wju5x1QDpMw8NXyRuAa6ZjSIuAQq5o9457WP0FoucFi56qpIHgZOG4Cz1zxsWOnQGC+tCtNyOUCxGSrQUjRliMKfaotPfQSNX5EYvMwwy+B/qWpznQA3jcYfR4x11v4lQkcbXdEsnB3BE4v4Hl8u8ruzm7HXp4jhROemxiyIbrorXNNLhx4EaRGB7yCG27tbNLTb7aAkf7+qwg/pF9pbFGI/3vybLh5SFo2lxc2QufZ4n8Bbb1xbV4+T10+qOpt3DfhdK2o0CQtGaewj/uYPPDFRyEUEsy9rj8BI1up4tcEThMwBrz8fx0bJqBw8hZuaGkgFvy8rE7if8faJc+sdR+izq0B8EBEpxgImBnRltXQo3PnLMQ4Sjtadi51Ij31sggAAA==",
     "cover_mode": "official_art",
     "edition": "4 Sep 2026",
     "platforms": [
@@ -226,16 +237,17 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 44639,
-    "avif_bytes": 44639,
-    "webp_bytes": 61024,
+    "bytes": 52181,
+    "avif_bytes": 52181,
+    "webp_bytes": 70848,
     "avif_quality": 62,
     "webp_quality": 82
   },
   "wwe-2k26": {
     "cover_url": "/covers/wwe-2k26.avif",
     "webp_url": "/covers/wwe-2k26.webp",
-    "blur": "data:image/webp;base64,UklGRlwBAABXRUJQVlA4IFABAABQBwCdASoYACsAPu1kqE8ppaOiKqwBMB2JbACCSWU2oYb/aG+U4uSIdL/CdqtmbbPui5N4bU984hs7iza52haxKkAAAP7kRM6eCMt38p68rskZvCW5ry63dJCWVDPZK8gmhxA1mtKUdxPgCLgrBDunXDX504wxA9KiYRWdLYMuFfvVRK70ugrLPF9D6l7tojLX8hjTvMxAOp2TTA/WVvoBTAJmH4jMNlUCpmMrh9xVABGt9uWsNyMApsnn8t17MovMb0wOTpwX9HJ6p4m4hJH+VBX7eZ2QLqx6VYL7r0OFQKFB41g+nkV+EuXtGQj37RwyAT9Gv7vrSsYqke73AIV20fJZMQeok/xDoOKgByBR0OpIcmy1Mg3KdRYFxfPko1jeSbUvb4imEb1Y+wpZrxEaAJYqmg6QP17W2VOs0ykDLrzXJejeWgLzMeTc8QRN7gA=",
+    "version": "715eb2aefb",
+    "blur": "data:image/webp;base64,UklGRoYBAABXRUJQVlA4IHoBAADQBwCdASoYACsAPu1kqE8ppSOiKqwBMB2JbACo+31t49gBpZWlA2S/Cf9zfbOXzdduNoK2XBsM7zMlZtqliKOyC0cD7Ga0AAD+zgThvlINbqgJnevvO0bmYnOUhNp9vfOtMA7X5TzsQ3IjSFliuLiww3QoRM+thYZXqWimYgmwXlpfeRddPMjX6Q95K0/6vt5TA5UeoLe1LG6LhWCkJIXqm6Wpamu1JWt1u7IbXA692rFRfqLpebNAhdqnHEvFgPTtbuLL6uXB1VZDTuaLNqldnXM8jQb30aJKDyG9Uh1f8ebaEYdbNiOzax3X+8a7fU5exdbwkG6wXuk/txPnKTyaqEtP0uYNMEZBXFgnFZ7J57PBMQ5Rt+4DpMvNlFtp9n9D4VyRhqVfXULUK87bI701canpNH/jBQJcaYyojGJL/6NhRLIQthQaWU5KPPiDcVoTszHnddp2mS1DjRAM9GO8EoIj0FBJ8oSwApRjAQV0uwcDldA0joAAAAA=",
     "cover_mode": "official_art",
     "edition": "Mar 2026",
     "platforms": [
@@ -247,15 +259,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 63722,
-    "avif_bytes": 63722,
-    "webp_bytes": 71320,
+    "bytes": 79296,
+    "avif_bytes": 79296,
+    "webp_bytes": 78306,
     "avif_quality": 62,
-    "webp_quality": 78
+    "webp_quality": 74
   },
   "ufc-5": {
     "cover_url": "/covers/ufc-5.avif",
     "webp_url": "/covers/ufc-5.webp",
+    "version": "e0ebf4109e",
     "blur": "data:image/webp;base64,UklGRpQBAABXRUJQVlA4IIgBAAAwCACdASoYACsAPu1gqE2ppaOiKq35MB2JbACdM2vzHTASu1u3LoB6fP3uG3hZdKid0FENGYlPfVyAyFMAaPvjJz+X9kQwh90qAAD+3b1JgoEQJazoBXPmJrS9ttlrO4+H02pOEhR8BM/hS1/UvAgLPg3vf/zm4MWW51nohA/yrtPbdZEz2Y8+lcOuE6UIBFqiO2yvYjUbV4tfLr7E1VkvBSTbj0HG/c7ShpOxa8HswN6RMW6H7diDelG2/tZz6/s0JwW3fiX+/CFE3IyP1hKyFe9OS6sz2KNmdc/UL/bvj7a9YnlJ3OnmSR/y8si0bGQl3PrV6rnzL8t9SanREcmSFfA/QDkaPsGtOa0B0aEOgzkJWSkC9r4RiqFVCtS/tvgpAhQ38Uwi1/LRrxljiMRsPBKAN/hxZinKmMEokniwgCQaZ9nGfU3rrNEOHP3aolcaVYpb5o3ssc27UyEc2StJyIELSJ2Guf5ECkx0csfYUNQSDCFRdRSAQjAM8vGlble89Q8VvvsAAA==",
     "cover_mode": "official_art",
     "edition": "2023",
@@ -277,6 +290,7 @@
   "f1-25": {
     "cover_url": "/covers/f1-25.avif",
     "webp_url": "/covers/f1-25.webp",
+    "version": "d5ddd72c94",
     "blur": "data:image/webp;base64,UklGRkgBAABXRUJQVlA4IDwBAAAwBwCdASoYACsAPu1srE8ppiQiKrgMATAdiWUAyU8yhgBpR2eRjWVoPafH2ZRlcNl8IJWYY89TQ+XLB5nD8aemBgAA/uYGFdsxNYO/1yO6F+Qg24icdetwX7T5gaEkcfX1iWWTOTlVxdaLsCbzpe/5J9MF9a7RfF88XON1J3Nu0lTFlo77Cw/4Z39+pqiiST6B2+8L9crWcnAvIGTtxIFC8ynY7Ghb4UXWdmGu7sresI7DrToaUwzEBEKNdtNoAsaC1jG+7xIzrMesyECjPUWf9kcYjaS9eKkhdMQk37tdzk0fg8otD7TuVTs/tdCyczNhX00LlQEOQr+E3O8vu25iFCrSOs+a0/tHTgBoyG65AEkn8vsHK8XgsRzTwgeQElMckmyvOHT32rN6RzjBbamKZi/BF81UowablcAA",
     "cover_mode": "official_art",
     "edition": "Jun 2026",
@@ -298,6 +312,7 @@
   "gran-turismo-7": {
     "cover_url": "/covers/gran-turismo-7.avif",
     "webp_url": "/covers/gran-turismo-7.webp",
+    "version": "8074fe1c61",
     "blur": "data:image/webp;base64,UklGRtIBAABXRUJQVlA4IMYBAAAwCQCdASoYACsAPu1epU4ppKMiMBqqqTAdiWwAnTLxxggfvNYWjZKpXwu88rhmRuDmEBtZhMOJMiV75zTV0ce8pdWrGNDG1Tn90BkIAGsbrzsAAP7xCm9p4z+8kGDTKcIxdEzE85aU+vADPQO3pSaWXpemtIUH5do7j6zidB9/LOXxwkOOdAcj/HvbeF7k/J9rd9nvCCSwiXJoYt5tPWDm0rv7oyJRU0Oawkaer/3LkZ5LD6X8KF85m5l/BRlsDpzdJZ9cnU0yx0/qvJ/GMMmG6TVv5SSyybW+0FcZQjA36lI+HHHw9J/QSsMWz3KOSFc9wz6POJWRuZh9v8l5ikeNwOyu7tSwcZ8swe/j2l5daol0UOZwXbYROzy/nB61XOn0uLe+NxArWVU87Fs0gUhdvcNldfn5noShGfxYWsz1CeocMdyUnMBVkckIDzDs49pPSim40NaYiRjX5vccw4Wsp2btG4fS1lCRoLOwfcb8wQIZHbR8Mp+StSdphIr+6JEtspwGpq6WExTpl0fQ8bu9591C+s3+ysYTsYsOkmL+vfqz2CRGsw48SeVFRZzstks3453hf9gv1/moQPn0fuep+IawaAAA",
     "cover_mode": "official_art",
     "edition": "4 Mar 2022",
@@ -320,6 +335,7 @@
   "forza-horizon-5": {
     "cover_url": "/covers/forza-horizon-5.avif",
     "webp_url": "/covers/forza-horizon-5.webp",
+    "version": "00decfc4b6",
     "blur": "data:image/webp;base64,UklGRmYBAABXRUJQVlA4IFoBAAAwCACdASoYACsAPu1qsFCppiSiqrgKATAdiWoAnTKEiRgkK4EcxM0PnJpkrj0FleOCjAFnMyv1tp1ptSdNKiHBNklc3LYFKbfAAAD+1w/HoeRYIoeZQgHPiBi1+QY4k/I4nD8dnfo6jqU70f+moz5EE1koG9O31H32y+VFaV/rZvcEhiCSWUbK1deNgyTl+mIAPoyf96kMQwOntJuZpoNormvJ1/q5pH5Dxuh2P15Z71R8qWU02MjcGUk2BvgCpAwH8rtWfXNj1kYIa8AL3EKPvxtwoprfx2v0f+JxPP6Dp0IPUp0ybjqKYfqU/imO1mBzyygiXXguyh/TMDSkIGbVbtF23du7zPsqsiblDZ0TPy9PwBUkwPnBqe8e1HFCkpljPdIAS8evw5bRJNDGk9L2RiN611+VnAPGuESPgq/dSzjEDy7Z5A3VZy0/cgFfBmazbah6a+ujjQAA",
     "cover_mode": "official_art",
     "edition": "2025 (PS5)",
@@ -341,6 +357,7 @@
   "tekken-8": {
     "cover_url": "/covers/tekken-8.avif",
     "webp_url": "/covers/tekken-8.webp",
+    "version": "7a4dffc3ca",
     "blur": "data:image/webp;base64,UklGRh4BAABXRUJQVlA4IBIBAADwBgCdASoYACsAPu1urVIppiQipWsxMB2JQBdgO5uwgTNOJgoqidyKVXEQT+0atVFyi/oXzjtmFaAci4R9oY0gAP74UZerAOJJMdhasiFt3opGCJZzqUv1dSCXyHep4M9BFIzjBt9jnonidFMRcQuESsKixY+6fUdIRnOPzD3+5PkL23BWjAXyWKbx85dbYHTX0YQgN5O2raFOxU7a89OIyKjFyPugT4vCtUjVjJ1D5y+NrYDmvFAy1/nTSEbtDMLH1oMjEWdbjB56bex6W8GIsbGYLsSrod0uBnGxNfloUXvZwBvWlY1GHRj8KG3FxMVPj8Xmg/mVwqqFK8WxjCMhY9b4A4ngs/1yWALq6pj9wAAA",
     "cover_mode": "official_art",
     "edition": "2024",
@@ -362,7 +379,8 @@
   "street-fighter-6": {
     "cover_url": "/covers/street-fighter-6.avif",
     "webp_url": "/covers/street-fighter-6.webp",
-    "blur": "data:image/webp;base64,UklGRl4BAABXRUJQVlA4IFIBAAAwBwCdASoYACsAPu1krlEppSQiqrgKATAdiWwAtRsDfCNITa6BctqCNUN2IFAF6rWkZPtkfu9Rgx3Eio+WImWCiGAA2vy3HXbPbRHxiFPzowXRPEP+ZBUiRslA1eXVMd/v0UxWOdxNZlrQY/F5rkBh/Iue4a6lAWuMEUiLbH+ACrkWjciJH2Flz+Z4iRbbbOzimdj2I+6aMvfzeSb46W5NS3hSOJ5L9d7K0LqiLX/LfecBX6vBsSTShIXnRbSlZrqhg8IE5HA+TfyzXISlqxbcS1OmgVBP8e9LojR6QFw26eKgjpCK/OmfOjSl5NLnAyaS6tG/v3gbr3dTObGFLSHaaJhb5hvuIDMPLCXMvp4xjNH81Q9U1ln7YWcwFEe0htl7NAefFR24RS4EqGEo77sq/vn0vixUHATy0Pub4UQpHgaMB089PU5gDTPLytomIfgAAA==",
+    "version": "9edfe767d1",
+    "blur": "data:image/webp;base64,UklGRp4BAABXRUJQVlA4IJIBAACQBwCdASoYACsAPu1grE+ppSQiMBVaqTAdiWwAnTL+ptHUYUqRgDrPnvvhqIuiAt5OPdM7ja+ZF/qk6s9Y+JJMHzHxdgAA/dHF/ZpoVEj4raO1CgffGzGPJmZrVPlYe2hvduvM54VmYu+e4UR8rpERW+ECV6iLzfwqnVSI5lPXe6DzG+sBNtvKgX4Mkn53XHWStOBl9vPkLv6YCAQZAPogB0XX7/XwDLh8mEi+kMhgwQOCFMi+Wweeq1ytZ7b1/rYzFZPEEVDnBqX5hTEbhoXpnIDtXtKvCROVla3h9BmOfdD9wTd/Jb/otG+sH/RGpx3RFtlUu9HXwQXtw0EUWW8gapPhYiNAzTA0OBtchBUYqoWUjzGgeAlo/rALow14QLUd0kVnc3yndOKg+EMjyolM0tKVazWwMQ+9Q0YqloZ+bW4Yv92iT0t0WZ5rpA0USeKg+NFYddXtgPWdOityj0m2w9QQaak9+NIwm4p1wO9Xa7SuT7lkHk5TG8p3ryxUuwtHEh3hSaYM0uf5t8iDusgAAAA=",
     "cover_mode": "official_art",
     "edition": "2023",
     "platforms": [
@@ -375,16 +393,17 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 71772,
-    "avif_bytes": 71772,
-    "webp_bytes": 79424,
-    "avif_quality": 62,
-    "webp_quality": 78
+    "bytes": 74249,
+    "avif_bytes": 74249,
+    "webp_bytes": 78298,
+    "avif_quality": 58,
+    "webp_quality": 70
   },
   "mortal-kombat-1": {
     "cover_url": "/covers/mortal-kombat-1.avif",
     "webp_url": "/covers/mortal-kombat-1.webp",
-    "blur": "data:image/webp;base64,UklGRngBAABXRUJQVlA4IGwBAAAwCACdASoYACsAPu1orVEppaQiqrgKATAdiWoAvgmNBEHPK2TGvwVu6BT3GojTQbfFEpYQaUyEUFatKN+6flxjdDQWznykvOHRsgD+6t55gca5u84pwNJ8FVYNgCUVAf5g32lcVG8yn/I/Ok367lPcrrx94NEevvJmOUOpHWB8bW4ONWruVmp3p48f7zw3OMMGfWQZ9io4uYJ51vCsqyc8yMV2BuUMUswEDvWvXbase8ucqm9G5eE5uFzo+DATmbioDDHtErX6tBde4CLZ1/2br3SqNYTJTiyhEcIhLdqfcxMZMG34nEIMEzgO1r/S4zPoUJXJNP1TgnJ8U1UuwSngNhFy2bandb4lKBYfcGRsedTexZDLJCX12GuZaHv4GuTA5Zg2b4rxopbESwG1I7m7CzclVA56WR6vgsdLuaF+pdqT+Bwx8N9v8ALzqjcBSA/DtYGm5i55RU+mq3RuFlBuoVDjoNr0gf0N9AAA",
+    "version": "e47f8342b7",
+    "blur": "data:image/webp;base64,UklGRowBAABXRUJQVlA4IIABAAAQCQCdASoYACsAPu1kqU6ppSOiKqwBMB2JbAC1GzMBqQdbStkxt92OAYG6WJnUPz13NdK4K6d5QGdqjOaJP2hLO/zdG2sVE8PlnVLodDt3gAAA/u/Cpar5a7huBFuCiVYCcVhJpp/xzxHBhUyvx4IbyMf1Il3Smy4Myo0OMsNYoEiQTcn2WA5krupKs3+nPtbAkASIeL1IpEvMf5pFA03clpXFRwetRmYRTaN3gL/cweaGrLEm9sSHgT01h3DzJA89BEqWRyt6keMQdiV5hVdTEyUDredrBQ9Zm4BmdjOcOPHpGAkgYLbsjhN53KGl4I+oI+fg+StuyOwJKlMK5urjXrQ0Pn5FN0mkler3mpdELnVu9IdeEbEYVyturWz3hwTOuSr7NlIXHKuas2vFO//LhS5dSBsK+v/YoQWmg4F8Xe/rBPlZdpf0GteWzyTxn01BB1a+X/FaFxQlj57tu/cyW9zrx931VlKrSKCArs2H45GRnKXlEM2xkjYI5WXgAAA=",
     "cover_mode": "official_art",
     "edition": "2023",
     "platforms": [
@@ -396,15 +415,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 43299,
-    "avif_bytes": 43299,
-    "webp_bytes": 59880,
+    "bytes": 52446,
+    "avif_bytes": 52446,
+    "webp_bytes": 73582,
     "avif_quality": 62,
     "webp_quality": 82
   },
   "mk-11-ultimate": {
     "cover_url": "/covers/mk-11-ultimate.avif",
     "webp_url": "/covers/mk-11-ultimate.webp",
+    "version": "61374be0fa",
     "blur": "data:image/webp;base64,UklGRsABAABXRUJQVlA4ILQBAACQCQCdASoYACsAPu1qrU+ppiQiKqoBMB2JbACdMoR497p5gd2R8TnlrJ6/4b8x9/rC8b7/8vZc4n2Von2yeZBOCey4hMlJ8BCk0Bp4tyBawu9khi3gAP7sRBfIed4IAw68LVZ2pX8faal4nmS3EGc732rAp1sYEtpsxOu4BVBiG02ymtM6lBAsHvEaQGV82KAjuNLY+INKfCa6XXrz+21ZBYSp1xO1q2aiIUaAFLXDytmWvkRFZnm4Ef5PgE3OylVxzKxsR3snQHciR/GbJspvZUWfKbVK4pKCdHg1HQ79Jgq+BAnVxkdE1G0MIMMluZuZFM276Z2d7hydd0idyxXCnNJc6zp0R9o+BTghN8H8QyEfCEgkp+bcIqxWpQ1ewCwfAqi3N4fj2ahKkX5vRTDBqXLnI6ZnSiY9xCcfZIYE9nm+/832s0KRqzLBDLtuU8OeVIyx5elQgSJNs5zl/eFh0SXdhtEmdQdosiPeWkyHyvnQgEe0Wqf0AIgaOzCP06Nl6fuv47LsepjI6akGnnJyhvICKJtgGlb6IR4/DDSp3fhY3Yr216Ter6chtvnydvAp/4AA",
     "cover_mode": "official_art",
     "edition": "2019",
@@ -427,6 +447,7 @@
   "tekken-7": {
     "cover_url": "/covers/tekken-7.avif",
     "webp_url": "/covers/tekken-7.webp",
+    "version": "17fb3a75a5",
     "blur": "data:image/webp;base64,UklGRp4BAABXRUJQVlA4IJIBAABQCACdASoYACsAPu1gqE2ppaOiKq35MB2JbACdMoSAIB6ImqACKFC/xxidOzZ15d7cUXO2VUMIqqw5OiiPSwtg1UMPR/FeB017JAAA/u7efWfnX1l1zHp/sS/2SvLewkd5J/9258hpkekshN/g65tZfDqHH6gEotlbpuub6DtKhUxHrAEM5UOXcj0vtn5BE+4rjYAwRrHrXhQN7avtCNDPFOfXXzNQR35YSt1B4s7C7XmG/MY2T3Lhk1g2qVhxNz7BMOgZZzKnYmMv2aSZFZW73EGvfW3YYyCMAiuMJOrxKyawIACztR22KOZL15BtiElgvYeada+Kt7ebzc/73mvfz/ts2QMtRnZl8XgJAIFrHMOeNmFaiKEPfkScC4eUyeTL26z+r56oUk6OegAdBE3B4dYcPduWMP0lgl13az+7oMZqBl7vqtUxq3mSsTMU2vUbGrRZIcSSHe59oxHw8Fdc1UGyAH4k1TAw6XDhgnF02KzwSCSArJKcREH/yVNZCJdesmy2Ub5oV9lt+WvQ58mZAAA=",
     "cover_mode": "official_art",
     "edition": "2017",
@@ -448,6 +469,7 @@
   "split-fiction": {
     "cover_url": "/covers/split-fiction.avif",
     "webp_url": "/covers/split-fiction.webp",
+    "version": "33a8f49182",
     "blur": "data:image/webp;base64,UklGRo4BAABXRUJQVlA4IIIBAABQCACdASoYACsAPu1grk+ppSQiKrgMATAdiWwAnTKEhlUik6tcTKym8mHz6icITPXHz2lJQBWo7DWUf7CUCevFpey4+6yn3QwNhAAA/vKZq+FidMq/UpGcpBFptLD47FXtBustMjXUAOJHloiMiG/aGzEAJQ85j42sgEJUl6hUFTCxkxvuwF0ZCqwcGE2/K8IVclkDQQHuNrMLoHM+/k7vZVkxH5Z0ca2OGN/39F3optVNczFRm8pUOInSVlpfVdPvpSrQXFcTdJcSLx4liQY7OAihS9LRVb89MtKodn1ixveu84uO70W8zuxSXIYZze86k5zNvbZ+Cp+GuB+fyFz1O95b1vM60l7ByuQQgaANSfETbNvwheu1UTtBLbRkmnbYxeBfWclLj/sRLLjlcnmqN6GnV6VDcmbLM/ovpkQ15rln8TDWz9I/HVDYgonoBMYn2YVlFbpEDDV/RGxX6CvdsdHLjptYHYuueLKaXlyf7iLAgjZdPl+VjQunCb9OFAAAAA==",
     "cover_mode": "official_art",
     "edition": "2025",
@@ -469,6 +491,7 @@
   "it-takes-two": {
     "cover_url": "/covers/it-takes-two.avif",
     "webp_url": "/covers/it-takes-two.webp",
+    "version": "683b6397c8",
     "blur": "data:image/webp;base64,UklGRrwBAABXRUJQVlA4ILABAABQCACdASoYACsAPu1oqVAppaOiqqoBMB2JbACdM6H6itJezwIZwzjGH3Z3/zgWWk+Bj8/ZhsxJfFH5t30jNo6bf/oAp0MHf/sdGAAA/qwgcs23BaER/Lt7r0a3VrUMnSAis/BIkX9zehzZB/2FSDU5s/vZRDFjfnRq60t4mVJ3SV4sbXu1vhK8FjjEa/5vw/Y2VBpG038J7iOXOm9TI/WCl6VgGsXXsfebbfKe6oGPBnoA+/JGbKcrnzK3k/gO/HT1ccuiZDaLa1emqc8W2MGFBfUMA273u04eR8pUmz7XnG7Cer7JFw4U7Uy7OEcjpau1OF2MuaDyN2r8sl766JemQidXjG2q6Q9cZbq0HBdXfq/OcZYpA7ZG50jusCXMAwBuk7Iib/2VUJOHz83M75jYtRgCdgkpofHfJrDzjyxS+761LK3pCZSOVK3HzIUeWxJatmGFYYOoczp6F+5QqqeYSrJ/WaIV/hAD2EsWW9xcNxjiv6jZy3eZAb33jxOPkPNOjWOmqCcg9FQN4jFhlePl8WaIBsE9ZeToj+LZSyyHnnIFs5mu5IKBFIgjoBWFwAA=",
     "cover_mode": "official_art",
     "edition": "2021",
@@ -491,6 +514,7 @@
   "a-way-out": {
     "cover_url": "/covers/a-way-out.avif",
     "webp_url": "/covers/a-way-out.webp",
+    "version": "60d32b618e",
     "blur": "data:image/webp;base64,UklGRjIBAABXRUJQVlA4ICYBAACwBwCdASoYACsAPu1mq1GppSOiqrgKATAdiWgAqSfuR1iQmVmd+yHrLlpbeHiR3ElBLat45FjzDlnlynGiaUbIc31fIMYAAM3yEOWvSR7oLO24VzeUji9VQm3tG4j5YTVL0cB/Aq0YUJeoP8wo75VwDBF6mT2b08OTQrk2turVySHaG+sL9TR/2nFIzjywjq9V+Co4yzblZ3Bz8r+ZFGyn10Kbij46Y+oWeHZ+bSLAG1mS2kSxWaxuBSDngEw+2MbqZzTd4zueFdxavhe7usI3E1IkyUvcZh3hS4dsOZakGcRFVCU3lWY44r4/qQ8I7amuN4B8++h4FA1QEh+p75MNvLJog0HWobOuG+CiWV5jSmpMYYReZK80KfAm/qgbIwqXRxTAAAA=",
     "cover_mode": "official_art",
     "edition": "2018",
@@ -512,7 +536,8 @@
   "overcooked-2": {
     "cover_url": "/covers/overcooked-2.avif",
     "webp_url": "/covers/overcooked-2.webp",
-    "blur": "data:image/webp;base64,UklGRpgBAABXRUJQVlA4IIwBAABQCACdASoYACsAPu1kqlEppSOiqrgMATAdiWwAnTKEhTSBLA0w4nOFVWSqV6durQ+b9CGgRuMIhw6y6QQYSNu1MFurpzOIk03GHgAA/Ql/ogpFYtdflcfoopNZ6cslO/KvMmUFRYKY/1SQSHXea/7g0nsLKMllf/hWuW+uvOCnZKCYmGg/dEpsqrbQdFNKnoTCaeunXpIBYVlge+3PY/l7mbLws0k7x1GwSswIzx+f8afpPtOq91AAk0xPbnpmLjb9oxUPC9YzS5HoiBBvHTCKK4NNcwvemRDTAmdphXMGIPtKqGO6Z3EQxKdwBOUiUHujr9R7SWhx6YDm6fGfLeY6kQTSa1DAlYj3riVOSL+YBOgt5KxgH066Lt3FXfKpQ/C8VVxxgaG5ag8bNOeRYyxWXS+ybHhKtOvaxWvg/DEVUjUsLu79kfI4ADp1GGo2yGMUx8rlWnQRNBjVVzVcUuv1oo5exqZnz6now9A9zURm+TtmHwtkeDLGNtUMtwI8YwS+V5BDWTTgIrCgAAA=",
+    "version": "58bc4cabb1",
+    "blur": "data:image/webp;base64,UklGRs4BAABXRUJQVlA4IMIBAACQCQCdASoYACsAPu1iq08ppSOiMBqoATAdiWwAnTKEfjSBKx0xAuNg71IbbrnoNNA3ndfgrhvd0PDWWUrCuOMnxkXXnf38sCa6tsMEk9CbBlptDdAAAGEcxkhGlQlJpwDUiOVeKWctX5KpY+vEU8t/Y7QVp2vaJ+EGu+/ITkNdEB2Ltf6TRStWN3U9qY6zN29uCI8y4R8HzdmwKk1hQ3j42QqUPFCvVjgRVInJJU/cyhJxmHfybalePsBawcZwKQ0Mze+KG/xtdsjn0xSdIP6vDrWHdhZGApwDU2TTi0EA1bOQYE8xS1r6dAP9qq7DFBJJUFCunlUv2oSm8daJBHVLjCHb6p0fuoKt5V0+NZX6E/fWy47FMmpNwLO959pmao3pWvUJoaB8grLz3kSJCIf9MPWiZaloMgz6J0WYV1vKO/0weP56zrgkBOpDgoSFj1KiA9rM3KOS3OUNpeuQre/FXCP32JA3cSLKv09gsID1fiMT93mVU8nvXaE97TY0xqDdpQiwbzb147bl7fm2T3wUvAd6oqg+EQk8ttzYXMwYEWPNg4gnYNoPWbGvs/nTh33rIvTICJ6in4eBeXWtnNy2gAA=",
     "cover_mode": "official_art",
     "edition": "2020",
     "platforms": [
@@ -525,15 +550,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 54856,
-    "avif_bytes": 54856,
-    "webp_bytes": 74518,
+    "bytes": 59150,
+    "avif_bytes": 59150,
+    "webp_bytes": 81904,
     "avif_quality": 62,
     "webp_quality": 82
   },
   "sackboy": {
     "cover_url": "/covers/sackboy.avif",
     "webp_url": "/covers/sackboy.webp",
+    "version": "738485cff1",
     "blur": "data:image/webp;base64,UklGRuwBAABXRUJQVlA4IOABAAAwCgCdASoYACsAPu1gq08ppSOiMBqoATAdiWwAnTKEgCyA6r4tvvJzyXoAvXB8BGAdgNZLwip1zFLs7X9N+76dIzIZZeMXw+AGI5rOvZCtI5S2iEYhHuB9FQAA99uSbV+2jVvi1EhyQ7IzjVsR9khW5Bu9TjABxdRNaKRDTd0XFQUnKcTME0dbKyJ9ianQDugtIJoPVUsRja1aM/aNYbqExm1Nuh+frKeZOiqRy/RUOQvHB9Gy7mSUBY90IklZhmXcRVWDeMs2aauL7FrpUzYHKa3hwo1zY6PnD7LO6tvptOyriFUDV4LCGgv8i95JCc8AHJJqBAp4I18pfC/KksIv7sMMVDGFc9wI4kcTj/QcBQDDy4wlNOpAgLHsKyTWGSo+gsBYd37v44nhiLFpvzmPXpF7n24gCwk+XxqWoLZSSE15+cWwxOeG02cf4Z4cX6L6NXgKdNQSS2iv/16W0/QNTkWzEbyq2b0lF6hrtHhv4+kdgvT13U1lLShBHSVjnsqmSOZOkyCcjZ0yrBssU9CCaLGgq0l34ckODIZphDeBtSc4M+rnXDn/ExjRP3GfUnvLi19k9BRGZCouyGEEWA64Fb565kTxixX1wq3PMEza/yT6/tWcLEPcdofEaTiuQAA=",
     "cover_mode": "official_art",
     "edition": "2020",
@@ -556,6 +582,7 @@
   "minecraft": {
     "cover_url": "/covers/minecraft.avif",
     "webp_url": "/covers/minecraft.webp",
+    "version": "c9e8270448",
     "blur": "data:image/webp;base64,UklGRtIBAABXRUJQVlA4IMYBAABwCgCdASoYACsAPu1iq04ppaQiKqwBMB2JbACdMoR4TIEr7VGiifjF2/1AbcDnyvQBvJu80z5xiB72yiFGD6ptcbg/NxtKoyl64/w2mmjk45ZQkl0WXGA41lt/sAD+mJBbMgfeCuP7im22JIsYx1G1mhc+71DxWLNmON46AKwh2cob+BrE9OO8hVEQQfSr1+4p+E15XU94CL5YzY5DYKaXII6xYb8wdMHmYBeP0sHg0JYOAU657gfeGxXkS9Kkwxuk7aznVoDmfGN/BcO3cZw6ZTh2ntExxbgs9AYG3XD0R+vyHHA6kjpbUSQPpKurA0ffROP7CNh0NIexAy80AdUAYzmI2Kz6Jc2LrG3o6rS8xtOOUD9t3c076IYJc8VA+fWJmd5tAktwoJwPurrJQXZsoWS2sf8oKDoH10151iG2ya4iIhPWvHk5Eq2Dcm6/DxPZj7oLf5d3Hy8wv90XCz2MCRz7yWI8hGNuoD8lJ2zVU/aG/gIwxWqpqGtfL+GpyjUpdzwZfllvETsSyTT0CfydOmPOt4q0xQzrGkFXGXwb7H2XySbikZ4e9ECR2jAQTowAgFgDxFc4z57vigkdp2XA9FnlgAAA",
     "cover_mode": "official_art",
     "edition": "PS4 / PS5",
@@ -578,6 +605,7 @@
   "rayman-legends": {
     "cover_url": "/covers/rayman-legends.avif",
     "webp_url": "/covers/rayman-legends.webp",
+    "version": "b48ef3e40f",
     "blur": "data:image/webp;base64,UklGRrwBAABXRUJQVlA4ILABAAAwCQCdASoYACsAPu1gqE2ppSOiMBqqqTAdiWwAnTLLxoCi8/rzO7M95SX6gkjaBKXfKK4qtQmBmO3ZCjQc6WSYtxibR4fOXuyQIZQ/k7giTpNgAP7p/+OMuLjeNy7MeIxGubuF9pDQwyNNB/1tatFaFgNxsYmpYqv4RUy73QM1vKcUUXKKI2ZtiI7bPWBzWMlZ1FVvGmSY4UoVnesoPndUpug02ZeuffXuYDD9aWu5A94bDuubPAPuxbQfimDnahm5wtWGhgXcgYGbtK8gMkwTnMM3e6k2mnzrekX82amrurxKWlezWb73NayFW9vCmHPjGghYftP640VtXX+d/dgr0OsRbqCFXePJkyK1XUhuXsFEPcavnuUSTTd13AYlINE05JwI1MJJrsCzWc9vqsYriUAzYtQgLZX2zFbQi5Y/UfDloa0Slj+iWvCL3Zm44OZLDQQBZN5oHuT8N42VevjGjXT99uS61iJ55d/4S+K1iEqiNQZtibkGozWvutW2ScyjN+MqzqT5V7Homsfm4exz0dBeYyyud9yo7cAoE+rr77vJD9HICjMnJkzzD7AAAAA=",
     "cover_mode": "official_art",
     "edition": "2014",
@@ -599,7 +627,8 @@
   "cuphead": {
     "cover_url": "/covers/cuphead.avif",
     "webp_url": "/covers/cuphead.webp",
-    "blur": "data:image/webp;base64,UklGRioBAABXRUJQVlA4IB4BAADwBgCdASoYACsAPu1wsVKppiSipWmZMB2JbACdMvs5LtVZtHpgG8xEQzu4EyRIBEgG5APaQe/D4YSz9IpzQ8hgAP7vsdFzlv/a0mEkHPeMIlNZ9HLuwv/9ZX+ZXmRYSC4MNyM+s639Df+jpZOLEMoSumxr1dcBX7XhH6pXG1O2guYe576tXP9hC5OtRXig/H8+4iguhJC2IREWrZuBbUTLSqfg1Eb7ChfKftKizgWtWseHi6+bWw3rVXvGFfHUqC+M8ulLmyFCIeL2Eun6d6ZmMlSIkw2WmJb1a3ePAhp8xHQgFYI51ccFKE77sW6LaK2mXjtq2F9W8tdXfnv9WAnvzRV5AVO+MzfSMsmHpUTr8UBrczaG2casOm0juAAA",
+    "version": "fa7870cea4",
+    "blur": "data:image/webp;base64,UklGRmYBAABXRUJQVlA4IFoBAACQCACdASoYACsAPu1srlIppaQipWsxMB2JbAC1G5fz77dxqbhNALsr3lV8A1qeAGkCZ5SfrH7sn9hcEr01U5UA8aSKwRWdy61Su8TQAAD+77JTZ0/Qbue5+amyPD1OlrENHS32a3irwlUo1hAv/9ej/PR88K/5vrDJj7ZR/c5Cxv9WTlV/yd2E8c0TUeijx33ZNbwEp77vh8Mnpm+CZpSyDHa9rzNzFBl3KPl/+xMgUZv07qsxFuobPPxFtejAFjEkXyc8d0YTPVr9IXnUtD5a0KUAwEI7UEu4ujHdgnJwNZslyc18Hxx/pg3aLqW6yyh4+yTPTpScNY4Su+XXW8R0wlw5jQkX3EBtf2a2z+tckIQa2/kbRTtWqD4yOEHY9AoUm2iP1NydL0/M0eq1mHtZ6lorq0mrzC6/lFHNPuFKMA+W6WXa6Qa1Av3Eo+Fn5mdSSnhv78MfHiAA",
     "cover_mode": "official_art",
     "edition": "2017",
     "platforms": [
@@ -608,18 +637,19 @@
     "source_url": "https://www.playstation.com/en-us/games/cuphead/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
+    "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 20905,
-    "avif_bytes": 20905,
-    "webp_bytes": 37688,
+    "bytes": 23796,
+    "avif_bytes": 23796,
+    "webp_bytes": 41754,
     "avif_quality": 62,
     "webp_quality": 82
   },
   "human-fall-flat": {
     "cover_url": "/covers/human-fall-flat.avif",
     "webp_url": "/covers/human-fall-flat.webp",
+    "version": "a4021b7bbd",
     "blur": "data:image/webp;base64,UklGRqYBAABXRUJQVlA4IJoBAAAQCACdASoYACsAPu1ep04ppKMiMBqqqTAdiWwAnS+Ty2GIZpUGfCcHJboT4g0i6bmqQWqAvYV9EYnmOcIOPuBSGGAUkylBbOGAAPzVeoCpDm9fTkopJlEH5gP1+qQFWmyDDc7nWTjUZlF+bzjp3Qqyn58M6/xx8q1yssVW0UpobL05F8jBaQ+6ZjnN/IqxVOjDky+JXQWuR5NhW/XWmiA4UsUgcvNbRFbvCem3NqdXJzEsH2Pcp0QvX/4OTLDtWcHsLfHlI69HL7IqhMalUvJXpuW1E2A6jQdwCKYQ18fJrCbp6VHtVOrnWEUV5zj9plHgoYRqvEHTkf3AbhTqSEf1AdRw/Aw8tI8rX8N6ZYN5sw0Jx+sZXNkBUWxerB2MKfgXWV/8jOb5CgTQGCjLdUPivggQmyKJDMEcLxblViXV18PqHAfAEpWKj1ro427WuHy4vDndWGOmW2wde3ldGDqRuELYG7aAlxa0hSlm7nz8Nf/L7HtTbXfRxbBFBf09hiqNCXt9fC08TSMb3jQgg1QsvaCDWWgfHuAAAA==",
     "cover_mode": "official_art",
     "edition": "2016",
@@ -642,6 +672,7 @@
   "party-animals": {
     "cover_url": "/covers/party-animals.avif",
     "webp_url": "/covers/party-animals.webp",
+    "version": "58de4be646",
     "blur": "data:image/webp;base64,UklGRlABAABXRUJQVlA4IEQBAADQCACdASoYACsAPu1oqlAppaOiqrgMATAdiWwAnTlBUh5aZgd4lQNVXnqgH2VSGgYdLZ4YfG1phWM38geWCjMCxCVKocnboSywGqKb24AAAP7H0vDbjiGn2d910SU/WtO9vahmSvuWDlU7tbHaamfDOtS9+xcV1wVZbZmOxqrr446ZB54Jdkvh+TpuuabBiZbkqcExfrg4iG1RBdUlAQ49cfkMr0tHijj8vXx8EoPeYkpbXUzs/9xFZnEVOu+U/TsjrmR166q6ONRyaxou0lDAZKEGdQUyWvvpPoeC4fqUhtSJtj3/W0EzpVKI4Bljck86kmOVjvKsiX7b/G55vsgDykp1vV634VVelELOMiwbk9+jFlRmCf1XtQLQ3IxTh0Y5o43GsgHZ9tvErr/qkJdBj9ZWJWwBbt/wH+feRCtnpTCEAAA=",
     "cover_mode": "official_art",
     "edition": "2023",
@@ -664,6 +695,7 @@
   "gang-beasts": {
     "cover_url": "/covers/gang-beasts.avif",
     "webp_url": "/covers/gang-beasts.webp",
+    "version": "6fb7b6c558",
     "blur": "data:image/webp;base64,UklGRsYBAABXRUJQVlA4ILoBAADQCQCdASoYACsAPu1sqE+ppiOiMBVYATAdiWwArDL+VZuzHPY6aTvPE+maXFRDxwi2tJWcWi8QvQGuDP3yqT5UHEpBEEpQ4U4ZH8fTz8phK/b3kM7OUQAA/u/EYw4WZQzTCncsmKdGQwtsqSYHwxKg5HV9WSteDuQVI+aVoJyg4yhWLdBMSWZO5sSaAO/YHnkVncZp4Tn595Gxjo47pMhvfganFliztgEsR+qW81t/pNk6C2niU7imrbHvlE+ePb/5zTGb96PyINeaVOHDlNJLQFHWUfJx3ssBnQznUJKMZtFmJyy1wXDaZSV1MlIojLYdlif5Ypmbmm3Xf463LZitHOep6bEPYilqEzo6an8L10W4cUMVYbUhvE9Er1kdqDL57SumPiQiYYitrYBC1ijkEgEvaqyJf2p8Xq0J3mW3okOgzwQ1u6iz+IWrlWQeWfTx0AhY/74xLJvbtFC3UjMlMLHZkWm2n+Ky9MK/c/+n0D6k6F5M/Un1OVAZYB14OdNZ9LZL0PIWdWMp+vigpFGYqMS/WIbm7r5hwbRJO8kQYPahgpuPMBRpONRmM7vZPGgQVVTQlf7cgAAA",
     "cover_mode": "official_art",
     "edition": "2017",
@@ -686,6 +718,7 @@
   "rocket-league": {
     "cover_url": "/covers/rocket-league.avif",
     "webp_url": "/covers/rocket-league.webp",
+    "version": "49b0276f12",
     "blur": "data:image/webp;base64,UklGRrYBAABXRUJQVlA4IKoBAADwBwCdASoYACsAPu1orFGppaQiqrgKATAdiWwAnTLQEBZre/BKpmju67wlOXj9y9yh2IBZxsEqiq3RFX/ym0nTgS82DOWosIAA/vMGu/bbhYP6soIzwmfOcyffkwFkm3XwIXIxf2IZ9H3utdqxhQ9PjJytY9a77ifxfAURe3n4qxsVFoi5ZkHl/bQ2zfAZ9Zbh32eTN9tDWhIMPDcde7y33T+D8OC+AzNnmFiL9X1nl8fqOFiKb71HBrM16a5FSmlWXAOxMajT+9fhR5ti5/qtL5oN5vo9t5ZrvV6t8+ONxpvnQKL6Eb0cimdfeL3NX2yY4DgYX9wlMCHn3yVYJKZbGpqKBRT85Xq4FRWwZYgfLMub9NJzVWmNtwAf/+p1L2qM10vGHJ8ivgY6dnhv/PRYgOO2EhyV4uZPdWlh/5yll0JKVFb7lNmLXJIyaiPK0M7b4oSNcGPyqKeryeIuTGeH6s+NalWSa71UcUk1hkqoh+hjBs5e65gLK5M+YNUZotQpv4BYtp0gxCXqAQJW1Lk5fWqgmm6HgH8caKJuu06BEm8dVDUNAgPR0AA=",
     "cover_mode": "official_art",
     "edition": "2015",
@@ -708,7 +741,8 @@
   "brawlhalla": {
     "cover_url": "/covers/brawlhalla.avif",
     "webp_url": "/covers/brawlhalla.webp",
-    "blur": "data:image/webp;base64,UklGRuABAABXRUJQVlA4INQBAABwCgCdASoYACsAPu1kp06ppaMiMBqoATAdiWwAnTKEcDD97CvO6w/qg22HmA84DTT95kRzU4pVA92JWggROAUdw3oqLMU/GGuYJDnykInX9zVaqBbppVXZhX/CkAD+qWaoZXDJJCnVgph8k40LYsWRZ/J0fPUg7x7mlvLzYgVlmYDmpiozBlpHpSKs9IE1nYgsuy/azVqGtluqGOVZ+/+/ZDR32I0oHg/oEwbdTGUYAY6x8+zS1lWwdh9ocQoiWMA8ixJ5nLM30FBp9mle5x2DRhbxiUAgPfcQH7n6hdZ4hzA8ZfT3kt1ULSeeqIhqgZHi0Ga87dHz8G9WeGhXKC8H/utqtV8pDPikHoWSTDtpkSkEIW2WfilFwiIKTTebFrkHvMdiHTpoX84iXxUzRpS8JifqpZbKHLUdwFaVDrHTLKPDGyYwjz+gV5LYdlvpeK41c5xgizEE37/P2zjkCG7bZ/jDnIxnAUEp3umAK9t1QXweKZS7udt8/gXbt/bFcfT8vkdI0kHyKpu0dbq1xqLYoosGNUa39/EN01CLf8kE3Uks7QZRhTimgdMk7WFbkwOdoOTGp4XEuOVMXpNhXw+0snIDm0hSrrGosA7b7wU3xMYAAAA=",
+    "version": "8ae59d11dc",
+    "blur": "data:image/webp;base64,UklGRhACAABXRUJQVlA4IAQCAADwCQCdASoYACsAPu1epk2ppKMiMAgBMB2JbACdMoSGhIErzTEC6V+fVhtwPGA9ZnTct5mX8slTZzFcMEqaeM1JaZ3S01xp2KMaS6iNIiO8DhyZajWN2ZYAAP2chafl2I5UTNCFiNGYFeXAT36HuuK98YIMAmibyypDqFli6mxTcTfx113yAEfMnIambF0euX8HjIixjzcRPNXB0RGmV/6sE/k8WsCwgpiH+vf1qC/3N4G+vF9lxNtJsnkaNd19Yd2j+6b3bR9EwI+LY6xPZMtrS/5IK2P6V7wlodRTH2Y9AF1UusvlY6BdqPCPaSqX1o3Vo1j2qLUjILC9fSUMXO5t6L2gXHFjFi2oFpZcyHh6qN96wFlMnsOK4yuXx4p8ejkeHLL7j8b7BvEprEZg+wgwYMkrlC6CGhqOrVVqwJDMdXvP8Cs9az1s0MHjYU1LF6klLIj092dNkS6U5r4BVK0tLrqLiLosd8ExNusaJvYkIwNIY8ZyLO+rjl2jiA7hSvtxPiTDrLpKg5uPXLblUmFD7ohE9j0/RI3zwzBerzdBBtyT97c6cGYBQuun3YIx3gBVD49vTI3WQgcQ0FJWFyvNtY6fRiA4Z6JciL684a3v/Y84O//svsLS2E3LyisVPlYoo74MJDjf2a05nF20MkMFLtkZzuZ1xcdyYZyW4XYxK2sAAAA=",
     "cover_mode": "official_art",
     "edition": "2017",
     "platforms": [
@@ -721,15 +755,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 58184,
-    "avif_bytes": 58184,
-    "webp_bytes": 74688,
+    "bytes": 62349,
+    "avif_bytes": 62349,
+    "webp_bytes": 72862,
     "avif_quality": 62,
-    "webp_quality": 78
+    "webp_quality": 74
   },
   "crash-team-racing": {
     "cover_url": "/covers/crash-team-racing.avif",
     "webp_url": "/covers/crash-team-racing.webp",
+    "version": "43bfe7837d",
     "blur": "data:image/webp;base64,UklGRsYBAABXRUJQVlA4ILoBAADwCQCdASoYACsAPu1mrE+ppSQiKqoBMB2JbACdMsb3N7dcr2vjavqX2yHP4abBvOptAaQJogpoiVlTc33DZ4VNpLay/R+McIYsjxNnYcKb2KrpOnCqpPMAAP4UEExw9vB108LMG6q0eMpneDrScGTFkUKiJ7IRZgTCZsae2FPxX+/v/TP/HJq4Clv/8nRs649q94oKqo4AVwRVjRWy1LgZxEOENV907g8jWryc8b9tbMNXDK7sZzqVVke/g4TCFzbfIvZH0JpVl1okiktgU+dSp8rx+Ig909LCvP4JYFCpAllBER+UoFKTsKLF7PkP6BBoAYU+uOKY+FmRMX4NKpSJ5KimymYj+SJuDC2W4dHS7nVbYbRDYzliap2BYldUcpiPolYhtNJiEH6P2lj4jxxv3vn1UyU6iJEhXIZsco8cqsa5qzEHzZ9J/cNaCuj8F26WTBbD6v8MaJly2oTTEQul5iFsRhAq6ZOuHUVcqYJ7TJ/67slWWffu8FlBjN/BUIWjvQU0wLmBPO25xenWFAqQeNNDmw4rmkkakqT+IgRGAa8wAQnaeY8xncTkYt6KI6gSfZ7X+5PgAAAA",
     "cover_mode": "official_art",
     "edition": "21 Jun 2019",
@@ -751,6 +786,7 @@
   "lego-star-wars": {
     "cover_url": "/covers/lego-star-wars.avif",
     "webp_url": "/covers/lego-star-wars.webp",
+    "version": "4a4ef536ce",
     "blur": "data:image/webp;base64,UklGRtABAABXRUJQVlA4IMQBAABwCACdASoYACsAPu1mq1AppSOisBVYATAdiWwAsR9Y/EZ4GahiA7Q61pgM/EEwNfWcQUQ+RiRdKpUHVY+jgwFuQHh+ZfwQaNEFcBwwAP70Ibp+ywOq9ULJr0nSziF2KXyvQOxYKcD7H7U7XZX8KdFlhEdDvU+dGaF5xk6+1m+/G/5r/TBh/Y0keccqqcSzYSqwkfRzpeJs18oFxnu7soOD1yLUyE99AFpAYYEYQPas3Wg5abHx5a+c4+f4aIlAVXxbxVSEw8MSEFkcoVLkmzVqkgg6ajGBuXeXhLWUVC0pCHV5ejLW1zKEuUjP/m8FjFLcNUmdjrFizRqoJEpuJLOl8NvcxLSNVyk/7o93JUScfmTjS6xox2R+COw0LV3HdiXTytrkGEbjvRBqiblvxb6BWXrS00gyl+Rbj9FaixPZ7gS5rF3o2fytkj0yvMJJbGAVt3xjlnTRoP7/fjLOMrf4hZmMDWoPbIcroaErt9ZJeEFbWUTSKRt2ZoIUzVyeTbmiySqgOh0vvOURvBuGie52w836prvYoxFKgAat1x70O/AFhW7KhpaH5H3WVRvI/pQmPIXILrqotew4n4pGoZ9KNwAAAA==",
     "cover_mode": "official_art",
     "edition": "2022",
@@ -773,7 +809,8 @@
   "stardew-valley": {
     "cover_url": "/covers/stardew-valley.avif",
     "webp_url": "/covers/stardew-valley.webp",
-    "blur": "data:image/webp;base64,UklGRigBAABXRUJQVlA4IBwBAAAwCACdASoYACsAPu1grVGppKQiqrgKATAdiWwAnTLLteec8VU4b45+FfeufVBeP4EhJMSv2oCOLZ6/rKVnMJPXpDeuHWcs6H3uAAD+95QhYdquAwg4r6XHZoxaH/wRUvOWP0ZjGwkGmo5/gBTQ5tM+/pcmRnfxgY4HIl112UAtWgAH8BONNJ6s2Dnp+WmD14MJqGUcgi9chV+/bsPGQSiIAnEoQnrJFuj1ZjWBkiQy1of0Fk35A/l7fjNpWKNFG7+ol99EKFUdcBAFcMkdPxQr68lQAxC4mx/DAO552afiRgcutvmBXfLB3edkYOemXVXElAb/XCuN3b8G3+ta+KVqKptk29fuT8OUXnzl+PPGViiOOnC0tYpLBoAAAA==",
+    "version": "636c292b7d",
+    "blur": "data:image/webp;base64,UklGRo4BAABXRUJQVlA4IIIBAABwCQCdASoYACsAPu1mrE+ppSQiKqoBMB2JbACdOUFSHhnmB3OzhvNowG2j58XTAN5ofWIYRcC1nK/5YTvpPliVBwdVngxwz6JIEpsljtw5yzWZeIAA/uw3bFg3+oIlCjA3JQRcGbguHOmNuxtJZEPMtvz7nwQTBskEaj+h7JR3KWNl53lttBdki0vUXnAaOPQ5Y02kNNPCd5DtV8a7ISAoZWuq/4uxNDWHvCOWVL+7Zoa6xr9Ix/REjOGWg1eqv/+aBSHyRpaEgK+sSuWA1e3zL25a3R99tLl4ukzxaDM/rRbhPmSaED8XT8Ow2VSq/11ksx9ivkRO4dOyP7s+msw3oP5NuzTuz+uQ1WVxuyE3NYlR5HYT9l89HXDMHRMyGRhvaaE7uQU1RnNF9rWj3W2Xnaer5hzNrUGR64Vn5uxPn28J/31UV7b4Qg38jyGD9yprOil+6XnDJ4CEi3Yt1MvZld5ETYI0ikRxkK2VELWTbc0NvfPcpu+TK8QBvOHczAAAAA==",
     "cover_mode": "official_art",
     "edition": "2016",
     "platforms": [
@@ -786,15 +823,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 43188,
-    "avif_bytes": 43188,
-    "webp_bytes": 61008,
+    "bytes": 66195,
+    "avif_bytes": 66195,
+    "webp_bytes": 75260,
     "avif_quality": 62,
-    "webp_quality": 82
+    "webp_quality": 78
   },
   "astro-bot": {
     "cover_url": "/covers/astro-bot.avif",
     "webp_url": "/covers/astro-bot.webp",
+    "version": "6a9c739e03",
     "blur": "data:image/webp;base64,UklGRtgBAABXRUJQVlA4IMwBAACQCQCdASoYACsAPu1srFEppaQiqrgKATAdiWwAnTMS+ZkkfBQAYU7ple8if7JgyyQJm4pqBdpYhUyBBIQOZecBWMdAwWv+JPqVDL+LY1EcLMyTEOKAAP72iEhhFRCyzN7v1948KEGQfJ5vLrKr0n/OLg8FCtBQ085Xy9ZyNk9Dh5TUGT76px8JBbAzkIhI835cJJ6TengTkubN8UKoZPoW1cPqDA8lRoR9TyrqZKZV+02W92jf39zGh+pQH6bjhbQ1JA73K9DxszlrmcUTsvt1ngbHsKixDYb70/eN2gu/YSVTFQEmRvSuIb7hwk2zgTSe1IswPEqBij0q+TR6DjQeL6CjWneMaiwSxRFp50zMyBLILmkDdpExkPcx9/YSGpHVIWYu654EoV2Y+kq9OdCEyh01WZbgxr/1wWpncK5hFw3c9scVM4p14MWdpvlobc/XckQdRVs1QFnTL/sHS0wKoSA5DeKrvzba9gEBUPHoqtxuhaPAeS3l0hteC6rMdSGvAj3tPQlzWJFXDI+vTdE4wXx1xuXn9qi/kO3IauS3GFPK6y3i5fCGLO6eZfmojcAq/8Ngyo5g3ngfPQ7xBg75i0BtS/8OaUAqAAAA",
     "cover_mode": "official_art",
     "edition": "6 Sep 2024",
@@ -816,7 +854,8 @@
   "spider-man-2": {
     "cover_url": "/covers/spider-man-2.avif",
     "webp_url": "/covers/spider-man-2.webp",
-    "blur": "data:image/webp;base64,UklGRt4AAABXRUJQVlA4INIAAACQBQCdASoYACsAPu1urlIppiQipWsxMB2JbAC7MyZEj5kCdFoSPkcHxvTTPxT7J/xl88H7IAD+9oJZm/IFzg/JFDrR2y43sRKusclW/qHCH//T1XC0wNOCH4+PgI1hqlXsA73O3JfwXCKcydCMyo6sXT15+VGSQ817ZEu2eXGIPWmMXVYc51l0LocfV6zrtArDT/lMmvDv/b0T07mUu02js4Dd/6WGvCZsfnl7q4CzFpSiMx8IxOzLePGcbr30cTFCz7tqVnSuFH+ul9cUt+AAAAA=",
+    "version": "e3ddc24daa",
+    "blur": "data:image/webp;base64,UklGRoIBAABXRUJQVlA4IHYBAAAwCACdASoYACsAPu1qrVCppaQipWzJMB2JbACdMsu4TIErfZx7jW8no1eabuJ/jQy5uNpvNFGTu87RSdDK8R/YsAuxzUTGlU2lgAD+9oKTDDYgtm66VPo93rSPhR7PZAHKn7g/5zai4yDSkiQd52Zna0VbcVu2u2L6Ks9v1gZyd8JdabMi6/tZbZQI2WDkavvx8Y5kAs6hwoXUlW/GNpXf/GF34Sl192235Fx789ko7QoOPZ02gyUDtY82OCh/hWGcITdZjW6y7Thx5MbcFxXk73PCwqtXBUtW6OTfpGap6WNtV8VZn8tbbn461BcerbwRpEv8+asRrMIBVoBV6ReeaM83YnvwoFCr323eDq6YTV6Be59tt1f9b66KdhQaSlS8nuGMEKTzz9AhxqKL0zkP0TN7DnMyDg9mp32Y+y8LJ1nO0eZ1+TyiQvUMhrLqXMqeQ3xFbuNxf4Njkdpma6tQvq4DUGD/V8+iq67umsi6LgMPboAAAA==",
     "cover_mode": "official_art",
     "edition": "2023",
     "platforms": [
@@ -828,16 +867,17 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 22289,
-    "avif_bytes": 22289,
-    "webp_bytes": 29846,
+    "bytes": 42820,
+    "avif_bytes": 42820,
+    "webp_bytes": 57808,
     "avif_quality": 62,
     "webp_quality": 82
   },
   "god-of-war-ragnarok": {
     "cover_url": "/covers/god-of-war-ragnarok.avif",
     "webp_url": "/covers/god-of-war-ragnarok.webp",
-    "blur": "data:image/webp;base64,UklGRkQBAABXRUJQVlA4IDgBAACwBwCdASoYACsAPu1uq1GppiOipWzJMB2JQBdg3iz4FgxbrltZ/Z77Fd1wUepMgXKWOJNanj8Bz0msbWRpQp9LJJIUUdsAAP0pkAHLfyRVPdSNTVELkg+phioIsmDGKn2sqH9vp9kyYUHZ4Nd6UxYTHo0seto594dhbXBXVyKndDXqQnu65SLiyokGVpXb6OhtaHmR9jRNSF4txKokihhBE1bXzK8kClU0c3GJLlx+tBUph9D/fPP/19uOHq2QJz54gVgHkzq1I1n11sAfNWHI/icSaovWiM1mgPdYNtyJSdZFvT6/VGFqgbEhFQ/uURc+DtI/mFVBGoBv0ek7ACTvwZgdpnMme9fvubOaP0UNjGzqXWge8Vwqu4JXrEJERFeRxYHzOlRTMd8ZKBTqZEo6FbZW3EUAAAA=",
+    "version": "16908f514a",
+    "blur": "data:image/webp;base64,UklGRmwBAABXRUJQVlA4IGABAAAQCACdASoYACsAPu1usFKppiSipWmZMB2JQBakKCsuvJzkDenYO3NfUzMDMCY7soywHndkzAA5Dctmo8sArO0jBvdauQRZi4agAPJTYjRoMBbBLMIKvHK2LxoX5xN1/07eOL2eB997suD1c10VF/jVq/yjG/zoVq+sqqK/qrHrgUeMyQVtqQrC3lNakK6+xinq/Pa/Fq+HDN3v+9tXJJlsK+ReYWxDDZV3ryUmY+9k/YYUW2XTB9dDmJvWQuQhczlSMKKnRueH6iVMLNNI2bO0dmDBdjPAT6aTFoAT6zIYtLCefh5O7nwrO1puJCYSCpP9HI3V/HkQf+wN3UMmnrJ71FMZOjQRTdOyC5YwDYtsqnDbbruh4MnvlLhxHTynpkPSOj/m1H4/Q209Ci9urUpLYcaivpfY0RqVasSq9KRGmK93rLDd9KwF1YRPS2qg++GNmlSvjhU8twVDDecoAAAA",
     "cover_mode": "official_art",
     "edition": "2022",
     "platforms": [
@@ -850,16 +890,17 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 60715,
-    "avif_bytes": 60715,
-    "webp_bytes": 81086,
+    "bytes": 65582,
+    "avif_bytes": 65582,
+    "webp_bytes": 75000,
     "avif_quality": 62,
-    "webp_quality": 82
+    "webp_quality": 78
   },
   "ghost-of-yotei": {
     "cover_url": "/covers/ghost-of-yotei.avif",
     "webp_url": "/covers/ghost-of-yotei.webp",
-    "blur": "data:image/webp;base64,UklGRkYBAABXRUJQVlA4IDoBAAAwBwCdASoYACsAPu1wrVMppiOipWmZMB2JYgCuT2pvwC2kTIJqRA6vp7B0qvJJK6Q/sKc2+F98cDlZK6DKWJUHLgAA/ugvJkBGoGQMtouup8MLfSfRpQA1VuJJrWKqrG+enukSE4TuRu0ey6BZ5SswjxyQzN9fZPFDl/TLgccV7YsKxQfFx3wrOp0hj0A4lNx8AC5RpzlcjpDBPtc2Z1ykzm5AoCrzWuCcRKfc20N8OCTg/MJsmaMWtDr8NlOeuiFzaR96asPzd/eSY8uftbe/gtcKjOGyua3+94PYHTWvUv4wCvxE3geMZFpLoqalF4eJMlLU2Pedf5gh6enj/3TCo0aEJDVuTNxGPND/ujnQzsndIrmxEP1oq4nxvkrgut644Zve4fSksLyMVl3TJNAcbidHEawQLZAAAA==",
+    "version": "4611f3d38d",
+    "blur": "data:image/webp;base64,UklGRogBAABXRUJQVlA4IHwBAAAwCACdASoYACsAPu1krE+ppSQiKqoBMB2JZAC+e9apOtDTO1uiJ34p1R1gjQ6NqEhNSSgmSbuoq2yucvHejF8WH+NBLaJx60kPAAD+1+CjKLmvbdYZYXdlnZ6YJYt2QubZ8X430V/4Slzi0zyE8v4Ghrj2pn56OJTUe/AinAW2OU1pPsHBoP4a52j1alN9nPqpPpauwa9RJ61qTrFBDOEk1mmubYhwRIX31wK+O9ftaMQF+UI++TgS7rX0TBioGg+xQkbs53neTySAS7TQ0Topn/3fhG0bzed/ZevacQHfjdwTfK2zz2PHRmfNILUUdwZ+5f1ALbYYEwBKvpNMRmj3zz/3XxgL2J/TGpMtDZ3/3z8F5Z5fYE8dILHxQsvcEBeVPlpHsMMND4lW5+bwtMKKXT8SoBWbRtWfLbp/Z5fOrhU7byPGlkmpPEw6gi7ifI8zyDQsRwHg7uulMRkZR/afUHjCKzROrd65j9wFhTmcPRSwVaep3OQQChAAAA==",
     "cover_mode": "official_art",
     "edition": "2 Okt 2025",
     "platforms": [
@@ -871,15 +912,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 42435,
-    "avif_bytes": 42435,
-    "webp_bytes": 58654,
+    "bytes": 78957,
+    "avif_bytes": 78957,
+    "webp_bytes": 80546,
     "avif_quality": 62,
-    "webp_quality": 82
+    "webp_quality": 74
   },
   "ghost-of-tsushima": {
     "cover_url": "/covers/ghost-of-tsushima.avif",
     "webp_url": "/covers/ghost-of-tsushima.webp",
+    "version": "02b527e79f",
     "blur": "data:image/webp;base64,UklGRoYBAABXRUJQVlA4IHoBAAAQCACdASoYACsAPu1ur1GppiQipWsxMB2JZwDH5qwMPuzyQaEXGPg2efC/x/guCKQXZnWigEX5sCLIWY2NVwZvcjItIObHB6jwAP7ppDj7Ea+dRraJTlQs9Dm56A/3TXx+DPd08qcFaT/gKco2S8jQo52yNOmVn2LUBQztX+KuC3FzH4Q3duvEFFjMvn6/ZT+0IMwLFaHYVrciyCLEdbIFzQd113d192y2a0LbSl9v3WPh5o9ArgVL+1f1llLvDzRp86mOMG8Xlbr4u+xuK8wN4bUFdxYEvLw2108gLpkJGfcjRWnX8NukDFTB7ZoH+sQ5fZLgyGhNWcXLx2yZxPGsMCSv7UkSVqm0UNewLnL8K07efT8cxXacykfksdCFXpqZKqdFbtozTv+yX3znIbo6IJdQ+qPGmZua2pF22jIgHwoYWmpKGhNpvFgH9WfBqHiZfrDP6AW+8sZv0TlwnjYSxqyLiFPGSRtEWib3yyDGhhXPZPY1jqOe4AA=",
     "cover_mode": "official_art",
     "edition": "2021",
@@ -902,6 +944,7 @@
   "elden-ring-nightreign": {
     "cover_url": "/covers/elden-ring-nightreign.avif",
     "webp_url": "/covers/elden-ring-nightreign.webp",
+    "version": "98d1670a75",
     "blur": "data:image/webp;base64,UklGRmgBAABXRUJQVlA4IFwBAACQBwCdASoYACsAPu1oq1GppaOiqrgKATAdiWoAveH6rNKL7CyNgPRGQcuvJ3AlGdrH7Srcj80NkRmLfy8tDE83KXAYKAAA/vpdhhHSNQo0dB6WRTGY4GKB9xhiQhAQw5qecaYk6Cfr6JvSTIa4PpbMJrIAatjbMygXER6vHDFSz4Y7LeZosfkhMYrVpL6F6RSxepJJPq69PYWi1oCmaKM7iS6AsU9VcFUIDe5CTcjTbR1gL8IRNHwmPd8PMG9RnGK1UVTgTBP8CJpiChqW5PsONN8jcMND3lYoaDtKmj8yToh+WIpRu4T/S2449zI7RorSdrRHJChRz/5OauADEzHPeLDmo4wtCnPG1/uAEEIONsrZcqhrIBHhFYZ+yo8e0cgqBzecsTG1MBpC9da906m2PUIXsWkJlr+PDmjw1Hve3S8sMZX4QwB7h2cgK1RT6BhVx5awKRRZ3Hw+AAA=",
     "cover_mode": "official_art",
     "edition": "2025",
@@ -924,6 +967,7 @@
   "black-myth-wukong": {
     "cover_url": "/covers/black-myth-wukong.avif",
     "webp_url": "/covers/black-myth-wukong.webp",
+    "version": "f0dd3f8193",
     "blur": "data:image/webp;base64,UklGRvQAAABXRUJQVlA4IOgAAADQBgCdASoYACsAPu1mqk6ppaOiKqwBMB2JZwDLad5liVSiFOvw2XPv+K94/tb7W5I3x0Hlsg6DR0nXpgCc+pAA/ujMMtHwOV3EKBVe9Elb1QyXAnWuVhJFYExd+z7ufO4FJ6l7Yp4dxG3mUeIARaKt5sRUrzOLuE1MJiNO33h3i1r0Th+OLaMSneQLyoGiowB1HZ+hIC1zAfbmgKQe19d47spY4ydVMiuuY4rKRNabszYsBIfxb1kCkHafXNli4j9N0bpv4cz4crWnwOArKxYfs4EC6DilOuMhM66+45vBEAv9SjciRAAA",
     "cover_mode": "official_art",
     "edition": "2024",
@@ -945,7 +989,8 @@
   "monster-hunter-wilds": {
     "cover_url": "/covers/monster-hunter-wilds.avif",
     "webp_url": "/covers/monster-hunter-wilds.webp",
-    "blur": "data:image/webp;base64,UklGRmABAABXRUJQVlA4IFQBAADwBwCdASoYACsAPu1sqVGppaOiqrgKATAdiWgAnTlBV7XZfFeW8DBNHC9TUKw8dPT7uBmqa8ED4Df4ZdiQORLnM9+8gNRp3iAA/vDfoeobLnhPs7M6AWoqhU+7WAMfXfhbYNIfI0Cvp/PGOnyqiV2Z6kKqjX+tD8hmD+KmGBSJWYA+hS/ynJr7VRD7ODLU9MnoscgCPPCukarn3bvSEinXs7sUJp4PmkEyOl8mqhIWWW2T7u8jJvRlPCniSXRhu7XB/KiaKAkvVl9HvOQB2HVtGZ/SLuo1sj3CWHpx2Hoj8C15h0OaEHolO79I55hKI406hpngyqHGdTLG9Jf7fMX9iZh5VfpEUOsTH/BnYCgNW4a5ctq7tmSr62/3w1+uPXHlIlE7NnBJyGHS/I3MgBljZqkOr5nfSHnuzjno88bzXNieAdVjlWjo04G42MRMazbdO9gA",
+    "version": "9428745e60",
+    "blur": "data:image/webp;base64,UklGRpIBAABXRUJQVlA4IIYBAADQCACdASoYACsAPu1qrk8ppiSiKqoBMB2JaACdOUFWPicQwxkttaDV3vEs57e4fzCZPKcRpdQZ0X54x+SZlvUeoGjJGXDJSwkSBPqHCVRAAP7r/xVX06hmwfhIgm+Md89GocVnhqHdMxqc4cB8i+/t/37k1eHj855Jni0wOPhqQH41o5XT0nU4mWi6t3pbpe0sCg2UdaPYkwCLefsP02OwTssOJJU0FqiAKRcmJILpwhOe+YzTIcoYhXUu7ZOpwFfS61dBDXBW5lUOVAD8L8Vq49FQ5Mpruv8p63NLZRP1xURUkmN+5UZpbcACCqNlTVChZsBMZJwQC0A43AFL+9JRPHjd09v38FILuNiRVLzjYhaz3ItHUMeQY7d77lFZi8yCCzdDokp7m4UpiziAGCYmXIYBFxiQNCJZ95v4ypCkYjhs+/gwSjYqbRP1PAW+ie3GkuJaYLRaVMyVKSLT47UOjehBZXiD65gtHojzUzs2nOgNrP+JT47iySv/Mm6JNQH4kg9AAAA=",
     "cover_mode": "official_art",
     "edition": "2025",
     "platforms": [
@@ -957,15 +1002,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 77696,
-    "avif_bytes": 77696,
-    "webp_bytes": 78588,
-    "avif_quality": 62,
-    "webp_quality": 70
+    "bytes": 76397,
+    "avif_bytes": 76397,
+    "webp_bytes": 79002,
+    "avif_quality": 58,
+    "webp_quality": 58
   },
   "red-dead-redemption-2": {
     "cover_url": "/covers/red-dead-redemption-2.avif",
     "webp_url": "/covers/red-dead-redemption-2.webp",
+    "version": "ec140f748d",
     "blur": "data:image/webp;base64,UklGRtYBAABXRUJQVlA4IMoBAACQCQCdASoYACsAPu1mp08ppSMiKqwBMB2JbACdMsJEwIH0GPKOeH0wDebCvy92D1UShOBm4kxuxpfofmP1JuNC3+tfxBwYlMzGRqQnevQNclIJRLQQAP7LW3R71bPVRQtPXtwz0lFOdm+U3ERCIzNk3u8ZI5duJkNvu70E7WLq+kMDizwKHu54Bubqvkhpo+SwU1PWl4/RelIRiyP3ubQ52qnv/gifehCp269TDBwWpXXbrg5HcHO29YqM5mb/4FCu82EgnhFIU0O6D4nPP8fq6PDCO1xRWAmBp8tuFIcQWev8xLYDiFk6UnzbbFDw6W/iATk0cguTj+Ufdh01Bb7wW1ryonkLjehzXyEZ1SCqVZi1lBeAzN2bIX/FPoNJEK6qu2DpNTnS7Jzy3QyiAsDL82mRbcYPgvGpHIneFhZLDRGQRESrd4OPUBCaPoqu9z/ye3NIh0U5B8BLBpwVPpJqJS1D0n2/AbBRp8Hk+m3Z10xT1/ocM1y/19lyXGETH09mMFx8ct64cNgN+HPNw3bfOZTCKIIAmjlIBEJBkkBSb0M9XF8YHNtGIP5yXWtmAUwinVtDToKi1623Kw27Ms/n8WTJcDOJyOAAAA==",
     "cover_mode": "official_art",
     "edition": "2018",
@@ -987,7 +1033,8 @@
   "gta-v": {
     "cover_url": "/covers/gta-v.avif",
     "webp_url": "/covers/gta-v.webp",
-    "blur": "data:image/webp;base64,UklGRoABAABXRUJQVlA4IHQBAABQBwCdASoYACsAPu1urVIppiQipWsxMB2JZACdMtAQEig6Sto4b0VfNi3HOqa0Bh1HyJFrNhV1s6fpvRmWIldLIkYAAP59WEKTeMIhMI0VcNCcbhUGO7VKJxhWs7zPvqH762Ylbvb43U6OnxrczqaNwc8S7EuH8cHEAETv8TOnPAzyjl+x3DAIRHTAJ/fbQRO2cAq0IqM/c/LLQzZKxoZULrtDkBWvuX2RyFhMYCWsXIG/GHkRDaBkacczcBbUqoo8V2S80T9sHCNE/vDZdMcuy8SicgUCtuq33cppE99LtutwyI5Jr1YxYjv3bkUBu0NDWFx5L0gVKmpwZAULUDvnp/8YQJ9RY698zQj7Wm+/Al/AijkhVpJPzlWn8L0LMyJuBiPzBHGHv8P2mhdzf41AkSSgTNCy/ywSPyKiLTf1kqYYq3UOoWWs0PiL28OAYR0eqR9QiCtOForvEq4dBGksOKQRuKcrFVJZZBUXWZxPiRuQeAA=",
+    "version": "5a52e1ddef",
+    "blur": "data:image/webp;base64,UklGRrQBAABXRUJQVlA4IKgBAADQCACdASoYACsAPu1qrlIppaQiqrgIATAdiWQAuzMM7AggEYYeZJCBXQ3Vnu/3oFruU+abx2B2xSzR0049MQy9ZQDHGJdau+cHA+frMhgAAP6I0QmcFD165PteorvjGOmq01kUrdX6TvCKzrPmYRlFAy5URI7fn5xB0Ct8xN9ZhrPLZBn4mD1+Cu1YsbqsmEAnkV34ubBfv4iCojuLaBS5f2labHXvfLz/yd1VDdQWY8uVurYEkZGzjJFWR/oL9M8J5jguIeNTbMgUiUqHG7hnvxdQ/O1HGKUCBPuESlQkT4KgbW5Lwvyewb8Nx+kAokXyJ+ePzmJ5oi9tbLXKveV2ZYFgjUR7sdV6sHFzWgy7wKQ4JHmd6waqxJUt0ueZEyOLCn8X/nPpT0RA8wvj2lM1mweS6D+ddQZ/ZWUqfGt6pZ1u9F3Y9+wwrVK72IWbyiBylkltzFJ6yep2dl0hROS1EH99ziIQaPEomFhkHALFfj0XXDPy/XOlktQHWRnQvtJMZdX6gOFpw4m62DLRW8ixJhKftobUrZrJ04i8ldEyAk5YqCV2O4AA",
     "cover_mode": "official_art",
     "edition": "2013",
     "platforms": [
@@ -996,19 +1043,20 @@
     ],
     "source_url": "https://www.playstation.com/en-us/games/grand-theft-auto-v/",
     "credit": "PlayStation Store",
-    "focal_x": 0.5,
+    "focal_x": 0,
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 44823,
-    "avif_bytes": 44823,
-    "webp_bytes": 69508,
+    "bytes": 48626,
+    "avif_bytes": 48626,
+    "webp_bytes": 68772,
     "avif_quality": 62,
     "webp_quality": 82
   },
   "the-last-of-us-part-i": {
     "cover_url": "/covers/the-last-of-us-part-i.avif",
     "webp_url": "/covers/the-last-of-us-part-i.webp",
+    "version": "e98e2cca8b",
     "blur": "data:image/webp;base64,UklGRhQBAABXRUJQVlA4IAgBAAAQBwCdASoYACsAPu1grk+ppSQiKrgMATAdiWYAsR69iSgnWeH7AERbKAi6ud2G2lsF8WVj8e71Nc1GxNiNsP+mAAD+Dzl2NmbLfEILd+0SeonFXD4yhmeOSjxLEd0TjVkj865s3Zt/GF+zbrvvW9YE0jRiKV9qljgpbjgsfsFNALcxowXiRbXUwcPzvydEreLbMUXQNbR+24+psPy1tLS5ZU+isLHc/buRqhVel0+g0kVpG3cGobUvZDHpzmEW/SRAeLkUXV6iaQnq/8UDyXhG57123vH2E+KJrAUL9sDzNH3PIZDZHqGo/9d+5VVgQKgYc2Ro1LaLD5VSMHw+SbPbmBM4CHB0gAA=",
     "cover_mode": "official_art",
     "edition": "2022",
@@ -1030,7 +1078,8 @@
   "clair-obscur-expedition-33": {
     "cover_url": "/covers/clair-obscur-expedition-33.avif",
     "webp_url": "/covers/clair-obscur-expedition-33.webp",
-    "blur": "data:image/webp;base64,UklGRigBAABXRUJQVlA4IBwBAADQBgCdASoYACsAPu1wr1MppiQipWmZMB2JQBjesZ3dREXyZATqRNcXKDQjbaSAUIIbX+0YDyqFjtModPhBtUAA/vd+FlBsSNU31FAyRrP6yWgRMpS3EWZ2TmOHu6XAF4xwXw9dkbdph3YprZNqFqiyWO/gjUhPRFE6e5NMyDe35k+Ghn85pyizXLafs7Bo9OowPMz29H51Kz4G6XMuFxPS+kjp/4Hrkls1UfhiQtRob+MJ9fX8wEoAZWy2mf+rjbRSFqLtjRdK7vhqase0IYapVKv3y389s1N6t5s4w23IsRJWpdJMcFwnQfgLHZzZ8szW3u8nqjHYBBsMxnu+FKOkdqWuVtRAK9GjQQgd+liAUfuxmHPN2PJpZMAAAA==",
+    "version": "d61f1876c4",
+    "blur": "data:image/webp;base64,UklGRkIBAABXRUJQVlA4IDYBAACQBwCdASoYACsAPu1kqlEppSOiqrgMATAdiWMAygW6MZJTSNHjGiz39hLgGudIz3AWYb3pe2X1HThYP/6Uv/kPq2xbUKAA/vaO4z+A63mg7zWLv2+CMSuFya+iJhUfeD+FELraNINXA7TiKzMn+ZYnGjDHDOMIgbAVhwT02bd04eSV0eEITk2FUqJh5Mz/+gu40dDHCmQjYi/ji2GzheQZZFqE1Ai9WNWWkNLAATmX7ahZMdtxcdsefzT/yiZK4FeQvKiIoLBpdzSVZIzpF5MWHXvyQuSubRopGsB0b17qFmPD+E0Ib+6yZkdVY9YvtXtTpzkWG8UbSZ7CicUxcCHYJDgOQH+vimLN+Q3BPfZU12Sj1ddymYrW1+sA6tgiVkzR2PUNOVCP5zv7i/HgLMc5o0OgCXAA",
     "cover_mode": "official_art",
     "edition": "24 Apr 2025",
     "platforms": [
@@ -1042,16 +1091,17 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 57757,
-    "avif_bytes": 57757,
-    "webp_bytes": 72508,
+    "bytes": 66887,
+    "avif_bytes": 66887,
+    "webp_bytes": 70624,
     "avif_quality": 62,
-    "webp_quality": 82
+    "webp_quality": 78
   },
   "battlefield-6": {
     "cover_url": "/covers/battlefield-6.avif",
     "webp_url": "/covers/battlefield-6.webp",
-    "blur": "data:image/webp;base64,UklGRhgBAABXRUJQVlA4IAwBAACQBgCdASoYACsAPu1wr1MppiQipWmZMB2JYwCvDFhkhQmyOLQ0AZhNzwoFkWjSvGYKPouTAXmlj/FwF3JAAN2djPOq7PdowE95Rcu58LY9wb+4xT21/9Mi66TeIdcew2SU2xHuflX8L4lCTT9UTIrum+YvyVbiGtWrqEUmTuiu31eXzxpt6V0YTavMGCKFN5jBr/q02QmJaRndgxVbMz4n0Z7X7EhqlUFZ7a86I7uTudORl1qTo03I5Tz1wxqUjfytThFT7QcZx5UfNYVzolnQFQS+E7tKoqSWKV3+AVng+df7oV0UHHLUy0nlvr9wokZnWtnWFvKLKz5MjQZTUzvXaw3Xz/F8EjtWgAAA",
+    "version": "c33125a498",
+    "blur": "data:image/webp;base64,UklGRjIBAABXRUJQVlA4ICYBAADwBgCdASoYACsAPu1wr1MppiQipWmZMB2JQBZwtmLZm15h0q+lVOilO0tewQgPtHfPC38D2VrmOi+892jsBKCAAP5Tu/DAg5TklJ61/3xs/8tn+q3p8jV5Zbp+2FM04OjtjmQzCDDf0jNsCBmQBYNoNlPC5B5/gnnOBMWAep2AHY/OVmDDUj5ETrg9qL9zT74psV/fy6ag33SozUkhr92mvXNm/6tCxKng+HotDNU8hNK2hGpglevaYG40vheWnZeVowl32rGZMrGcZMLefpGsjeRytNgXv4eQ+X8+EpY5kZ1vCXRLSJGnwEXwhprRUv8Yhz86TXemHnJ3wr5DitxfoQZ8pyaY98XvJoUdJyAR3bTj+jaAUAWGn04EhhzXSsKyQAF/YAA=",
     "cover_mode": "official_art",
     "edition": "Okt 2025",
     "platforms": [
@@ -1063,15 +1113,16 @@
     "focal_y": 0.5,
     "width": 540,
     "height": 960,
-    "bytes": 40131,
-    "avif_bytes": 40131,
-    "webp_bytes": 47796,
+    "bytes": 44084,
+    "avif_bytes": 44084,
+    "webp_bytes": 52258,
     "avif_quality": 62,
     "webp_quality": 82
   },
   "catan": {
     "cover_url": "/covers/catan.avif",
     "webp_url": "/covers/catan.webp",
+    "version": "ee3f90e879",
     "blur": "data:image/webp;base64,UklGRvoAAABXRUJQVlA4IO4AAACQBQCdASoYACsAPulgp02pJaOiNVgIASAdCWwAqS1BU94nfdHHEFPgDj+am94N98SfNgTlEADb1KkJvt0eQXXryi7LU/MT9b2NdjZFuW8FOWoKKkst4cQbGce5qddI3OvPqEB35MJhsan+fLCF8dQMXbjDjlUN9lXSAFHJIOCC6snx7JcUVDFM81y9Q/9ZdzZf9XBEi3mHopVQupPiRFTuAGLLekJ5oWssSNkPkdbfd3rt+Rzh7LxdLSBw6e2VOcvo7UjGwupDBv2IOAFm80Q2bTUERZrs6bgOg5TdPJYQcYmrDaBpZvq9s2TVi1AA",
     "cover_mode": "typography",
     "edition": "1995",
@@ -1093,6 +1144,7 @@
   "uno": {
     "cover_url": "/covers/uno.avif",
     "webp_url": "/covers/uno.webp",
+    "version": "d8b6ec04b4",
     "blur": "data:image/webp;base64,UklGRvAAAABXRUJQVlA4IOQAAAAQBgCdASoYACsAPu1gq02ppSQiMBqqqTAdiWwAqS1BVX3zDJw0oiW5JFE6fDW676FHZAq/IUx2moAA/sNBLr8jXjWi86QB147BcqxpbWZvEbpuoC7jc1b6+ivM9RW9iJlxddoawZaJ/xJZAqC54IS16sJMFCLM8V5mzwHv0ctoZlZkonJTLuZLVm02XiAJiCgPuK2IOHCm+ReQE7TulyZirJV35X4Yhnd+wXtVYtgzLVw+K1ZcS5o0f5b0Nc8Y1oHtAzR3/p+hZZZtZtGHNDbrkvB1ql1KQGS73Bk+dTybnoAAAAA=",
     "cover_mode": "typography",
     "edition": "1971",
@@ -1114,6 +1166,7 @@
   "monopoly": {
     "cover_url": "/covers/monopoly.avif",
     "webp_url": "/covers/monopoly.webp",
+    "version": "ecfc982217",
     "blur": "data:image/webp;base64,UklGRv4AAABXRUJQVlA4IPIAAABQBgCdASoYACsAPt1YpE2opSOiOrZoARAbiWwAnTMExmBku8yleB7kCrasFLG55aT2gF4zNyEBvRCrAADd5n1cg7E3CA9vNKqItJpCHapfbswfrfgXrVwJ/I58wXbB6Jx73RE0V2mB6rjyIEDnC4q8jTvTrBNeIg1ShObjkmGMZ/1ECFE14rIH67A9iloBY3A+hWbbbyDDFm4xDSSAiczAjT5FwCwweVZ+FDQkpfwFcyyQp30OHh0vAfyc/chm989tSl/KqRkxDjPOJ0FBYPLDmkN+h1hgfI6yaxH00CqItDfaUmnNhUFL9UK7rZz0eAAAAA==",
     "cover_mode": "typography",
     "edition": "1935",
@@ -1135,6 +1188,7 @@
   "codenames": {
     "cover_url": "/covers/codenames.avif",
     "webp_url": "/covers/codenames.webp",
+    "version": "8e6f74b4e6",
     "blur": "data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAACQBgCdASoYACsAPu1mqE2ppaQiKq35MB2JbACdOUE6VPGY5WhWeiI1+X/K4d34W92Eyi7+JOPBZsPDghouAP4lDjwwkPCV+ONS8uuWuWOH2/+BxLyEwgvzgPNbewU5glwD0anvvYJ3Upl7GMMIvnhLCm/KYS+fLoJiwOJ8xVOLiSfcfeNoyEDloRVVG2mOVTxewZ1t/EvaFsrwn5XfrPIKIh4onIv6S42VlHa7nfFBtuvMWtx95Ez8XWYTi98ux9r5wtF1fyT/0gIPCpdp73bSgLT4qP77yPvvUbHsUgYTfqdbYMCVBemI+q3byft3NjsLB5wAAAA=",
     "cover_mode": "typography",
     "edition": "2015",
@@ -1156,6 +1210,7 @@
   "exploding-kittens": {
     "cover_url": "/covers/exploding-kittens.avif",
     "webp_url": "/covers/exploding-kittens.webp",
+    "version": "d7b1dae1a6",
     "blur": "data:image/webp;base64,UklGRgoBAABXRUJQVlA4IP4AAADQBQCdASoYACsAPu1srVIppaQipWsxMB2JaADGfdwLebJg/AnCU8ja7gXIOaLyRcW+Slq8B8GAAP6K+dKgvfR+5PgE6YlpajPTEWkUL9T50aCfVl+X4vRH1lrng5VZrgchpeirV9Ef02ku94iaSt/Svf29hYqzFXUzI2MOq2zSaXwUnp4y10qUIB6HwcSENYG1Z4dB1yTFx6Qmy5+IijyXHYe5wmpfgMcDJHkkr4xO7cx371lPTtjUSVttfGqiuMJw720BHqG0AGg5s6Ze6hK/PYDSMKRwDnU0g7fJh/ysDlmFW4Ngq/2gz2CvVw8c0q/cC/dkXl0rXXRusAAAAA==",
     "cover_mode": "typography",
     "edition": "2015",
@@ -1177,6 +1232,7 @@
   "splendor": {
     "cover_url": "/covers/splendor.avif",
     "webp_url": "/covers/splendor.webp",
+    "version": "125e1d1bed",
     "blur": "data:image/webp;base64,UklGRhgBAABXRUJQVlA4IAwBAACQBgCdASoYACsAPu1sr1IppaQiqrgIATAdiWwAnTmN1yjwAcngVniOghxANEW1UbYYQVOR3RoR7oC8IU4wAP4lCaoYbvPwzvMh+DZ5AAImIKWPAZrog1rQwZuegrCZWuAYv3qR1lvZKHLfT97CtcVDyggDFLbWfW7dlYc5Mwu4Z0WQknCDVYcfSqv9qVcS+s9CCxL0lzC41xZkUC8MHOpoSuUnYX+8+Pdv5XUCq4P945U5tInwLoZCbpf69PrDAm4+BAb4OJDIkC38vLzgwN/eVmMavS0kfOZI5h0TgwL9wnaOFUmyCIki7uvCd5H6nvQTFgoSRoNg1BFByfSl9IU3E36kJ6b47u77AAAA",
     "cover_mode": "typography",
     "edition": "2014",
@@ -1198,6 +1254,7 @@
   "jenga": {
     "cover_url": "/covers/jenga.avif",
     "webp_url": "/covers/jenga.webp",
+    "version": "595be403bc",
     "blur": "data:image/webp;base64,UklGRvQAAABXRUJQVlA4IOgAAAAwBQCdASoYACsAPu1irE2ppaSiMBqqqTAdiWwAnTNaREgBK3mJwWDPcotgchlERkMawADb1Hz9G0DHz0aqCx7ub9OWd2VjVOKvXYvGyUP8b7CmnNcEvYepRv8wMC4jfeUprIGAXxmP2tZqewy534Rl8el/WiANhtzYxTE6KhV3sEvw3kWG39leX7XH1lP/92uWsgpJ5ZWr/PIiVt/NNoYh9874SGMdJv7leVJukYP7BfMm+OcusbbnJyuHSCed/R5p14b8jxNPO6x0Q+uw1ZionnXqQpD6pU3NrAHnVbzP9d6JigzAAAAA",
     "cover_mode": "typography",
     "edition": "1983",
@@ -1219,6 +1276,7 @@
   "ultimate-werewolf": {
     "cover_url": "/covers/ultimate-werewolf.avif",
     "webp_url": "/covers/ultimate-werewolf.webp",
+    "version": "bf988cedd6",
     "blur": "data:image/webp;base64,UklGRigBAABXRUJQVlA4IBwBAACQBwCdASoYACsAPu1wr1MppiQipWmZMB2JbACdMzRJJ7MngDeTn0FWsBsmewfqXTEMVsU9SW8C+1Ev3xI2kOI7K9mheoAA/UlxDYTzz7tghUOQxAjelaDqyt0JVwnb7oQumL8dJ2qfY6LEVok4K//x4eKhCWGSIbVABr9JXO68E1T+vg33DfmLT3aDnuUn3/Q+V2LvrzOVPvp5L5/SaTewXLbwHXLdiUW2KWgGJt+9devmX97rnCsYyS84mpuNCEYGTohjzooydpVKM1uq7sWHFhwm+ms6iBnW9ac/6N0Lv+WDCSO5qUn+ArJVvu3+kaCUYhH/EL8pQGhNCIVy5FiklioBA2BvYsH3w7dKFh6nseAP3UfbjBSDmawAAA==",
     "cover_mode": "typography",
     "edition": "2008",
@@ -1240,6 +1298,7 @@
   "ticket-to-ride": {
     "cover_url": "/covers/ticket-to-ride.avif",
     "webp_url": "/covers/ticket-to-ride.webp",
+    "version": "b13d132c02",
     "blur": "data:image/webp;base64,UklGRkYBAABXRUJQVlA4IDoBAADQBwCdASoYACsAPu1wrlMppiQipWmZMB2JbACsOUFTXgFSASyTvLxX0e6sSqQFF8nrIDk04RTpsTnLZY/1WHresG+XH6AG6AD9TBf5Lim8egX1VQIawYdCYPWTQx3xEYoe54MSL9HEYaP131BNY20fG12IhipT3C3I1KzgdaqaDjD40tZa8KnhZf5ZlLZgTR62b5+kGMHre/OWqwr4uXkgIDexcBasNQ78iXlxoaJOtRMlI1pr64C1F8rwwzlrc2XVQfpA9ii4Nn/MFoqvPW/mknnZqgcRdgAlw5jYaYCWpoOP5CA0K+kMDsWNu5X8n9bsm3+Z2mK99hTHW6ODBPyE+8q3Fub9+g/2dceTUF9E+OVztKFR2tTTQsKm5avN0tS7nE7Oonldqy2QsnAT9ZJ7sdU3QoS/r1YAAA==",
     "cover_mode": "typography",
     "edition": "2004",
@@ -1261,6 +1320,7 @@
   "carcassonne": {
     "cover_url": "/covers/carcassonne.avif",
     "webp_url": "/covers/carcassonne.webp",
+    "version": "5acd5d8b15",
     "blur": "data:image/webp;base64,UklGRvgAAABXRUJQVlA4IOwAAABwBgCdASoYACsAPuVcpk2pJSOiOrM4ASAciWwAnTNaOZ+ZtQAyQDebSI0L2lxq1xt7NBIIhK3KR4o1JrAAyvIFulSrHU74NVrUn7lx+DKD0J+Laqy3JVr431BiB/9qtFDj0jtfs7Ru4FEwYb8UaBfriyEa5zOFoWGtj/oxqhJN0zUYsz24DexshQpP8MB1VHeU2l6bbTlfAFN37jaclhUjhKjf1mr+kkH9Hk0VbAiGwGQE7lLvcGROigBSmsqc0dG8/h7VRWqkHsCvlH26LbDcBkAUXJJhplrRCAH6XqiFJo1u4uuaX8bJQJTQAA==",
     "cover_mode": "typography",
     "edition": "2000",
@@ -1282,6 +1342,7 @@
   "dixit": {
     "cover_url": "/covers/dixit.avif",
     "webp_url": "/covers/dixit.webp",
+    "version": "f2d107a7e6",
     "blur": "data:image/webp;base64,UklGRggBAABXRUJQVlA4IPwAAAAwBgCdASoYACsAPu1yrVGppyQiqrgIATAdiWwAnTMEw+EMWyQFX/wQKRNZhb5DyscxFPmU711VVJQAAPqEFpeXhZXQgG0BP3qzUjFkdx2RAWnqMjIO0zxuE/athQkGFU3hB+PX+pDf8mESddCe3AJZRwX6i/GAxeRnolpaTpcn/eVqpPRRmB5Wk6T2rifkjTFKF4T7W6fzG2Bfr6XI4utzNvLLUY+eQbwje1u1r/aq4ArwRaTHQROnSQZkTWv7/3bGhPn728S+33yXQ10Aby79ukkOMAJ38g8QCEzx3D+Dkb11CcS85t9vv6pK7KsrN8pP2uGnPkQDuOwAAAA=",
     "cover_mode": "typography",
     "edition": "2008",
@@ -1303,6 +1364,7 @@
   "pandemic": {
     "cover_url": "/covers/pandemic.avif",
     "webp_url": "/covers/pandemic.webp",
+    "version": "c9331b90d0",
     "blur": "data:image/webp;base64,UklGRv4AAABXRUJQVlA4IPIAAABQBgCdASoYACsAPuliqU2pJaQiKq35IB0JbACzuY27sIUQPigxFcrzrlmExq2DtJdVIk4q13kabxUuNgD6hEjY/KAfGxI5dDryrDxXAQtP40wLgjEvePfavk7zjoTqa0Eus6NzmtzF4Vk3l+MIs8d4SkUy3bQrgCta0es5ONHh30/YkmMcJzgz++HEte6X8UhFmGJnkt6f40/Tn2qaatx3I8SKLeZL3xlPLrG3icyLlR6poBhgxoJewrM/FeSNSGqc9LX0QGi1RdTTvKGLl2cdcpnSbBZqr8GogPrgDoZWgKx16JH1CCgiYFV5Fhd/0ngAAA==",
     "cover_mode": "typography",
     "edition": "2008",
@@ -1324,6 +1386,7 @@
   "cluedo": {
     "cover_url": "/covers/cluedo.avif",
     "webp_url": "/covers/cluedo.webp",
+    "version": "ae5327fe7e",
     "blur": "data:image/webp;base64,UklGRg4BAABXRUJQVlA4IAIBAAAQBwCdASoYACsAPu1uqk+ppqOiKrgMATAdiWwAnTOOf4pID3HvAAkhfqkj86uhCYRK38bYJmUKrqRIttxrxZRboAD+g4NoAweXQGKgOuBdlxM/GvOFtGvDX6PmPbZpknoeKb22xrljHdg4E/qLmbht4NdL0I/COxpCCD2G7QxNidvMUyhhc1PAfBTTp3uu36b+boO8aS+n9tHv/y7+0WTSW3cEF0MBEUn2sr8YRQSSbGEjJuD4E0drgqqqufZJVON9b3ZS43AvoGuOIY/sy8f+nsoRicJFqdetQUDttg3KgS0B6NeG8i/d9+yDxNU8YrRKWjsB/Zskf8D3+G1FO7n54AA=",
     "cover_mode": "typography",
     "edition": "1949",
@@ -1345,6 +1408,7 @@
   "taboo": {
     "cover_url": "/covers/taboo.avif",
     "webp_url": "/covers/taboo.webp",
+    "version": "5af1d66470",
     "blur": "data:image/webp;base64,UklGRuAAAABXRUJQVlA4INQAAAAwBQCdASoYACsAPuVco02pJSMiNVgMASAciWoAnQGL9I9V6Vd4HKiYwxnnUly10gSqMADd5ru696E3ko3MdqLqdXDtoVgooODzYC0K4J+5C7T5VeR9QO4NIASErHX6xufd+N39NSYok2y31vz6V3yzDiDgPg4qO2l7uic0/Tn2ng4pCvMeD7N/XaJgulFC3s24u12jOHV2T5gcUO5q6oBrVFk16zf2V4l/M5yr3iPHJXUhg36/VEJXYgZalT25I7aUPXkw+jE2TgWwuSPeu0qy64AAAA==",
     "cover_mode": "typography",
     "edition": "1989",
@@ -1366,6 +1430,7 @@
   "azul": {
     "cover_url": "/covers/azul.avif",
     "webp_url": "/covers/azul.webp",
+    "version": "e4e5d86a52",
     "blur": "data:image/webp;base64,UklGRvYAAABXRUJQVlA4IOoAAACQBQCdASoYACsAPuFaqU2opSQiNVgMARAcCWwAnTMS+1+qp4AHKiKrGIrUZkeLsJV8Dmlk4ADK7G7y583LujGfJt4XYpVnZqeghbER9pMn4pY6gU1t9Lt/wWliini+FadHewvyR/7lm3sUPBW1M57vMzG4+qugwA9hoKqHI3A+hmNscRnLmXlhNGb3pYn0wXUx3wsQHlmYgEruu6BxsDHSO+y8J+R32881tTocD0aXYn81o0ayJTBVf2mANPqZGhClC6alb0nyJA1ZPvRhp8HYIbfLcQR0xLbotpvft1p26G3RdOK7P6aYAAA=",
     "cover_mode": "typography",
     "edition": "2017",
@@ -1387,6 +1452,7 @@
   "kingdomino": {
     "cover_url": "/covers/kingdomino.avif",
     "webp_url": "/covers/kingdomino.webp",
+    "version": "3f68d50bfb",
     "blur": "data:image/webp;base64,UklGRuoAAABXRUJQVlA4IN4AAACQBQCdASoYACsAPuFYqE2opSQiNVgMARAcCWwAs4GMdpHEIUifK7/eliUOm9TpQHZaNgdUIADyLsIHQZYee7RrTf2TfbwlJxx8gLABOkwlYN1aRrAn8c+Mm8XbUKG913DnYrZEhjJHg+3xY59K8DSYe4KyJMdtQPX7foD6FdnSEeZnsWyKSM1kChTfpPCzSCh0xUanI53w9yHGe76ydXUXTHOC/GVnKQet+C5SNK0+4SbjUb2jvtUkIHeLTlODSiNBvn2G60OxAn0kNNNAI6PrXNowKW3ZInA6XMgAAAA=",
     "cover_mode": "typography",
     "edition": "2016",
