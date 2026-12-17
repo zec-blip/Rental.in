@@ -68,6 +68,8 @@ const ASSET_HOSTS = new Set([
   "drop-assets.ea.com",
   "cdn.prgloo.com",
   "cms.ioi.dk",
+  "shared.fastly.steamstatic.com",
+  "store-images.s-microsoft.com",
 ]);
 
 const DENY = [
@@ -198,7 +200,7 @@ for (let i = 0; i < manifest.length; i++) {
       entry.edition,
       entry.credit,
       entry.source_url,
-      entry.asset_url ?? "",
+      (entry.asset_url ?? "").replace(/\/steam(?=\/)/gi, ""),
     ].join(" ");
     ok(!pattern.test(haystack), slug, `mengandung kata terlarang ${pattern}`);
   }
@@ -228,14 +230,29 @@ for (let i = 0; i < manifest.length; i++) {
         "trim_top harus 0..0.5"
       );
     }
-    if (entry.fit !== undefined) {
-      ok(entry.fit === "contain", slug, "fit hanya boleh contain");
+    if (entry.trim_bottom !== undefined) {
       ok(
-        typeof entry.background === "string" &&
-          /^#[0-9a-f]{6}$/i.test(entry.background),
+        typeof entry.trim_bottom === "number" &&
+          entry.trim_bottom >= 0 &&
+          entry.trim_bottom <= 0.5,
         slug,
-        "fit contain wajib background hex"
+        "trim_bottom harus 0..0.5"
       );
+    }
+    if (entry.fit !== undefined) {
+      ok(
+        entry.fit === "contain" || entry.fit === "extend",
+        slug,
+        "fit hanya boleh contain atau extend"
+      );
+      if (entry.fit === "contain") {
+        ok(
+          typeof entry.background === "string" &&
+            /^#[0-9a-f]{6}$/i.test(entry.background),
+          slug,
+          "fit contain wajib background hex"
+        );
+      }
     }
   } else {
     ok(

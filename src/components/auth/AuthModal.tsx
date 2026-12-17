@@ -18,7 +18,7 @@ export function AuthModal({
   onSuccess,
   subtitle = "Cukup isi nama panggilan dan nomor WhatsApp aktif untuk mengunci meja dan menyimpan tiket.",
   initialMode = "guest",
-  submitLabel = "Simpan & Lanjut Booking →",
+  submitLabel = "Simpan & Lanjut Booking",
 }: AuthModalProps) {
   const { isDemoLocal, currentUser, loginAsGuest, loginWithEmail } = useVenue();
   const [mode, setMode] = useState<"guest" | "staff">(initialMode);
@@ -251,7 +251,7 @@ export function AuthModal({
               className="sticker-btn mt-1 w-full rounded-2xl py-3 text-sm font-bold text-[#0B0C10] disabled:opacity-60"
               style={{ backgroundColor: "#38BDF8" }}
             >
-              {submitting ? "Memeriksa..." : "Masuk ke Panel Staf →"}
+              {submitting ? "Memeriksa..." : "Masuk ke Panel Staf"}
             </button>
 
             <div className="pt-2 text-center">

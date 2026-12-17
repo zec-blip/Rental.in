@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
 import { GameCard } from "@/components/game/GameCard";
 import { useCardTransition } from "@/components/ui/CardTransitionProvider";
 import type { Game } from "@/types/rentalin";
@@ -11,7 +11,7 @@ interface GameCarouselProps {
 
 const CARD_SPACING = 205;
 
-export function GameCarousel({ games }: GameCarouselProps) {
+export const GameCarousel = memo(function GameCarousel({ games }: GameCarouselProps) {
   const { openGameWithTransition } = useCardTransition();
   const total = games.length;
   const stageRef = useRef<HTMLDivElement>(null);
@@ -91,7 +91,7 @@ export function GameCarousel({ games }: GameCarouselProps) {
     let rafId = 0;
     let prevTs = performance.now();
     let visible = true;
-    const hiddenFlags = new Uint8Array(total);
+    const hiddenFlags = new Uint8Array(total).fill(2);
 
     const tickFrame = (ts: number) => {
       rafId = 0;
@@ -278,15 +278,11 @@ export function GameCarousel({ games }: GameCarouselProps) {
               openGameWithTransition(game, cardRefs.current[idx]);
             }
           }}
-          className="absolute w-[188px] cursor-pointer sm:w-[216px]"
-          style={{
-            opacity: 0,
-            visibility: "hidden",
-          }}
+          className="absolute w-[188px] cursor-pointer opacity-0 sm:w-[216px]"
         >
           <GameCard game={game} priority={idx < 4} />
         </div>
       ))}
     </div>
   );
-}
+});

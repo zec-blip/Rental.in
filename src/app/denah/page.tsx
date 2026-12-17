@@ -3,10 +3,8 @@
 import { useMemo, useState } from "react";
 import { FloorMap } from "@/components/denah/FloorMap";
 import { StationSheet } from "@/components/denah/StationSheet";
-import { estimateWaitMinutes } from "@/lib/domain/queueEstimate";
-import { STATUS_META } from "@/lib/domain/stationStatus";
 import { useVenue } from "@/lib/realtime/VenueProvider";
-import type { StationType, StationVisualStatus } from "@/types/rentalin";
+import type { StationType } from "@/types/rentalin";
 
 const TYPE_FILTERS: { key: "all" | StationType; label: string }[] = [
   { key: "all", label: "Semua" },
@@ -16,14 +14,20 @@ const TYPE_FILTERS: { key: "all" | StationType; label: string }[] = [
 ];
 
 export default function DenahPage() {
-  const { nowMs, games, queue, stationGamesMap, getComputedStates } = useVenue();
+  const { nowMs, games, stationGamesMap, getComputedStates } = useVenue();
   const [typeFilter, setTypeFilter] = useState<"all" | StationType>("all");
   const [gameFilterId, setGameFilterId] = useState<string>("");
+  const [dayOffset, setDayOffset] = useState(0);
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
     null
   );
 
-  const slotStartMs = nowMs;
+  const slotStartMs = useMemo(() => {
+    const d = new Date(nowMs);
+    d.setDate(d.getDate() + dayOffset);
+    if (dayOffset > 0) d.setHours(10, 20, 0, 0);
+    return d.getTime();
+  }, [nowMs, dayOffset]);
   const slotEndMs = slotStartMs + 3600000;
 
   const states = getComputedStates(slotStartMs, slotEndMs);
@@ -47,15 +51,13 @@ export default function DenahPage() {
   const selectedState =
     states.find((s) => s.station.id === selectedStationId) ?? null;
 
-  const waitingQueue = queue.filter((q) => q.status === "waiting");
-
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <div>
         <h1 className="font-display text-3xl sm:text-4xl">Denah Meja Live</h1>
         <p className="mt-1 text-sm" style={{ color: "var(--ink-muted)" }}>
-          Ketuk meja atau TV untuk lihat game terpasang, sisa waktu, atau
-          kunci meja.
+          Ketuk meja atau TV untuk lihat game terpasang, jadwal terisi, atau
+          kunci slot.
         </p>
       </div>
 
@@ -84,88 +86,38 @@ export default function DenahPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label htmlFor="game-filter" className="text-xs font-bold shrink-0">
+          <label htmlFor="game-filter" className="shrink-0 text-xs font-bold">
             Cari Game:
           </label>
           <select
             id="game-filter"
             value={gameFilterId}
             onChange={(e) => setGameFilterId(e.target.value)}
-            className="w-full rounded-xl border-2 px-3 py-1.5 text-xs font-semibold sm:w-52"
+            className="w-full rounded-xl border-2 px-3 py-1.5 text-xs font-bold outline-none sm:w-56"
             style={{
               backgroundColor: "var(--paper)",
               borderColor: "var(--border-ink)",
             }}
           >
-            <option value="">Semua Game</option>
+            <option value="">Semua Game ({games.length})</option>
             {games.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.title} ({g.platform})
+                {g.title}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      {/* Main SVG Floor Map */}
-      <div className="sticker-box rounded-3xl p-3 sm:p-5">
-        <FloorMap
-          states={states}
-          selectedStationId={selectedStationId}
-          highlightedStationIds={highlightedStationIds}
-          onSelectStation={setSelectedStationId}
-        />
-
-        {/* Status Legend */}
-        <div className="mt-4 flex flex-wrap gap-3 border-t-2 pt-3 text-xs font-bold" style={{ borderColor: "var(--border-ink)" }}>
-          {(Object.keys(STATUS_META) as StationVisualStatus[]).map((key) => {
-            const meta = STATUS_META[key];
-            return (
-              <span key={key} className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-3.5 w-3.5 rounded-md border-2"
-                  style={{
-                    backgroundColor: meta.colorVar,
-                    borderColor: "var(--border-ink)",
-                  }}
-                />
-                {meta.label}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Live Queue Info */}
-      {waitingQueue.length > 0 && (
-        <div
-          className="sticker-box rounded-2xl p-4"
-          aria-live="polite"
-        >
-          <p className="text-xs font-bold uppercase" style={{ color: "var(--ink-muted)" }}>
-            Antrean Aktif ({waitingQueue.length})
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {waitingQueue.map((entry, idx) => {
-              const est = estimateWaitMinutes(
-                entry.station_type,
-                states,
-                idx
-              );
-              return (
-                <div
-                  key={entry.id}
-                  className="sticker-box-sm rounded-xl px-3 py-2 text-xs font-bold"
-                  style={{ backgroundColor: "var(--paper)" }}
-                >
-                  #{idx + 1} {entry.nickname} ({entry.station_type.toUpperCase()})
-                  · kira-kira {est} menit
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {/* Main Floor Map */}
+      <FloorMap
+        states={states}
+        selectedStationId={selectedStationId}
+        highlightedStationIds={highlightedStationIds}
+        onSelectStation={setSelectedStationId}
+        dayOffset={dayOffset}
+        onDayOffsetChange={setDayOffset}
+      />
 
       <StationSheet
         state={selectedState}

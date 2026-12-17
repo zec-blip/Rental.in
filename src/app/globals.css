@@ -48,6 +48,7 @@ html[data-theme="light"] {
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -177,50 +178,70 @@ body {
   }
 }
 
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes skeleton-shine-gpu {
   0% {
-    transform: translate3d(-115%, -115%, 0) rotate(26deg);
+    transform: translateX(-100%);
   }
   100% {
-    transform: translate3d(115%, 115%, 0) rotate(26deg);
+    transform: translateX(100%);
   }
+}
+
+@keyframes content-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-content-fade {
+  animation: content-fade-in 180ms ease-out both;
 }
 
 .skeleton-shimmer {
   position: relative;
   overflow: hidden;
-  background-color: rgba(255, 255, 255, 0.055);
+  opacity: 0;
+  background-color: var(--paper-elevated);
+  animation: skeleton-appear 120ms ease-out 150ms forwards;
 }
 
 .skeleton-shimmer::after {
   content: "";
   position: absolute;
-  inset: -65%;
+  inset: 0;
   background: linear-gradient(
     90deg,
-    transparent 28%,
-    rgba(255, 255, 255, 0.06) 44%,
-    rgba(255, 255, 255, 0.15) 50%,
-    rgba(255, 255, 255, 0.06) 56%,
-    transparent 72%
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
   );
   will-change: transform;
-  animation: skeleton-shine-gpu 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: skeleton-shine-gpu 1.6s linear infinite;
   pointer-events: none;
 }
 
 html[data-theme="light"] .skeleton-shimmer {
-  background-color: rgba(17, 19, 24, 0.065);
+  background-color: var(--abu-hangus);
 }
 
 html[data-theme="light"] .skeleton-shimmer::after {
   background: linear-gradient(
     90deg,
-    transparent 28%,
-    rgba(255, 255, 255, 0.4) 44%,
-    rgba(255, 255, 255, 0.78) 50%,
-    rgba(255, 255, 255, 0.4) 56%,
-    transparent 72%
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
   );
 }
 
@@ -229,8 +250,16 @@ html[data-theme="light"] .skeleton-shimmer::after {
   .animate-ten-min,
   .animate-enter,
   .animate-sheet-up,
+  .animate-content-fade {
+    animation: none !important;
+  }
+  .skeleton-shimmer {
+    opacity: 1 !important;
+    animation: none !important;
+  }
   .skeleton-shimmer::after {
     animation: none !important;
+    display: none;
   }
 }
 

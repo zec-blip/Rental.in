@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { StationSheet } from "@/components/denah/StationSheet";
+import GameDetailLoading from "./loading";
 import ShinyText from "@/components/ui/ShinyText";
 import SplitText from "@/components/ui/SplitText";
 import { formatRupiah } from "@/lib/domain/codes";
@@ -106,15 +107,9 @@ function GameDetailContent() {
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              href={`/lobi/baru?game=${game.slug}`}
+              href="/denah"
               className="sticker-btn rounded-full px-5 py-3 text-sm font-bold text-[#0B0C10]"
               style={{ backgroundColor: "var(--kuning)" }}
-            >
-              Ajak Teman Main Ini →
-            </Link>
-            <Link
-              href="/denah"
-              className="sticker-btn rounded-full bg-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm"
             >
               Cek di Denah Live
             </Link>
@@ -164,7 +159,7 @@ function GameDetailContent() {
                   >
                     {meta.label}
                   </span>
-                  <span className="text-xs font-bold text-slate-400">→</span>
+                  <span className="text-xs font-bold text-slate-400">Pilih</span>
                 </div>
               </button>
             );
@@ -186,7 +181,7 @@ function GameDetailContent() {
 
 export default function GameDetailPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm">Memuat game...</div>}>
+    <Suspense fallback={<GameDetailLoading />}>
       <GameDetailContent />
     </Suspense>
   );

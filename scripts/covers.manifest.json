@@ -7,11 +7,11 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://www.rockstargames.com/VI/_next/static/media/Jason_and_Lucia_Beach_portrait.18bejba1ja2jn.jpg",
+    "asset_url": "https://www.rockstargames.com/VI/_next/static/media/Official_Cover_Art_portrait.0_q101pt77mgu.jpg",
     "source_url": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
     "credit": "Rockstar Games",
     "focal_x": 0.5,
-    "focal_y": 0,
+    "focal_y": 0.5,
     "accent": "#FF375F"
   },
   {
@@ -26,8 +26,9 @@
     "source_url": "https://www.playstation.com/en-us/games/marvels-wolverine/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#D97706"
+    "focal_y": 0.5,
+    "accent": "#D97706",
+    "fit": "extend"
   },
   {
     "slug": "resident-evil-requiem",
@@ -52,7 +53,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://imgs.callofduty.com/content/dam/atvi/callofduty/cod-touchui/mw4/meta/MW4_LP_Meta.webp",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.4715.13559635275456449.72d1efe7-e297-4b01-9ff5-81f9541bc9a1.a25cb344-59ba-49dd-8858-37563c544636",
     "source_url": "https://www.callofduty.com/modernwarfare4",
     "credit": "Activision",
     "focal_x": 0.5,
@@ -67,12 +68,14 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://blog.playstation.com/tachyon/2025/06/5d78650a856871c7fe6dc1d82c0039416452498d.jpg",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.191.14287567326939893.ff37a985-9c82-44eb-9262-378859f57481.084bd3ef-2746-41f3-8755-2e8a29d32387",
     "source_url": "https://blog.playstation.com/2025/06/04/unveiling-007-first-light-io-interactives-james-bond-action-adventure-game",
     "credit": "IO Interactive / PlayStation Blog",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#64748B"
+    "accent": "#64748B",
+    "fit": "extend",
+    "trim_bottom": 0.1
   },
   {
     "slug": "saros",
@@ -82,7 +85,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202509/2318/78549217df5077bea107700e077d04be6a9a4b0dfbcd821a.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202509/2318/89c3538003fb34870e745493412408eeeed5f02b32c55d23.png",
     "source_url": "https://www.playstation.com/en-us/games/saros/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -102,9 +105,7 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#38BDF8",
-    "fit": "contain",
-    "background": "#FFFFFF"
+    "accent": "#38BDF8"
   },
   {
     "slug": "hades-ii",
@@ -114,11 +115,11 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202603/2318/cabc65dfd2ab1ffa31f51b20b7128ac69491ea9858c0daa3.png?h=1920",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.16991.14168713998280490.3bef2b54-b349-4934-b798-3138e1ef4c3c.b84aedda-36ac-44cf-a639-3874a4f72a4d",
     "source_url": "https://www.playstation.com/en-us/games/hades-2/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
+    "focal_y": 0.5,
     "accent": "#10B981"
   },
   {
@@ -130,10 +131,10 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://drop-assets.ea.com/images/7yoMZ6xTTBIOiJzyuuaS9l/7df7927425c4bcfda0b1603453f2ec44/EA_FC27_STD_KeyArt_RGB_16-9_3840x2160__1_.jpg",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4080220/81210d536b70c14e4cf9725f3f03d82bf64e5e25/library_capsule_2x.jpg",
     "source_url": "https://www.ea.com/games/ea-sports-fc/fc-27",
     "credit": "EA Sports",
-    "focal_x": 0.82,
+    "focal_x": 0.5,
     "focal_y": 0.5,
     "accent": "#6C3CE9"
   },
@@ -149,7 +150,7 @@
     "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202608/1804/51aba58072e55f50d98061563deb9610226e0f18ba149787.png?h=1920",
     "source_url": "https://www.playstation.com/en-us/games/efootball/",
     "credit": "PlayStation Store",
-    "focal_x": 0.5,
+    "focal_x": 0.18,
     "focal_y": 0.42,
     "accent": "#19B5A5"
   },
@@ -161,12 +162,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://cdn.prgloo.com/media/af785268f5db4bd8aed73a800ef433d7.jpg?width=1920&height=2880",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.31609.13934234425416393.c16fba18-9d46-4e2f-9891-5efae739df3f.356d4164-080b-449e-ae1e-3c7b8c5e8277",
     "source_url": "https://newsroom.2k.com/resources/nba-2k27-standard-edition",
     "credit": "2K Sports",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#3454D1"
+    "accent": "#3454D1",
+    "fit": "extend"
   },
   {
     "slug": "wwe-2k26",
@@ -176,12 +178,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202511/2716/a1a698c1912cbafeaec1744f804491492af00a1c359d5806.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202601/1209/f0440827160fa1f2f757f957b32b09d8ca7bd02311f43146.png",
     "source_url": "https://www.playstation.com/en-us/games/wwe-2k/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#E11D48"
+    "focal_y": 0.5,
+    "accent": "#E11D48",
+    "fit": "extend"
   },
   {
     "slug": "ufc-5",
@@ -191,7 +194,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202309/0421/418704276d35ce02e8cb532c6ca3826cf866ad2ec66c0b17.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202309/0421/0b3fe53ab2d54998602b41682ef1bd83e63e82d3f9ab8fff.png",
     "source_url": "https://www.playstation.com/en-us/games/ea-sports-ufc-5/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -209,7 +212,7 @@
     "asset_url": "https://drop-assets.ea.com/images/2kqSbfawI7SSYCe7Xg30oV/4a8b8edd51bcbcddbbb04158521ed74f/F1_25_2026_Season_Pack_DLC_Key_Art_3840x2160_RGB.jpg",
     "source_url": "https://www.ea.com/games/f1/f1-25",
     "credit": "EA Sports / Codemasters",
-    "focal_x": 0.72,
+    "focal_x": 0.133,
     "focal_y": 0.5,
     "accent": "#EF4444"
   },
@@ -222,10 +225,10 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202109/1321/yZ7dpmjtHr1olhutHT57IFRh.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202109/1321/3mjMyRiJaq8lw1EFWiTCUJRV.png",
     "source_url": "https://www.playstation.com/en-us/games/gran-turismo-7/",
     "credit": "PlayStation Store",
-    "focal_x": 0.8,
+    "focal_x": 0.5,
     "focal_y": 0.5,
     "accent": "#2563EB"
   },
@@ -252,7 +255,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202308/0312/aff71a0ced271048f5079b1fcf715bcb45110efc13e9704a.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202212/1621/GQslJe7nHdWS0VOadEbt0IPM.png",
     "source_url": "https://www.playstation.com/en-us/games/tekken-8/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -268,12 +271,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202211/1407/XFU0aPBvtm3W2od1ZvhByAOv.png?h=1920",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.59767.13692859679694975.e75973fd-baa7-4055-b1d0-e3c20f0de58f.a441af0a-a76d-4258-85ef-b1f0174c3dfe",
     "source_url": "https://www.playstation.com/en-us/games/street-fighter-6/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#FF5A3C"
+    "focal_y": 0.5,
+    "accent": "#FF5A3C",
+    "fit": "extend"
   },
   {
     "slug": "mortal-kombat-1",
@@ -283,12 +287,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202305/1515/1cc63f4f4b2c9a9852fabefba4ca7eea936b1ef7867811a5.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202305/1515/93797636f47b37b74e9d3740e17ae1306aaf539c7952a703.jpg",
     "source_url": "https://www.playstation.com/en-us/games/mortal-kombat-1/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#3B4BDB"
+    "focal_y": 0.5,
+    "accent": "#3B4BDB",
+    "fit": "extend"
   },
   {
     "slug": "mk-11-ultimate",
@@ -299,7 +304,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202009/0123/bF1qmEL5RM6aMfL0oLcxRe8B.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202010/0822/GuWErMI21uTbfZ6ohfiF7Yt0.jpg",
     "source_url": "https://www.playstation.com/en-us/games/mortal-kombat-11/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -314,11 +319,11 @@
       "PS4"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/cdn/UP0700/CUSA05972_00/4yfeeKKfJdD5WzDQsoiM3xrcqPlpDLm7.png?h=1920",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.9561.69766501749678274.825421a3-6e90-4af8-a717-6375f4b1f802.ce79e4cd-489f-48ea-b7da-b546860070ed",
     "source_url": "https://www.playstation.com/en-us/games/tekken-7/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
+    "focal_y": 0.5,
     "accent": "#E11D48"
   },
   {
@@ -329,7 +334,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202502/2109/0c582584b280e3bf8872316fd4626ec084efaeb9ba436c65.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202411/2918/2f22fe90e5d24b586128d129bd40fe6a336a6803b4cf36aa.png",
     "source_url": "https://www.playstation.com/en-us/games/split-fiction/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -376,12 +381,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/img/rnd/202011/2700/hKBAhyUmI0fv5JrDxITp5rRJ.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/img/rnd/202109/2814/bfvnnwjTevj8vse2EVDssPOz.jpg",
     "source_url": "https://www.playstation.com/en-us/games/overcooked--all-you-can-eat",
     "credit": "Team17 / PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#FF8FB8"
+    "accent": "#FF8FB8",
+    "fit": "extend"
   },
   {
     "slug": "sackboy",
@@ -408,7 +414,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202407/0401/670c294ded3baf4fa11068db2ec6758c63f7daeb266a35a1.png?h=1920",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.53095.13850085746326678.06e2dc5c-7997-46e9-a8e6-0e48b57cb13b.419e3c9d-9dd3-4a28-a9f3-a12350215871",
     "source_url": "https://www.playstation.com/en-us/games/minecraft/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -423,7 +429,7 @@
       "PS4"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202610/1516/bcea032f15bbac70cf83c611c87a911ceb9ebfe1cd430dd1.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/242550/0782d002fa65af183a2fda2fc5f963059b33eaea/library_capsule_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/rayman-legends/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -456,7 +462,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202612/0313/ce86b82785e76620e82aa6d48ed61b6358b2687b01e98f7c.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/477160/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/human-fall-flat/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -504,10 +510,10 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202609/1706/a03b0fde2903545c6b1e1906841e5991b52a108f9eec2e0f.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/252950/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/rocket-league/",
     "credit": "PlayStation Store",
-    "focal_x": 0.5,
+    "focal_x": 0.7,
     "focal_y": 0.5,
     "accent": "#3B82F6"
   },
@@ -520,12 +526,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202312/1523/74556527e4ff3c0aa86824c7297ce9ad248c35bb4a460267.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/291550/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/brawlhalla/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#06B6D4"
+    "accent": "#06B6D4",
+    "fit": "extend"
   },
   {
     "slug": "crash-team-racing",
@@ -538,7 +545,7 @@
     "asset_url": "https://image.api.playstation.com/cdn/UP0002/CUSA13795_00/NArMrNBkoQP6JFiyxllNL4F3YzEj52qQ.png?h=1920",
     "source_url": "https://www.playstation.com/en-us/games/crash-team-racing-nitro-fueled/",
     "credit": "PlayStation Store",
-    "focal_x": 0.5,
+    "focal_x": 0.65,
     "focal_y": 0.5,
     "accent": "#EA580C"
   },
@@ -551,11 +558,11 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202112/2121/qrpfY71rsvMn6beyjgStw3cH.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202112/2121/pI7iBFsu0A7Oucr0EZmxN1H2.png",
     "source_url": "https://www.playstation.com/en-us/games/lego-star-wars-the-skywalker-saga/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
+    "focal_y": 0.5,
     "accent": "#FACC15"
   },
   {
@@ -571,8 +578,9 @@
     "source_url": "https://www.playstation.com/en-us/games/stardew-valley/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#10B981"
+    "focal_y": 0.5,
+    "accent": "#10B981",
+    "fit": "extend"
   },
   {
     "slug": "astro-bot",
@@ -601,8 +609,9 @@
     "source_url": "https://www.playstation.com/en-us/games/marvels-spider-man-2/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#FF453A"
+    "focal_y": 0.5,
+    "accent": "#FF453A",
+    "fit": "extend"
   },
   {
     "slug": "god-of-war-ragnarok",
@@ -613,13 +622,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202207/1117/utLG9UiwvCptEdEjHb0yiFna.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2322010/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/god-of-war-ragnarok/",
     "credit": "Santa Monica Studio / PlayStation Blog",
     "focal_x": 0.5,
     "focal_y": 0.5,
     "accent": "#0EA5E9",
-    "trim_top": 0.27
+    "fit": "extend"
   },
   {
     "slug": "ghost-of-yotei",
@@ -634,7 +643,8 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#E11D48"
+    "accent": "#E11D48",
+    "fit": "extend"
   },
   {
     "slug": "ghost-of-tsushima",
@@ -645,7 +655,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202106/2322/c16gs6a7lbAYzPf7ZTikbH1c.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202010/0222/9h423wCC1FFb8tknYFAU4NC9.png",
     "source_url": "https://www.playstation.com/en-us/games/ghost-of-tsushima/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -661,7 +671,7 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202501/2901/9ff4b9fde2b7dce20fa282961454b7a81695d598eb5c7404.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202501/2901/6a6d640665d7f579f0cae5d7337785252adc03abb49a0a37.jpg",
     "source_url": "https://www.playstation.com/en-us/games/elden-ring-nightreign/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
@@ -676,11 +686,11 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202405/2117/bd406f42e9352fdb398efcf21a4ffe575b2306ac40089d21.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2358720/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/black-myth-wukong/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
+    "focal_y": 0.5,
     "accent": "#FFD60A"
   },
   {
@@ -691,12 +701,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202409/0506/aa5c40ba185302dfcc88edc276a876fdc6c516c4db07ec9d.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202409/0506/ad5fa6b96324ad533229a4efa620e84b5c9935a35e8ee3f0.png",
     "source_url": "https://www.playstation.com/en-us/games/monster-hunter-wilds/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#26C485"
+    "focal_y": 0.5,
+    "accent": "#26C485",
+    "fit": "extend"
   },
   {
     "slug": "red-dead-redemption-2",
@@ -706,11 +717,11 @@
       "PS4"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/cdn/UP1004/CUSA03041_00/Hpl5MtwQgOVF9vJqlfui6SDB5Jl4oBSq.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1174180/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/red-dead-redemption-2/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
+    "focal_y": 0.5,
     "accent": "#DC2626"
   },
   {
@@ -727,7 +738,8 @@
     "credit": "PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#1D1A2F"
+    "accent": "#1D1A2F",
+    "fit": "extend"
   },
   {
     "slug": "the-last-of-us-part-i",
@@ -737,11 +749,11 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202206/0720/eEczyEMDd2BLa3dtkGJVE9Id.png?h=1920",
+    "asset_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1888930/library_600x900_2x.jpg",
     "source_url": "https://www.playstation.com/en-us/games/the-last-of-us-part-i/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
+    "focal_y": 0.5,
     "accent": "#16A34A"
   },
   {
@@ -752,12 +764,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202501/2217/e5833a53529ff9879e87689f1e8b04d45ba7e6c97fa791e2.png?h=1920",
+    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202501/2217/15dd9f9368aa87c9b2dcaf58e1856e8cca01b6e595331858.jpg",
     "source_url": "https://www.playstation.com/en-us/games/clair-obscur--expedition-33/",
     "credit": "Kepler Interactive / PlayStation Store",
     "focal_x": 0.5,
     "focal_y": 0.5,
-    "accent": "#A855F7"
+    "accent": "#A855F7",
+    "fit": "extend"
   },
   {
     "slug": "battlefield-6",
@@ -767,12 +780,13 @@
       "PS5"
     ],
     "mode": "official_art",
-    "asset_url": "https://image.api.playstation.com/vulcan/ap/rnd/202507/2514/606363ddf40fc2a7ec23f78f5310de1d41008d316dc2c98d.png?h=1920",
+    "asset_url": "https://store-images.s-microsoft.com/image/apps.65490.14559138935406168.e7f01a08-ebf9-41d8-88ba-39fb1a148711.c65ba007-7378-497e-b934-101230f24e82",
     "source_url": "https://www.playstation.com/en-us/games/battlefield-6/",
     "credit": "PlayStation Store",
     "focal_x": 0.5,
-    "focal_y": 0.42,
-    "accent": "#0284C7"
+    "focal_y": 0.5,
+    "accent": "#0284C7",
+    "fit": "extend"
   },
   {
     "slug": "catan",

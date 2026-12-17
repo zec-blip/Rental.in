@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { formatCountdown, formatRupiah } from "@/lib/domain/codes";
+import { getWibParts, wibDateToMs } from "@/lib/domain/dateFormat";
 import { STATUS_META } from "@/lib/domain/stationStatus";
 import { useVenue, useVenueClock } from "@/lib/realtime/VenueProvider";
 import type { StationComputedState } from "@/types/rentalin";
@@ -82,19 +84,29 @@ export function StationSheet({
     stationGamesMap,
     bookings,
     createBooking,
-    joinQueue,
     currentUser,
   } = useVenue();
   const nowMs = useVenueClock();
-  const [startTimeStr, setStartTimeStr] = useState("13:00");
-  const [endTimeStr, setEndTimeStr] = useState("15:00");
-  const [partySize, setPartySize] = useState(2);
+  const [timeDraft, setTimeDraft] = useState<{
+    key: string;
+    start: string;
+    end: string;
+  } | null>(null);
+  const partySize = 1;
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [pendingAction, setPendingAction] = useState<"book" | "queue">("book");
   const [submitting, setSubmitting] = useState(false);
+  const [showAllGames, setShowAllGames] = useState(false);
+  const [sheetHeightState, setSheetHeightState] = useState<{ stationId: string; vh: number }>({
+    stationId: "",
+    vh: 48,
+  });
+  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const dragStartYRef = useRef<number | null>(null);
+  const dragStartVhRef = useRef<number>(48);
 
   const stationId = state?.station.id ?? "";
+  const sheetHeightVh = sheetHeightState.stationId === stationId ? sheetHeightState.vh : 48;
   const session = state?.session ?? null;
 
   const busyIntervals = useMemo(() => {
@@ -119,19 +131,42 @@ export function StationSheet({
     return list.sort((a, b) => a.start - b.start);
   }, [stationId, session, bookings, nowMs]);
 
+  const nowWib = useMemo(() => getWibParts(nowMs), [nowMs]);
+  const selectedWib = useMemo(() => getWibParts(slotStartMs), [slotStartMs]);
+  const isTodayWib = selectedWib.dateKey === nowWib.dateKey;
+  const effectiveMinMinutes = isTodayWib
+    ? Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, nowWib.minutesOfDay))
+    : MIN_MINUTES;
+
+  const selectedDayLabel = useMemo(() => {
+    if (isTodayWib) return "Hari Ini";
+    return new Date(slotStartMs).toLocaleDateString("id-ID", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "Asia/Jakarta",
+    });
+  }, [isTodayWib, slotStartMs]);
+
   const daySegments = useMemo(() => {
+    const dayStartMs = wibDateToMs(
+      selectedWib.year,
+      selectedWib.month,
+      selectedWib.day,
+      0,
+      0
+    );
+    const dayEndMs = dayStartMs + 24 * 60 * 60 * 1000;
+
     const busyMin: { start: number; end: number }[] = [];
     for (const iv of busyIntervals) {
-      const sDate = new Date(iv.start);
-      const eDate = new Date(iv.end);
-      const sMin = Math.max(
-        MIN_MINUTES,
-        sDate.getHours() * 60 + sDate.getMinutes()
-      );
-      const eMin = Math.min(
-        MAX_MINUTES,
-        eDate.getHours() * 60 + eDate.getMinutes()
-      );
+      if (iv.end <= dayStartMs || iv.start >= dayEndMs) continue;
+      const clampedStart = Math.max(iv.start, dayStartMs);
+      const clampedEnd = Math.min(iv.end, dayEndMs);
+      const sWib = getWibParts(clampedStart);
+      const eWib = getWibParts(clampedEnd);
+      const sMin = Math.max(effectiveMinMinutes, sWib.minutesOfDay);
+      const eMin = Math.min(MAX_MINUTES, eWib.minutesOfDay);
       if (eMin > sMin) {
         const last = busyMin[busyMin.length - 1];
         if (last && sMin <= last.end) {
@@ -143,11 +178,18 @@ export function StationSheet({
     }
 
     const segments: {
-      type: "free" | "busy";
+      type: "past" | "free" | "busy";
       startMin: number;
       endMin: number;
     }[] = [];
-    let cursor = MIN_MINUTES;
+    if (effectiveMinMinutes > MIN_MINUTES) {
+      segments.push({
+        type: "past",
+        startMin: MIN_MINUTES,
+        endMin: effectiveMinMinutes,
+      });
+    }
+    let cursor = effectiveMinMinutes;
     for (const b of busyMin) {
       if (b.start > cursor) {
         segments.push({ type: "free", startMin: cursor, endMin: b.start });
@@ -159,7 +201,37 @@ export function StationSheet({
       segments.push({ type: "free", startMin: cursor, endMin: MAX_MINUTES });
     }
     return segments;
-  }, [busyIntervals]);
+  }, [busyIntervals, selectedWib, effectiveMinMinutes]);
+
+  const hasAnyFreeSlot = useMemo(
+    () =>
+      daySegments.some(
+        (seg) => seg.type === "free" && seg.endMin - seg.startMin >= 15
+      ),
+    [daySegments]
+  );
+
+  const draftKey = `${stationId}-${selectedWib.dateKey}`;
+  const defaultSlot = useMemo(() => {
+    const firstFree = daySegments.find(
+      (seg) => seg.type === "free" && seg.endMin - seg.startMin >= 15
+    );
+    const s = firstFree ? firstFree.startMin : effectiveMinMinutes;
+    const e = firstFree
+      ? Math.min(firstFree.endMin, s + 60)
+      : Math.min(MAX_MINUTES, s + 60);
+    return { start: minutesToHHMM(s), end: minutesToHHMM(e) };
+  }, [daySegments, effectiveMinMinutes]);
+
+  const startTimeStr =
+    timeDraft?.key === draftKey ? timeDraft.start : defaultSlot.start;
+  const endTimeStr =
+    timeDraft?.key === draftKey ? timeDraft.end : defaultSlot.end;
+
+  const setStartTimeStr = (val: string) =>
+    setTimeDraft({ key: draftKey, start: val, end: endTimeStr });
+  const setEndTimeStr = (val: string) =>
+    setTimeDraft({ key: draftKey, start: startTimeStr, end: val });
 
   const timeEval = useMemo(() => {
     const startMin = parseTimeToMinutes(startTimeStr);
@@ -177,6 +249,15 @@ export function StationSheet({
       return {
         valid: false,
         error: "Jam booking tersedia mulai 10.20 hingga maksimal 21.00 WIB.",
+        startMs: 0,
+        endMs: 0,
+        durationMin: 0,
+      };
+    }
+    if (isTodayWib && startMin < effectiveMinMinutes) {
+      return {
+        valid: false,
+        error: `Jam mulai minimal ${minutesToDot(effectiveMinMinutes)} WIB (jam sebelumnya sudah lewat).`,
         startMs: 0,
         endMs: 0,
         durationMin: 0,
@@ -202,14 +283,20 @@ export function StationSheet({
       };
     }
 
-    const refDate = new Date(Math.max(nowMs, slotStartMs));
-    const startDate = new Date(refDate);
-    startDate.setHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
-    const endDate = new Date(refDate);
-    endDate.setHours(Math.floor(endMin / 60), endMin % 60, 0, 0);
-
-    const startMs = startDate.getTime();
-    const endMs = endDate.getTime();
+    const startMs = wibDateToMs(
+      selectedWib.year,
+      selectedWib.month,
+      selectedWib.day,
+      Math.floor(startMin / 60),
+      startMin % 60
+    );
+    const endMs = wibDateToMs(
+      selectedWib.year,
+      selectedWib.month,
+      selectedWib.day,
+      Math.floor(endMin / 60),
+      endMin % 60
+    );
     const conflict = busyIntervals.some(
       (iv) => startMs < iv.end && endMs > iv.start
     );
@@ -225,7 +312,14 @@ export function StationSheet({
     }
 
     return { valid: true, error: null, startMs, endMs, durationMin };
-  }, [startTimeStr, endTimeStr, nowMs, slotStartMs, busyIntervals]);
+  }, [
+    startTimeStr,
+    endTimeStr,
+    selectedWib,
+    isTodayWib,
+    effectiveMinMinutes,
+    busyIntervals,
+  ]);
 
   const isOpen = state !== null;
   useEffect(() => {
@@ -275,7 +369,7 @@ export function StationSheet({
         startMs: timeEval.startMs,
         hours: timeEval.durationMin / 60,
         endMs: timeEval.endMs,
-        gameId: installedGames[0]?.id ?? null,
+        gameId: null,
         partySize,
         customerName: identity?.nickname ?? currentUser.nickname,
         customerPhone: identity?.phone ?? currentUser.phone,
@@ -300,43 +394,10 @@ export function StationSheet({
       return;
     }
     if (needsGuestIdentity) {
-      setPendingAction("book");
       setShowAuthModal(true);
       return;
     }
     void proceedBooking();
-  };
-
-  const proceedQueue = async (identity?: { nickname: string; phone: string }) => {
-    if (submitting) return;
-    setSubmitting(true);
-    try {
-      const nick = identity?.nickname ?? currentUser.nickname;
-      const res = await joinQueue({
-        stationType: station.type,
-        gameId: installedGames[0]?.id ?? null,
-        partySize,
-        nickname: nick,
-      });
-      if (!res.ok) {
-        setFeedback(res.error ?? "Gagal masuk antrean.");
-        return;
-      }
-      setFeedback(
-        `Masuk antrean ${station.type.toUpperCase()} atas nama ${nick}.`
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleQueue = () => {
-    if (needsGuestIdentity) {
-      setPendingAction("queue");
-      setShowAuthModal(true);
-      return;
-    }
-    void proceedQueue();
   };
 
   return createPortal(
@@ -349,10 +410,47 @@ export function StationSheet({
         aria-modal="true"
         aria-label={`Detail ${station.name}`}
         onClick={(e) => e.stopPropagation()}
-        className="animate-sheet-up max-h-[88dvh] w-full max-w-lg cursor-default overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0F131C] p-5 text-[#F8FAFC] shadow-2xl sm:p-6 md:rounded-3xl"
+        style={{ "--sheet-h": `${sheetHeightVh}dvh` } as React.CSSProperties}
+        className={`animate-sheet-up max-h-[var(--sheet-h)] w-full max-w-lg cursor-default overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0F131C] p-5 text-[#F8FAFC] shadow-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:p-6 md:max-h-none md:overflow-visible md:rounded-3xl ${
+          isDraggingSheet ? "" : "transition-[max-height] duration-200 ease-out"
+        }`}
       >
-        {/* Drag handle on mobile */}
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20 md:hidden" />
+        {/* Freely Draggable Handle on Mobile (starts at 48dvh, drag 18..90dvh) */}
+        <div
+          className="-mx-5 -mt-5 mb-2 flex cursor-grab touch-none justify-center px-5 pt-3 pb-3 select-none active:cursor-grabbing md:hidden"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            dragStartYRef.current = e.clientY;
+            dragStartVhRef.current = sheetHeightVh;
+            setIsDraggingSheet(true);
+          }}
+          onPointerMove={(e) => {
+            if (dragStartYRef.current === null) return;
+            const dy = e.clientY - dragStartYRef.current;
+            const deltaVh = (dy / window.innerHeight) * 100;
+            const nextVh = Math.max(18, Math.min(90, dragStartVhRef.current - deltaVh));
+            setSheetHeightState({ stationId, vh: Math.round(nextVh * 10) / 10 });
+          }}
+          onPointerUp={(e) => {
+            if (dragStartYRef.current === null) return;
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+            dragStartYRef.current = null;
+            setIsDraggingSheet(false);
+            if (sheetHeightVh < 25) {
+              setSheetHeightState({ stationId, vh: 48 });
+              onClose();
+            }
+          }}
+          onPointerCancel={() => {
+            dragStartYRef.current = null;
+            setIsDraggingSheet(false);
+          }}
+          aria-label="Tarik untuk mengubah tinggi panel"
+        >
+          <span className="h-1.5 w-14 rounded-full bg-white/35" />
+        </div>
 
         {/* Clean Header with Inline Price */}
         <div className="flex items-start justify-between gap-3">
@@ -361,14 +459,17 @@ export function StationSheet({
               <span
                 className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                 style={{
-                  backgroundColor: meta.colorVar,
-                  color:
-                    meta.textDark || status === "kosong"
+                  backgroundColor: !hasAnyFreeSlot
+                    ? "rgba(244, 63, 94, 0.2)"
+                    : meta.colorVar,
+                  color: !hasAnyFreeSlot
+                    ? "#FDA4AF"
+                    : meta.textDark || status === "kosong"
                       ? "#0B0C10"
                       : "#F5F6FA",
                 }}
               >
-                {meta.label}
+                {!hasAnyFreeSlot ? "Penuh" : meta.label}
               </span>
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Lantai {station.floor} · {station.console ?? "Board Game"}
@@ -401,21 +502,83 @@ export function StationSheet({
           </button>
         </div>
 
-        {/* Installed Games */}
-        <div className="mt-5 border-t border-white/10 pt-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Game Tersedia ({installedGames.length})
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {installedGames.map((g) => (
-              <span
-                key={g.id}
-                className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-slate-200"
+        {/* Installed Games + 9:16 Cover Strip with +N indicator */}
+        <div className="mt-4 border-t border-white/10 pt-3.5">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Game Tersedia ({installedGames.length})
+            </p>
+            {installedGames.length > 4 && (
+              <button
+                type="button"
+                onClick={() => setShowAllGames((prev) => !prev)}
+                className="text-[11px] font-semibold text-[#38BDF8] hover:underline"
               >
-                {g.title}
-              </span>
-            ))}
+                {showAllGames ? "Tutup daftar" : "Lihat semua"}
+              </button>
+            )}
           </div>
+          {installedGames.length > 0 && (
+            <div className="mt-2 grid grid-cols-5 gap-2">
+              {installedGames.slice(0, 5).map((g, idx) => {
+                const isLastMore = idx === 4 && installedGames.length > 5;
+                const remainingCount = installedGames.length - 4;
+                if (isLastMore) {
+                  return (
+                    <button
+                      key={`cover-${g.id}`}
+                      type="button"
+                      onClick={() => setShowAllGames((prev) => !prev)}
+                      className="relative overflow-hidden rounded-lg border border-white/15 bg-white/[0.04]"
+                      title={`+${remainingCount} game lainnya`}
+                    >
+                      <div className="relative aspect-[9/16] w-full">
+                        <Image
+                          src={g.cover_url}
+                          alt={g.title}
+                          fill
+                          sizes="80px"
+                          className="object-cover opacity-35"
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/50 font-mono text-sm font-extrabold text-white">
+                          +{remainingCount}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                }
+                return (
+                  <div
+                    key={`cover-${g.id}`}
+                    className="overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]"
+                    title={g.title}
+                  >
+                    <div className="relative aspect-[9/16] w-full">
+                      <Image
+                        src={g.cover_url}
+                        alt={g.title}
+                        fill
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {showAllGames && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {installedGames.map((g) => (
+                <span
+                  key={g.id}
+                  className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-slate-200"
+                >
+                  {g.title}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Custom Start/End Time (10.20 - 21.00) & Party Size */}
@@ -425,7 +588,7 @@ export function StationSheet({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-bold uppercase tracking-wider text-slate-400">
-                  Jadwal Meja Hari Ini
+                  Jadwal Meja · {selectedDayLabel}
                 </span>
                 <span className="flex items-center gap-3 text-[10px] font-semibold">
                   <span className="inline-flex items-center gap-1 text-emerald-300">
@@ -451,11 +614,13 @@ export function StationSheet({
                       key={`${seg.type}-${i}`}
                       style={{ width: `${pct}%` }}
                       className={
-                        seg.type === "busy"
-                          ? "bg-rose-500/85"
-                          : "bg-emerald-400/80"
+                        seg.type === "past"
+                          ? "bg-white/10"
+                          : seg.type === "busy"
+                            ? "bg-rose-500/85"
+                            : "bg-emerald-400/80"
                       }
-                      title={`${seg.type === "busy" ? "Terisi" : "Kosong"} ${minutesToDot(seg.startMin)}–${minutesToDot(seg.endMin)}`}
+                      title={`${seg.type === "past" ? "Sudah lewat" : seg.type === "busy" ? "Terisi" : "Kosong"} ${minutesToDot(seg.startMin)}–${minutesToDot(seg.endMin)}`}
                     />
                   );
                 })}
@@ -469,6 +634,7 @@ export function StationSheet({
               {/* Explicit Clickable Free Slots & Busy Slots */}
               <div className="flex flex-wrap gap-1.5 pt-0.5">
                 {daySegments.map((seg, i) => {
+                  if (seg.type === "past") return null;
                   const dur = seg.endMin - seg.startMin;
                   if (seg.type === "busy") {
                     return (
@@ -489,8 +655,11 @@ export function StationSheet({
                       onClick={() => {
                         const pickStart = seg.startMin;
                         const pickEnd = Math.min(seg.endMin, pickStart + 60);
-                        setStartTimeStr(minutesToHHMM(pickStart));
-                        setEndTimeStr(minutesToHHMM(pickEnd));
+                        setTimeDraft({
+                          key: draftKey,
+                          start: minutesToHHMM(pickStart),
+                          end: minutesToHHMM(pickEnd),
+                        });
                         setFeedback(null);
                       }}
                       className="inline-flex items-center gap-1 rounded-lg bg-emerald-400/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-400/25"
@@ -506,7 +675,7 @@ export function StationSheet({
             <div>
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Jam Main (10.20 – 21.00)
+                  Jam Main ({minutesToDot(effectiveMinMinutes)} – 21.00 WIB)
                 </label>
                 {timeEval.durationMin > 0 && (
                   <span className="font-mono text-xs font-bold text-[#38BDF8]">
@@ -569,36 +738,18 @@ export function StationSheet({
                   />
                 </div>
               </div>
-              {!timeEval.valid && timeEval.error && (
-                <p className="mt-1.5 text-xs font-semibold text-amber-300">
-                  {timeEval.error}
+              {!hasAnyFreeSlot ? (
+                <p className="mt-1.5 text-xs font-semibold text-rose-400">
+                  Semua jam di {selectedDayLabel} sudah penuh. Cek &amp; pilih hari lain di denah.
                 </p>
+              ) : (
+                !timeEval.valid &&
+                timeEval.error && (
+                  <p className="mt-1.5 text-xs font-semibold text-amber-300">
+                    {timeEval.error}
+                  </p>
+                )
               )}
-            </div>
-
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Jumlah Orang
-              </label>
-              <div className="flex items-center gap-2 rounded-xl bg-white/[0.05] p-1">
-                <button
-                  type="button"
-                  onClick={() => setPartySize((p) => Math.max(1, p - 1))}
-                  className="flex h-7 w-8 items-center justify-center rounded-lg text-sm font-bold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  −
-                </button>
-                <span className="w-8 text-center font-mono text-sm font-bold text-white">
-                  {partySize}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPartySize((p) => p + 1)}
-                  className="flex h-7 w-8 items-center justify-center rounded-lg text-sm font-bold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  +
-                </button>
-              </div>
             </div>
           </div>
         )}
@@ -609,8 +760,8 @@ export function StationSheet({
           </p>
         )}
 
-        {/* Booking Card CTA */}
-        <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-white/10 bg-[#141925] p-3 sm:flex-row">
+        {/* Booking CTA (tanpa card) */}
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           {status === "perawatan" ? (
             <button
               type="button"
@@ -620,31 +771,22 @@ export function StationSheet({
               Sedang Perawatan
             </button>
           ) : (
-            <>
-              <button
-                type="button"
-                disabled={!timeEval.valid || submitting}
-                onClick={handleBook}
-                className="flex-1 rounded-full bg-[#CFE9FF] py-3 text-sm font-extrabold text-[#0B0F17] transition-transform hover:-translate-y-0.5 disabled:opacity-40"
-              >
-                {submitting
+            <button
+              type="button"
+              disabled={!timeEval.valid || submitting || !hasAnyFreeSlot}
+              onClick={handleBook}
+              className="flex-1 rounded-full bg-[#CFE9FF] py-3 text-sm font-extrabold text-[#0B0F17] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {!hasAnyFreeSlot
+                ? "Penuh — Cek Hari Lain"
+                : submitting
                   ? "Memproses..."
                   : timeEval.valid
                     ? `Booking ${startTimeStr}–${endTimeStr} · ${formatRupiah(
                         computedPrice
                       )}`
                     : "Atur Jam Main (10.20–21.00)"}
-              </button>
-              {status !== "kosong" && (
-                <button
-                  type="button"
-                  onClick={handleQueue}
-                  className="rounded-full border border-white/15 bg-white/5 px-5 py-3 text-xs font-bold text-white transition-colors hover:bg-white/10"
-                >
-                  Antre
-                </button>
-              )}
-            </>
+            </button>
           )}
         </div>
       </div>
@@ -654,11 +796,7 @@ export function StationSheet({
         onClose={() => setShowAuthModal(false)}
         onSuccess={(identity) => {
           setShowAuthModal(false);
-          if (pendingAction === "queue") {
-            void proceedQueue(identity);
-          } else {
-            void proceedBooking(identity);
-          }
+          void proceedBooking(identity);
         }}
       />
     </div>,

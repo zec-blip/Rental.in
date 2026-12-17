@@ -188,6 +188,29 @@ function mapSupabaseBookingRow(row: Record<string, unknown>): StationBookingSlot
 export function VenueProvider({ children }: { children: ReactNode }) {
   const [nowMs, setNowMs] = useState<number>(STATIC_FALLBACK_NOW);
   const [clockMs, setClockMs] = useState<number>(STATIC_FALLBACK_NOW);
+  const serverOffsetRef = useRef<number>(0);
+  const getServerNowMs = useCallback(
+    () => Date.now() + serverOffsetRef.current,
+    []
+  );
+  const syncServerClock = useCallback(async () => {
+    try {
+      const reqStart = Date.now();
+      const res = await fetch("/api/time", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as { serverNowMs?: number };
+      const reqEnd = Date.now();
+      if (typeof json.serverNowMs === "number") {
+        const estimatedNow = json.serverNowMs + (reqEnd - reqStart) / 2;
+        serverOffsetRef.current = estimatedNow - reqEnd;
+        const synced = getServerNowMs();
+        setNowMs(synced);
+        setClockMs(synced);
+      }
+    } catch {
+      // ignore offline/transient fetch failure
+    }
+  }, [getServerNowMs]);
   const isDemoLocal = !isSupabaseConfigured();
   const [connected, setConnected] = useState<boolean>(isDemoLocal);
 
@@ -448,11 +471,23 @@ export function VenueProvider({ children }: { children: ReactNode }) {
         );
       }
 
+      // Also load this device's own bookings via server cookie (rentalin_guest_token)
+      const guestBookingsRes = await fetch("/api/bookings", {
+        cache: "no-store",
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+
       // Combine user's own full bookings with anonymized busy slots from station_busy
       const mergedMap = new Map<string, StationBookingSlot>();
       for (const row of ownBookingsRes.data ?? []) {
         const mapped = mapSupabaseBookingRow(row as Record<string, unknown>);
         if (mapped) mergedMap.set(mapped.id, mapped);
+      }
+      if (guestBookingsRes && Array.isArray(guestBookingsRes.bookings)) {
+        for (const gb of guestBookingsRes.bookings as StationBookingSlot[]) {
+          if (gb?.id) mergedMap.set(gb.id, gb);
+        }
       }
       for (const row of busyRes.data ?? []) {
         const id = String(row.id);
@@ -537,12 +572,13 @@ export function VenueProvider({ children }: { children: ReactNode }) {
     }, 150);
   }, [refreshVenueData]);
 
-  // Initial mount: seed local demo OR hydrate from Supabase
+  // Initial mount: sync server clock, seed local demo OR hydrate from Supabase
   useEffect(() => {
-    const t = Date.now();
+    const t = getServerNowMs();
     queueMicrotask(() => {
       setNowMs(t);
       setClockMs(t);
+      void syncServerClock();
 
       if (isDemoLocal) {
         setSessions(buildInitialSessions(t));
@@ -553,14 +589,14 @@ export function VenueProvider({ children }: { children: ReactNode }) {
         void refreshAuthUser().then(() => refreshVenueData());
       }
     });
-  }, [isDemoLocal, loadGuestFallbackFromStorage, refreshAuthUser, refreshVenueData]);
+  }, [isDemoLocal, getServerNowMs, syncServerClock, loadGuestFallbackFromStorage, refreshAuthUser, refreshVenueData]);
 
-  // Split 1-second countdown clock from 15-second coarse status ticks
+  // Split 1-second countdown clock from 15-second coarse status ticks (synced to server clock)
   useEffect(() => {
     let coarseCounter = 0;
     const tick = () => {
       if (document.visibilityState === "visible") {
-        const now = Date.now();
+        const now = getServerNowMs();
         setClockMs(now);
         coarseCounter += 1;
         if (coarseCounter >= 15) {
@@ -572,10 +608,11 @@ export function VenueProvider({ children }: { children: ReactNode }) {
     const interval = setInterval(tick, 1000);
     const onVis = () => {
       if (document.visibilityState === "visible") {
-        const now = Date.now();
+        const now = getServerNowMs();
         coarseCounter = 0;
         setClockMs(now);
         setNowMs(now);
+        void syncServerClock();
       }
     };
     document.addEventListener("visibilitychange", onVis);
@@ -583,7 +620,7 @@ export function VenueProvider({ children }: { children: ReactNode }) {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, []);
+  }, [getServerNowMs, syncServerClock]);
 
   // Supabase Auth state listener & Realtime venue:main subscription
   useEffect(() => {
@@ -815,68 +852,28 @@ export function VenueProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: "Masukkan nomor WhatsApp yang valid (9–15 digit)." };
       }
 
-      const supabase = getSupabaseBrowserClient();
-      if (!supabase) {
+      if (isDemoLocal) {
         loginDemo({ nickname: cleanName, phone: cleanPhone, provider: "guest" });
         return { ok: true };
       }
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        const { error: anonErr } = await supabase.auth.signInAnonymously({
-          options: {
-            data: {
-              nickname: cleanName,
-              name: cleanName,
-              phone: cleanPhone,
-            },
-          },
-        });
-
-        if (anonErr) {
-          // Even if Anonymous sign-ins is disabled on Supabase Dashboard,
-          // persist identity locally so server guest_token checkout can still work.
-          setCurrentUser((prev) => {
-            const next: LocalUser = {
-              ...prev,
-              nickname: cleanName,
-              phone: cleanPhone,
-              provider: "guest",
-              isGuest: true,
-            };
-            window.localStorage.setItem("rentalin-guest", JSON.stringify(next));
-            return next;
-          });
-          return { ok: true };
-        }
-      } else {
-        await supabase
-          .from("profiles")
-          .update({
-            display_name: cleanName,
-            phone: cleanPhone,
-          })
-          .eq("id", user.id);
-      }
-
-      window.localStorage.setItem(
-        "rentalin-guest",
-        JSON.stringify({
-          id: user?.id ?? "usr-guest-local",
+      // Pure device-based guest identity (stored locally + server guest_token cookie on booking)
+      setCurrentUser((prev) => {
+        const next: LocalUser = {
+          ...prev,
+          id: "device-guest",
           nickname: cleanName,
           phone: cleanPhone,
-          avatar: currentUser.avatar,
           provider: "guest",
+          role: "user",
           isGuest: false,
-        })
-      );
-      await refreshAuthUser();
+        };
+        window.localStorage.setItem("rentalin-guest", JSON.stringify(next));
+        return next;
+      });
       return { ok: true };
     },
-    [currentUser.avatar, loginDemo, refreshAuthUser]
+    [isDemoLocal, loginDemo]
   );
 
   const loginWithEmail = useCallback(
@@ -1051,7 +1048,7 @@ export function VenueProvider({ children }: { children: ReactNode }) {
         end_at: new Date(endMs).toISOString(),
         party_size: input.partySize,
         status: "pending",
-        expires_at: new Date(now + 10 * 60000).toISOString(),
+        expires_at: new Date(now + 5 * 60000).toISOString(),
         payment_status: "unpaid",
         customer_name: customerName,
         customer_phone: customerPhone ?? null,

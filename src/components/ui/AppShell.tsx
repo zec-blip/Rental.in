@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
 import GooeyNav, { type GooeyNavItem } from "@/components/ui/GooeyNav";
+import LightRays from "@/components/ui/LightRays";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useTheme } from "@/components/ui/ThemeProvider";
-import { KOSI_AVATARS } from "@/data/seed";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 import { Kosi } from "@/components/ui/Kosi";
+import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
 
 const NavIcons = {
   home: (
@@ -29,13 +32,6 @@ const NavIcons = {
       <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5Z" />
     </svg>
   ),
-  lobby: (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  ),
   admin: (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
@@ -53,16 +49,14 @@ const DESKTOP_ITEMS: GooeyNavItem[] = [
   { label: "Beranda", href: "/", icon: NavIcons.home },
   { label: "Denah Live", href: "/denah", icon: NavIcons.map },
   { label: "Game", href: "/game", icon: NavIcons.game },
-  { label: "Lobi", href: "/lobi/baru", icon: NavIcons.lobby },
-  { label: "Admin", href: "/admin", icon: NavIcons.admin },
+  { label: "Pesanan", href: "/akun", icon: NavIcons.account },
 ];
 
 const MOBILE_ITEMS: GooeyNavItem[] = [
   { label: "Home", href: "/", icon: NavIcons.home },
   { label: "Denah", href: "/denah", icon: NavIcons.map },
   { label: "Game", href: "/game", icon: NavIcons.game },
-  { label: "Lobi", href: "/lobi/baru", icon: NavIcons.lobby },
-  { label: "Akun", href: "/akun", icon: NavIcons.account },
+  { label: "Pesanan", href: "/akun", icon: NavIcons.account },
 ];
 
 function getActiveIndex(pathname: string, items: GooeyNavItem[]): number {
@@ -75,15 +69,37 @@ function getActiveIndex(pathname: string, items: GooeyNavItem[]): number {
   return idx >= 0 ? idx : 0;
 }
 
-function DesktopGooeyNav({ theme }: { theme: "dark" | "light" }) {
+function DesktopGooeyNav({
+  theme,
+  savedOrderCount,
+}: {
+  theme: "dark" | "light";
+  savedOrderCount: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const activeIndex = getActiveIndex(pathname, DESKTOP_ITEMS);
 
+  const itemsWithBadge: GooeyNavItem[] = DESKTOP_ITEMS.map((item) =>
+    item.href === "/akun" && savedOrderCount > 0
+      ? {
+          ...item,
+          icon: (
+            <span className="relative inline-flex items-center">
+              {item.icon}
+              <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#38BDF8] px-1 font-mono text-[9px] font-extrabold leading-none text-[#0B0F17]">
+                {savedOrderCount}
+              </span>
+            </span>
+          ),
+        }
+      : item
+  );
+
   return (
     <div className="pointer-events-auto hidden justify-self-center md:flex">
       <GooeyNav
-        items={DESKTOP_ITEMS}
+        items={itemsWithBadge}
         activeIndex={activeIndex}
         theme={theme}
         size="lg"
@@ -97,15 +113,46 @@ function DesktopGooeyNav({ theme }: { theme: "dark" | "light" }) {
   );
 }
 
-function MobileGooeyDock({ theme }: { theme: "dark" | "light" }) {
+function MobileGooeyDock({
+  theme,
+  savedOrderCount,
+}: {
+  theme: "dark" | "light";
+  savedOrderCount: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const activeIndex = getActiveIndex(pathname, MOBILE_ITEMS);
 
-  return (
-    <div className="fixed bottom-3 left-3 right-3 z-40 flex justify-center md:hidden">
+  const itemsWithBadge: GooeyNavItem[] = MOBILE_ITEMS.map((item) =>
+    item.href === "/akun" && savedOrderCount > 0
+      ? {
+          ...item,
+          icon: (
+            <span className="relative inline-flex items-center">
+              {item.icon}
+              <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#38BDF8] px-1 font-mono text-[9px] font-extrabold leading-none text-[#0B0F17]">
+                {savedOrderCount}
+              </span>
+            </span>
+          ),
+        }
+      : item
+  );
+
+  const dock = (
+    <div
+      className="z-40 flex justify-center md:hidden"
+      style={{
+        position: "fixed",
+        top: "auto",
+        bottom: "calc(1.35rem + env(safe-area-inset-bottom, 0px))",
+        left: "0.75rem",
+        right: "0.75rem",
+      }}
+    >
       <GooeyNav
-        items={MOBILE_ITEMS}
+        items={itemsWithBadge}
         activeIndex={activeIndex}
         theme={theme}
         size="sm"
@@ -118,6 +165,11 @@ function MobileGooeyDock({ theme }: { theme: "dark" | "light" }) {
       />
     </div>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(dock, document.body);
+  }
+  return dock;
 }
 
 function DesktopNavSkeleton() {
@@ -143,37 +195,145 @@ function MobileNavSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="fixed bottom-3 left-3 right-3 z-40 flex justify-center md:hidden"
+      className="fixed bottom-5 left-3 right-3 z-40 flex justify-center md:hidden"
     >
       <div
-        className="flex items-center gap-1.5 rounded-full px-2 py-1.5 backdrop-blur-md"
+        className="flex items-center gap-2 rounded-full px-3 py-2 backdrop-blur-md"
         style={{
           backgroundColor: "rgba(38, 35, 46, 0.56)",
         }}
       >
         {MOBILE_ITEMS.map((item) => (
-          <Skeleton key={item.label} className="h-8 w-14 rounded-full" />
+          <Skeleton key={item.label} className="h-10 w-16 rounded-full" />
         ))}
       </div>
     </div>
   );
 }
 
+function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  const [homeTop, setHomeTop] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isHome) return;
+
+    const measure = () => {
+      const el = document.querySelector<HTMLElement>("[data-pricelist-section]");
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const docTop = rect.top + window.scrollY;
+      if (docTop > 0) setHomeTop(Math.round(docTop));
+    };
+
+    measure();
+    const timer = window.setInterval(measure, 350);
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("resize", measure);
+    };
+  }, [isHome]);
+
+  if (isHome) {
+    const topPx = (homeTop ?? 620) - 240;
+    return (
+      <div
+        className="pointer-events-none absolute -inset-x-12 z-0 overflow-hidden"
+        style={{
+          top: `${topPx}px`,
+          height: "1520px",
+          maskImage:
+            "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.06) 10%, rgba(0,0,0,0.35) 20%, rgba(0,0,0,0.85) 30%, black 40%, black 62%, rgba(0,0,0,0.5) 80%, rgba(0,0,0,0.12) 92%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.06) 10%, rgba(0,0,0,0.35) 20%, rgba(0,0,0,0.85) 30%, black 40%, black 62%, rgba(0,0,0,0.5) 80%, rgba(0,0,0,0.12) 92%, transparent 100%)",
+        }}
+      >
+        <LightRays
+          raysOrigin="top-center"
+          raysColor="#7FE3FF"
+          raysSpeed={0.5}
+          lightSpread={2.8}
+          rayLength={5.0}
+          fadeDistance={2.3}
+          glow={0.92}
+          haze={0.62}
+          followMouse
+          mouseInfluence={0.1}
+          rayDensity={1.45}
+          raySharpness={0.28}
+          atmosphere={0.75}
+          distortion={0.12}
+          lightMode={theme === "light"}
+          opacity={0.75}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="pointer-events-none fixed -top-24 -inset-x-12 bottom-0 z-0"
+      style={{
+        maskImage:
+          "linear-gradient(to bottom, transparent 0%, black 18%, black 86%, transparent 100%)",
+        WebkitMaskImage:
+          "linear-gradient(to bottom, transparent 0%, black 18%, black 86%, transparent 100%)",
+      }}
+    >
+      <LightRays
+        raysOrigin="top-center"
+        raysColor="#7FE3FF"
+        raysSpeed={0.5}
+        lightSpread={2.4}
+        rayLength={4.2}
+        fadeDistance={1.7}
+        glow={0.75}
+        haze={0.5}
+        followMouse
+        mouseInfluence={0.1}
+        rayDensity={1.4}
+        raySharpness={0.28}
+        atmosphere={0.7}
+        distortion={0.12}
+        lightMode={theme === "light"}
+        opacity={0.5}
+      />
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
-  const { theme, toggleTheme } = useTheme();
-  const { currentUser } = useVenue();
+  const { theme } = useTheme();
+  const { bookings } = useVenue();
   const [navReady, setNavReady] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setNavReady(true));
     return () => cancelAnimationFrame(id);
   }, []);
 
-  const userAvatar =
-    KOSI_AVATARS.find((a) => a.id === currentUser.avatar) ?? KOSI_AVATARS[0];
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sidebarOpen]);
+
+  const savedOrderCount = bookings.filter((b) => Boolean(b.code)).length;
 
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className="relative min-h-dvh flex flex-col overflow-x-clip">
+      {navReady && (
+        <Suspense fallback={null}>
+          <SubpageLightRays theme={theme} />
+        </Suspense>
+      )}
       {/* Minimalist Floating Transparent Top Bar with GooeyNav on PC */}
       <header className="pointer-events-none fixed top-0 left-0 right-0 z-40 bg-transparent">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
@@ -186,7 +346,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {navReady ? (
             <Suspense fallback={<DesktopNavSkeleton />}>
-              <DesktopGooeyNav theme={theme} />
+              <DesktopGooeyNav theme={theme} savedOrderCount={savedOrderCount} />
             </Suspense>
           ) : (
             <DesktopNavSkeleton />
@@ -195,60 +355,150 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="pointer-events-auto flex items-center gap-2 justify-self-end">
             <button
               type="button"
-              onClick={toggleTheme}
-              aria-label="Ganti tema"
-              className="flex h-8 w-8 items-center justify-center rounded-full border text-xs"
-              style={{
-                backgroundColor: "var(--paper-card)",
-                borderColor: "var(--border-ink)",
-              }}
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Menu lainnya"
+              aria-expanded={sidebarOpen}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#13151C]/85 text-slate-200 backdrop-blur-md transition-colors hover:border-white/25 hover:text-white"
             >
-              {theme === "dark" ? (
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                </svg>
-              ) : (
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-                </svg>
-              )}
-            </button>
-
-            <Link
-              href="/akun"
-              aria-label="Profil akun"
-              className="flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3 text-xs font-semibold transition-opacity hover:opacity-90"
-              style={{
-                backgroundColor: "var(--paper-card)",
-                borderColor: "var(--border-ink)",
-              }}
-            >
-              <span
-                className="flex h-6 w-6 items-center justify-center rounded-full overflow-hidden"
-                style={{ backgroundColor: userAvatar.bg }}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
               >
-                <Kosi
-                  size={20}
-                  bg={userAvatar.bg}
-                  eyeColor={userAvatar.eye}
-                  mood="happy"
-                />
-              </span>
-              <span className="max-w-[90px] truncate">
-                {currentUser.nickname}
-              </span>
-            </Link>
+                <circle cx="12" cy="5" r="2" />
+                <circle cx="12" cy="12" r="2" />
+                <circle cx="12" cy="19" r="2" />
+              </svg>
+            </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 pt-16 pb-24 md:pb-8">{children}</main>
+      {/* Animated Sidebar Drawer on Right (Portal to body, slow blur fade-in + smooth slide) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {sidebarOpen && (
+              <motion.div
+                key="sidebar-backdrop"
+                initial={{
+                  backgroundColor: "rgba(0, 0, 0, 0)",
+                  backdropFilter: "blur(0px)",
+                }}
+                animate={{
+                  backgroundColor: "rgba(0, 0, 0, 0.48)",
+                  backdropFilter: "blur(10px)",
+                }}
+                exit={{
+                  backgroundColor: "rgba(0, 0, 0, 0)",
+                  backdropFilter: "blur(0px)",
+                }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => setSidebarOpen(false)}
+                className="fixed inset-0 z-[100] flex justify-end"
+              >
+                <motion.aside
+                  key="sidebar-panel"
+                  initial={{ x: "100%", opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{
+                    x: "100%",
+                    opacity: 0,
+                    transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
+                  }}
+                  transition={{
+                    duration: 0.58,
+                    delay: 0.14,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label="Menu samping"
+                  style={{ backgroundColor: "#0F131C" }}
+                  className="fixed inset-y-0 right-0 ml-auto flex h-full w-72 max-w-[82vw] flex-col justify-between border-l border-white/10 px-6 py-6 text-[#F8FAFC] shadow-2xl"
+                >
+                  <motion.div
+                    initial={{ opacity: 0, filter: "blur(6px)" }}
+                    animate={{ opacity: 1, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, filter: "blur(4px)" }}
+                    transition={{
+                      duration: 0.48,
+                      delay: 0.24,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                      <div className="flex items-center gap-2.5">
+                        <Kosi size={28} mood="happy" />
+                        <span className="font-display text-base">Rental.in</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSidebarOpen(false)}
+                        aria-label="Tutup menu"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-xs font-bold text-slate-400 transition-colors hover:bg-white/15 hover:text-white"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <nav
+                      className="mt-6 space-y-1.5"
+                      onMouseLeave={() => setHoveredNav(null)}
+                    >
+                      <Link
+                        href="/"
+                        onMouseEnter={() => setHoveredNav("/")}
+                        onClick={() => setSidebarOpen(false)}
+                        className="relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold text-white transition-colors"
+                      >
+                        {hoveredNav === "/" && (
+                          <motion.span
+                            layoutId="sidebar-hover-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 500,
+                              damping: 40,
+                            }}
+                            className="absolute inset-0 rounded-xl bg-white/[0.08]"
+                          />
+                        )}
+                        <Kosi size={20} mood="happy" className="relative z-10 shrink-0" />
+                        <span className="relative z-10">Rental.in</span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-semibold text-slate-500 opacity-65"
+                      >
+                        <TalFoodMascot size={22} className="shrink-0" />
+                        <span className="line-through">Tal.Food</span>
+                        <span className="ml-auto rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                          Segera
+                        </span>
+                      </button>
+                    </nav>
+                  </motion.div>
+
+                  <p className="text-[11px] text-slate-500">
+                    Rental.in Studio · 10.20 – 21.00 WIB
+                  </p>
+                </motion.aside>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      <main className="relative z-10 flex-1 pt-16 pb-24 md:pb-8">{children}</main>
 
       {/* Mobile GooeyNav Bottom Dock */}
       {navReady ? (
         <Suspense fallback={<MobileNavSkeleton />}>
-          <MobileGooeyDock theme={theme} />
+          <MobileGooeyDock theme={theme} savedOrderCount={savedOrderCount} />
         </Suspense>
       ) : (
         <MobileNavSkeleton />

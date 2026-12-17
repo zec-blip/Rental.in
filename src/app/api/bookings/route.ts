@@ -2,10 +2,22 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { getWibParts } from "@/lib/domain/dateFormat";
 import { parsePgRange } from "@/lib/domain/pgRange";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+
+const SAFE_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function generateHardBookingCode(length = 10): string {
+  const bytes = crypto.randomBytes(length);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += SAFE_CODE_CHARS[bytes[i] % SAFE_CODE_CHARS.length];
+  }
+  return out;
+}
 
 const GUEST_COOKIE_NAME = "rentalin_guest_token";
 
@@ -162,6 +174,38 @@ export async function POST(request: NextRequest) {
     customerPhone,
   } = parsed.data;
 
+  const serverNowMs = Date.now();
+  const startMsCheck = Date.parse(startIso);
+  const endMsCheck = Date.parse(endIso);
+  if (
+    Number.isNaN(startMsCheck) ||
+    Number.isNaN(endMsCheck) ||
+    (endMsCheck - startMsCheck) / 60000 < 15
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Minimal durasi bermain adalah 15 menit." },
+      { status: 400 }
+    );
+  }
+  if (startMsCheck < serverNowMs - 60_000) {
+    return NextResponse.json(
+      { ok: false, error: "Tidak dapat booking pada jam yang sudah lewat (WIB)." },
+      { status: 400 }
+    );
+  }
+  const startWibParts = getWibParts(startMsCheck);
+  const endWibParts = getWibParts(endMsCheck);
+  if (
+    startWibParts.dateKey !== endWibParts.dateKey ||
+    startWibParts.minutesOfDay < 10 * 60 + 20 ||
+    endWibParts.minutesOfDay > 21 * 60
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Jam booking harus berada di antara 10.20 hingga 21.00 WIB." },
+      { status: 400 }
+    );
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -244,7 +288,7 @@ export async function POST(request: NextRequest) {
       {
         ok: false,
         error:
-          "Kamu masih punya 2 booking yang belum dibayar. Selesaikan atau tunggu 10 menit dulu ya.",
+          "Kamu masih punya 2 booking yang belum dibayar. Selesaikan atau tunggu 5 menit dulu ya.",
       },
       { status: 429 }
     );
@@ -263,8 +307,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { data: codeData } = await admin.rpc("gen_short_code", { len: 6 });
-  const bookingCode = String(codeData || crypto.randomBytes(3).toString("hex").toUpperCase());
+  const bookingCode = generateHardBookingCode(10);
   const startWib = new Date(startMs + 7 * 3600000);
   const hhmm = `${String(startWib.getUTCHours()).padStart(2, "0")}${String(
     startWib.getUTCMinutes()
@@ -286,7 +329,7 @@ export async function POST(request: NextRequest) {
       during: `[${new Date(startMs).toISOString()},${new Date(endMs).toISOString()})`,
       status: "pending",
       party_size: Math.max(1, partySize),
-      expires_at: new Date(Date.now() + 10 * 60000).toISOString(),
+      expires_at: new Date(Date.now() + 5 * 60000).toISOString(),
       amount_idr: amountIdr,
       payment_status: "unpaid",
       order_id: orderId,

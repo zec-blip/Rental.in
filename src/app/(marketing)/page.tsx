@@ -11,11 +11,10 @@ import FoldText from "@/components/ui/FoldText";
 import GradientASCII from "@/components/ui/GradientASCII";
 import { HomeSkeleton } from "@/components/ui/HomeSkeleton";
 import RotatingText from "@/components/ui/RotatingText";
-import ShapeWaves from "@/components/ui/ShapeWaves";
 import SpecularButton from "@/components/ui/SpecularButton";
 import SplitText from "@/components/ui/SplitText";
+import CountUp from "@/components/ui/CountUp";
 import { useTheme } from "@/components/ui/ThemeProvider";
-import { formatRupiah } from "@/lib/domain/codes";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
 const ASCII_COLORS = ["#1e3fd8", "#f6f8ff", "#a5d8ff", "#38bdf8"];
@@ -31,12 +30,12 @@ const FAQS = [
     a: "Tidak perlu. Kunci meja untuk dapat kode booking 6 huruf, lalu bayar langsung di kasir saat datang (tunai atau QRIS).",
   },
   {
-    q: "Bagaimana cara kerja Lobi Main?",
-    a: "Pilih game dan jam, bagikan kode atau link ke teman. Saat kuorum siap terpenuhi, host tinggal tekan Kunci Meja dan semua anggota langsung dapat tiket.",
+    q: "Bagaimana cara cek game yang tersedia di tiap meja?",
+    a: "Buka halaman Game atau ketuk meja pada Denah Live untuk melihat daftar game PS4, PS5, dan Board Game yang terpasang.",
   },
   {
-    q: "Kalau semua meja penuh bagaimana?",
-    a: "Masuk antrean langsung dari denah. Begitu ada meja selesai, antrean teratas otomatis mendapat tahanan 5 menit.",
+    q: "Kalau meja yang diinginkan sedang terisi bagaimana?",
+    a: "Pilih jam main lain pada hari yang sama atau cek jadwal di hari berikutnya langsung dari Denah Live.",
   },
 ];
 
@@ -47,6 +46,7 @@ export default function HomePage() {
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
     null
   );
+  const [dayOffset, setDayOffset] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(true);
@@ -83,6 +83,13 @@ export default function HomePage() {
   const selectedState =
     states.find((s) => s.station.id === selectedStationId) ?? null;
 
+  const floorSlotMs = (() => {
+    const d = new Date(nowMs);
+    d.setDate(d.getDate() + dayOffset);
+    if (dayOffset > 0) d.setHours(10, 20, 0, 0);
+    return d.getTime();
+  })();
+
   return (
     <div className="relative">
       {showSkeleton && (
@@ -103,8 +110,16 @@ export default function HomePage() {
         }`}
       >
       {/* Hero with GradientASCII + RotatingText + SplitText */}
-      <section className="relative -mt-16 overflow-hidden pt-24 pb-8 sm:pt-28 sm:pb-10">
-        <div className="pointer-events-none absolute inset-0 z-0 opacity-75">
+      <section className="relative -mt-16 overflow-x-clip pt-24 pb-12 sm:pt-28 sm:pb-14">
+        <div
+          className="pointer-events-none absolute inset-0 z-0 opacity-75"
+          style={{
+            maskImage:
+              "linear-gradient(to bottom, black 0%, black 58%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, black 0%, black 58%, transparent 100%)",
+          }}
+        >
           <GradientASCII
             colors={ASCII_COLORS}
             shape="horizon"
@@ -174,17 +189,17 @@ export default function HomePage() {
                 className="sticker-btn inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-bold text-[#0B0C10] sm:w-auto"
                 style={{ backgroundColor: "#F8FAFC" }}
               >
-                Lihat Meja Kosong →
+                Lihat Meja Kosong
               </Link>
               <Link
-                href="/lobi/baru"
+                href="/game"
                 className="sticker-btn inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold backdrop-blur-md sm:w-auto"
                 style={{
                   backgroundColor: "rgba(19, 21, 28, 0.72)",
                   color: "#F8FAFC",
                 }}
               >
-                Buat Lobi Bermain
+                Lihat Daftar Game
               </Link>
             </div>
           </div>
@@ -196,40 +211,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      <div className="relative -mb-24 overflow-hidden md:-mb-8">
-        <div
-          className="pointer-events-none absolute inset-0 z-0 opacity-35"
-          style={{
-            WebkitMaskImage:
-              "linear-gradient(to bottom, transparent 0%, black 120px, black calc(100% - 140px), transparent 100%)",
-            maskImage:
-              "linear-gradient(to bottom, transparent 0%, black 120px, black calc(100% - 140px), transparent 100%)",
-          }}
-        >
-          <ShapeWaves
-            shapes="mixed"
-            cellSize={14}
-            dotSize={0.55}
-            color={theme === "dark" ? "#26436E" : "#94A3B8"}
-            hoverColor={theme === "dark" ? "#38BDF8" : "#1E3FD8"}
-            backgroundColor={theme === "dark" ? "#0B0C10" : "#F6F7F9"}
-            speed={1}
-            scale={1.1}
-            contrast={1.05}
-            brightness={0.38}
-            fade={0.14}
-            interactive={true}
-            splashRadius={52}
-            splashStrength={0.45}
-            glow={0.25}
-            intro={true}
-            introDuration={1.4}
-          />
-        </div>
-
+      <div className="relative -mb-24 md:-mb-8">
         <div className="relative z-10 space-y-14 pt-2 pb-28 md:pb-16">
           {/* Pilihan Ruang & Tarif */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+      <section data-pricelist-section className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {[
             {
@@ -238,7 +223,7 @@ export default function HomePage() {
               unit: "/jam",
               detail:
                 "10 layar lesehan nyaman dengan bantal duduk.",
-              cta: "Pilih Reguler →",
+              cta: "Pilih Reguler",
               accent: "#38BDF8",
             },
             {
@@ -247,7 +232,7 @@ export default function HomePage() {
               unit: "/jam",
               detail:
                 "Ruang privat ber-AC khusus PS5, TV besar, sofa empuk.",
-              cta: "Booking VIP →",
+              cta: "Booking VIP",
               accent: "#818CF8",
             },
             {
@@ -256,7 +241,7 @@ export default function HomePage() {
               unit: "/meja/jam",
               detail:
                 "6 meja besar, akses semua koleksi papan permainan.",
-              cta: "Pilih Meja →",
+              cta: "Pilih Meja",
               accent: "#34D399",
             },
           ].map((tier, idx) => (
@@ -275,7 +260,17 @@ export default function HomePage() {
                 <div>
                   <h3 className="text-base font-bold">{tier.title}</h3>
                   <p className="font-mono-num mt-2 text-2xl font-bold text-[#38BDF8]">
-                    {formatRupiah(tier.price)}
+                    <CountUp
+                      from={0}
+                      to={tier.price}
+                      mode="count"
+                      easing="expo"
+                      format="standard"
+                      separator="."
+                      prefix="Rp "
+                      duration={2.2}
+                      trigger="view"
+                    />
                     <span
                       className="text-xs font-normal"
                       style={{ color: "var(--ink-muted)" }}
@@ -329,28 +324,18 @@ export default function HomePage() {
             className="text-xs font-bold underline"
             style={{ color: "var(--ink-muted)" }}
           >
-            Buka Denah Layar Penuh →
+            Buka Denah Layar Penuh
           </Link>
         </div>
 
-        <AnimatedContent
-          distance={28}
-          direction="vertical"
-          duration={0.8}
-          ease="power2.out"
-          blur={0}
-          threshold={0.1}
-          once={false}
-        >
-          <div className="sticker-box rounded-3xl p-3 sm:p-5">
-            <FloorMap
-              states={states}
-              selectedStationId={selectedStationId}
-              onSelectStation={setSelectedStationId}
-              compact
-            />
-          </div>
-        </AnimatedContent>
+          <FloorMap
+            states={states}
+            selectedStationId={selectedStationId}
+            onSelectStation={setSelectedStationId}
+            dayOffset={dayOffset}
+            onDayOffsetChange={setDayOffset}
+            compact
+          />
       </section>
 
       {/* FAQ & Lokasi */}
@@ -381,7 +366,7 @@ export default function HomePage() {
                   threshold={0.1}
                   once={false}
                 >
-                  <div className="sticker-box rounded-2xl p-4">
+                  <div className="border-b border-white/10 py-4">
                     <button
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
@@ -467,7 +452,7 @@ export default function HomePage() {
 
       <StationSheet
         state={selectedState}
-        slotStartMs={nowMs}
+        slotStartMs={floorSlotMs}
         onClose={() => setSelectedStationId(null)}
       />
       </div>

@@ -28,22 +28,22 @@
 }
 
 .gooey-nav--mobile-dock {
-  --gn-pad: 6px;
-  --gn-gap: 4px;
-  --gn-font: 11px;
-  --gn-x: 11px;
-  --gn-y: 7px;
+  --gn-pad: 7px;
+  --gn-gap: 6px;
+  --gn-font: 12px;
+  --gn-x: 15px;
+  --gn-y: 9px;
 }
 
 .gooey-nav--mobile-dock .gooey-nav__link {
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   line-height: 1.1;
 }
 
 .gooey-nav--mobile-dock .gooey-nav__icon svg {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
 }
 
 .gooey-nav--framed {

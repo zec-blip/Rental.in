@@ -11,7 +11,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 const CreatePaymentSchema = z.object({
-  bookingCode: z.string().trim().min(4).max(12),
+  bookingCode: z.string().trim().min(4).max(16),
   methodId: z.enum(ALLOWED_PAYMENT_METHODS),
 });
 
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
   if (bookingExpiresAt && Date.parse(bookingExpiresAt) <= Date.now()) {
     await markBookingPaymentExpired(admin, bookingId, bookingOrderId);
     return NextResponse.json(
-      { ok: false, error: "Batas waktu pembayaran 10 menit telah habis." },
+      { ok: false, error: "Batas waktu pembayaran 5 menit telah habis." },
       { status: 410 }
     );
   }

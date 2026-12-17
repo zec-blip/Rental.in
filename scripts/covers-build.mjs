@@ -20,6 +20,8 @@ const ART_H = 960;
 const MAX_BYTES = 80 * 1024;
 const MIN_SOURCE_PIXELS = 2_000_000;
 const MIN_SOURCE_LONG_EDGE = 1900;
+const MIN_PORTRAIT_PIXELS = 450_000;
+const MIN_PORTRAIT_LONG_EDGE = 900;
 const BUCKET = "covers";
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
@@ -90,11 +92,16 @@ async function fetchSource(entry) {
 
 async function validateSource(entry, src) {
   const meta = await sharp(src).metadata();
-  const pixels = (meta.width ?? 0) * (meta.height ?? 0);
-  const longEdge = Math.max(meta.width ?? 0, meta.height ?? 0);
-  if (pixels < MIN_SOURCE_PIXELS || longEdge < MIN_SOURCE_LONG_EDGE) {
+  const w = meta.width ?? 0;
+  const h = meta.height ?? 0;
+  const pixels = w * h;
+  const longEdge = Math.max(w, h);
+  const isPortrait = w > 0 && h > 0 && w / h <= 0.72;
+  const minPixels = isPortrait ? MIN_PORTRAIT_PIXELS : MIN_SOURCE_PIXELS;
+  const minLongEdge = isPortrait ? MIN_PORTRAIT_LONG_EDGE : MIN_SOURCE_LONG_EDGE;
+  if (pixels < minPixels || longEdge < minLongEdge) {
     throw new Error(
-      `sumber terlalu kecil ${meta.width}x${meta.height} (butuh >= 2 MP dan sisi panjang >= ${MIN_SOURCE_LONG_EDGE})`
+      `sumber terlalu kecil ${w}x${h} (butuh >= ${(minPixels / 1_000_000).toFixed(2)} MP dan sisi panjang >= ${minLongEdge})`
     );
   }
   return meta;
@@ -117,6 +124,38 @@ async function cropOfficial(entry, src) {
         background,
         kernel: sharp.kernel.lanczos3,
       })
+      .toColourspace("srgb")
+      .png()
+      .toBuffer();
+  }
+
+  if (entry.fit === "extend") {
+    let trimmed = src;
+    if (trimTop > 0 || trimBottom > 0) {
+      trimmed = await sharp(src)
+        .extract({ left: 0, top: trimTop, width: srcW, height: srcH })
+        .png()
+        .toBuffer();
+    }
+    const fg = await sharp(trimmed)
+      .resize(ART_W, ART_H, { fit: "inside", kernel: sharp.kernel.lanczos3 })
+      .toColourspace("srgb")
+      .png()
+      .toBuffer();
+    const fgMeta = await sharp(fg).metadata();
+    const fgW = fgMeta.width ?? ART_W;
+    const fgH = fgMeta.height ?? ART_H;
+    const left = Math.round((ART_W - fgW) / 2);
+    const top = Math.round((ART_H - fgH) / 2);
+    const bg = await sharp(trimmed)
+      .resize(TARGET_W, TARGET_H, { fit: "cover", position: "centre" })
+      .blur(32)
+      .modulate({ brightness: 0.86, saturation: 1.05 })
+      .toColourspace("srgb")
+      .png()
+      .toBuffer();
+    return sharp(bg)
+      .composite([{ input: fg, left, top }])
       .toColourspace("srgb")
       .png()
       .toBuffer();

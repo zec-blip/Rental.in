@@ -1,7 +1,15 @@
-const SAFE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const SAFE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export function generateShortCode(length = 6): string {
+export function generateShortCode(length = 10): string {
   let code = "";
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    const buf = new Uint8Array(length);
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < length; i++) {
+      code += SAFE_ALPHABET[buf[i] % SAFE_ALPHABET.length];
+    }
+    return code;
+  }
   for (let i = 0; i < length; i++) {
     const idx = Math.floor(Math.random() * SAFE_ALPHABET.length);
     code += SAFE_ALPHABET[idx];

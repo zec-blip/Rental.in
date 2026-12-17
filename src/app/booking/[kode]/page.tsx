@@ -3,11 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { BookingReceiptSkeleton } from "@/components/booking/BookingReceiptSkeleton";
 import FadeContent from "@/components/ui/FadeContent";
 import { Kosi } from "@/components/ui/Kosi";
 import SlideCommit from "@/components/ui/SlideCommit";
 import { formatRupiah } from "@/lib/domain/codes";
+import {
+  formatDateLongWib,
+  formatDateTimeWib,
+  formatTimeWib,
+} from "@/lib/domain/dateFormat";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
 interface PaymentMethod {
@@ -133,7 +139,6 @@ function BookingTicketContent() {
     isDemoLocal,
     bookings,
     stations,
-    games,
     currentUser,
     refreshVenueData,
     markLocalBookingPaid,
@@ -148,7 +153,9 @@ function BookingTicketContent() {
   const [paidAtOverride, setPaidAtOverride] = useState<string>("");
   const [orderIdOverride, setOrderIdOverride] = useState<string>("");
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [remainingPaySec, setRemainingPaySec] = useState(600);
+  const [remainingPaySec, setRemainingPaySec] = useState(300);
+  const [agreedNoRefund, setAgreedNoRefund] = useState(false);
+  const expireTriggeredRef = useRef(false);
 
   const booking = bookings.find((b) => b.code === code) ?? fetchedBooking;
   const loadingLookup = !isDemoLocal && Boolean(code) && !booking && lookupDoneCode !== code;
@@ -187,11 +194,19 @@ function BookingTicketContent() {
         Math.floor((Date.parse(booking.expires_at!) - Date.now()) / 1000)
       );
       setRemainingPaySec(sec);
+      if (sec === 0 && !expireTriggeredRef.current && booking.status === "pending") {
+        expireTriggeredRef.current = true;
+        if (!isDemoLocal) {
+          fetch("/api/cron/expire", { method: "POST" })
+            .then(() => refreshVenueData())
+            .catch(() => {});
+        }
+      }
     };
     syncRemaining();
     const id = setInterval(syncRemaining, 1000);
     return () => clearInterval(id);
-  }, [booking?.expires_at, paid]);
+  }, [booking?.expires_at, booking?.status, paid, isDemoLocal, refreshVenueData]);
 
   useEffect(() => {
     if (booking?.expires_at || paid) return;
@@ -202,14 +217,9 @@ function BookingTicketContent() {
   }, [booking?.expires_at, paid]);
 
   const station = stations.find((s) => s.id === booking?.station_id);
-  const game = games.find((g) => g.id === booking?.game_id);
 
   if (!booking && loadingLookup) {
-    return (
-      <div className="mx-auto max-w-xl px-4 py-12 text-center text-sm text-slate-400">
-        Memuat detail tiket {code}...
-      </div>
-    );
+    return <BookingReceiptSkeleton />;
   }
 
   if (!booking) {
@@ -251,27 +261,14 @@ function BookingTicketContent() {
       .toString()
       .padStart(2, "0")}${startDate.getMinutes().toString().padStart(2, "0")}`;
 
-  const fmtDateTime = (isoOrDate: string | Date) =>
-    new Date(isoOrDate).toLocaleString("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const fmtDateTime = (isoOrDate: string | Date) => formatDateTimeWib(isoOrDate);
 
   const paidAt =
     paidAtOverride ||
-    (booking.paid_at ? fmtDateTime(booking.paid_at) : fmtDateTime(new Date()));
+    (booking.paid_at ? fmtDateTime(booking.paid_at) : fmtDateTime(booking.start_at));
 
-  const fmtTime = (d: Date) =>
-    d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-  const fmtDate = startDate.toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const fmtTime = (d: Date) => formatTimeWib(d);
+  const fmtDate = formatDateLongWib(startDate);
 
   const handlePaymentConfirm = async () => {
     setPaymentError(null);
@@ -368,6 +365,12 @@ function BookingTicketContent() {
     );
   };
 
+  const isExpiredOrCancelled =
+    !paid &&
+    (booking.status === "cancelled" ||
+      booking.status === "no_show" ||
+      remainingPaySec === 0);
+
   return (
     <div className="mx-auto max-w-xl px-4 py-8 sm:px-6">
       {!paid ? (
@@ -384,14 +387,20 @@ function BookingTicketContent() {
                 <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#38BDF8]">
                   Checkout Booking · {booking.code}
                 </span>
-                <div className="flex items-baseline gap-2.5">
-                  <span className="text-xs font-semibold text-slate-400">
-                    Menunggu Pembayaran
+                {isExpiredOrCancelled ? (
+                  <span className="text-sm font-extrabold text-rose-500">
+                    Booking Dibatalkan
                   </span>
-                  <span className="font-mono text-2xl font-extrabold tabular-nums text-rose-500 sm:text-3xl">
-                    {payMin}:{paySec}
-                  </span>
-                </div>
+                ) : (
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-xs font-semibold text-slate-400">
+                      Menunggu Pembayaran
+                    </span>
+                    <span className="font-mono text-2xl font-extrabold tabular-nums text-rose-500 sm:text-3xl">
+                      {payMin}:{paySec}
+                    </span>
+                  </div>
+                )}
               </div>
               <h1 className="font-display mt-2 text-2xl text-white sm:text-3xl">
                 {station?.name ?? "Meja Rental.in"}
@@ -403,15 +412,8 @@ function BookingTicketContent() {
                     ? "Area Board Game"
                     : "Reguler · PS4"}{" "}
                 · Lantai {station?.floor ?? 1} · {fmtTime(startDate)}–
-                {fmtTime(endDate)} WIB ({formatDurationId(durationMinutes)}) ·{" "}
-                {booking.party_size} orang
+                {fmtTime(endDate)} WIB ({formatDurationId(durationMinutes)})
               </p>
-              {game && (
-                <p className="mt-1 text-xs text-slate-400">
-                  Game pilihan:{" "}
-                  <span className="text-slate-200">{game.title}</span>
-                </p>
-              )}
               <div className="mt-4 flex items-baseline justify-between">
                 <span className="text-xs text-slate-400">Total Tagihan</span>
                 <span className="font-mono text-2xl font-extrabold text-white">
@@ -421,65 +423,111 @@ function BookingTicketContent() {
               <div className="mt-5 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
             </div>
 
-            {/* Metode Pembayaran: QRIS & E-Wallet (tanpa card/outline) */}
-            <div className="space-y-1.5">
-              <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                QRIS & Dompet Digital
-              </p>
-              <div className="space-y-1">
-                {ewalletMethods.map(renderMethodRow)}
-              </div>
-            </div>
-
-            {/* Metode Pembayaran: Bank Transfer (tanpa card/outline) */}
-            <div className="space-y-1.5">
-              <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Transfer Bank (Virtual Account)
-              </p>
-              <div className="space-y-1">
-                {bankMethods.map(renderMethodRow)}
-              </div>
-            </div>
-
-            {/* SlideCommit Payment Slider */}
-            <div className="flex flex-col items-center gap-2 pt-2">
-              {booking.status === "cancelled" || remainingPaySec === 0 ? (
-                <div className="w-full rounded-2xl bg-rose-500/15 p-4 text-center text-xs font-bold text-rose-300">
-                  Batas pembayaran 10 menit telah habis dan meja telah dilepas kembali.{" "}
-                  <Link href="/denah" className="underline text-white">
-                    Pilih jadwal lagi →
+            {isExpiredOrCancelled ? (
+              <div className="space-y-4 py-4 text-center">
+                <p className="text-sm font-semibold text-rose-400">
+                  Waktu pembayaran 5 menit telah habis. Booking ini otomatis
+                  dibatalkan dan meja sudah dibuka kembali.
+                </p>
+                <div className="flex flex-col justify-center gap-2 sm:flex-row">
+                  <Link
+                    href="/denah"
+                    className="rounded-full bg-[#CFE9FF] px-6 py-3 text-sm font-extrabold text-[#0B0F17]"
+                  >
+                    Pilih Jadwal Lagi
+                  </Link>
+                  <Link
+                    href="/akun"
+                    className="rounded-full bg-white/10 px-6 py-3 text-sm font-bold text-white hover:bg-white/15"
+                  >
+                    Pesanan Anda
                   </Link>
                 </div>
-              ) : (
-                <SlideCommit
-                  label={`Geser untuk bayar ${formatRupiah(totalPrice)}`}
-                  doneLabel="Pembayaran Berhasil"
-                  errorLabel="Pembayaran gagal"
-                  onConfirm={handlePaymentConfirm}
-                  onDone={handlePaymentDone}
-                  trackColor="#181D29"
-                  handleColor="#CFE9FF"
-                  successColor="#22C55E"
-                  dangerColor="#E5484D"
-                  width={320}
-                  height={56}
-                  radius={28}
-                  speed={42}
-                  holdMs={0}
-                />
-              )}
-              {paymentError && (
-                <p className="text-xs font-semibold text-rose-400">
-                  {paymentError}
-                </p>
-              )}
-              <p className="text-[11px] text-slate-400">
-                Metode dipilih:{" "}
-                <span className="font-semibold text-white">
-                  {selectedMethod.name}
-                </span>
-              </p>
-            </div>
+              </div>
+            ) : (
+              <>
+                {/* Metode Pembayaran: QRIS & E-Wallet (tanpa card/outline) */}
+                <div className="space-y-1.5">
+                  <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    QRIS & Dompet Digital
+                  </p>
+                  <div className="space-y-1">
+                    {ewalletMethods.map(renderMethodRow)}
+                  </div>
+                </div>
+
+                {/* Metode Pembayaran: Bank Transfer (tanpa card/outline) */}
+                <div className="space-y-1.5">
+                  <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Transfer Bank (Virtual Account)
+                  </p>
+                  <div className="space-y-1">
+                    {bankMethods.map(renderMethodRow)}
+                  </div>
+                </div>
+
+                {/* Kebijakan Non-Refund (Teks Merah Polos + Checkbox, tanpa card/glow) */}
+                <div className="flex flex-col items-center gap-3 pt-2">
+                  <label className="flex w-full cursor-pointer items-start gap-2.5 px-1 text-left">
+                    <input
+                      type="checkbox"
+                      checked={agreedNoRefund}
+                      onChange={(e) => setAgreedNoRefund(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-rose-500"
+                    />
+                    <span className="text-xs font-semibold leading-relaxed text-rose-400">
+                      Pembayaran yang sudah berhasil bersifat final dan tidak
+                      dapat di-refund, kecuali terdapat kendala teknis atau
+                      alasan khusus dengan mengajukan tiket refund beserta
+                      alasannya.
+                    </span>
+                  </label>
+
+                  <div className="relative flex items-center justify-center">
+                    <div
+                      className={`transition-all duration-300 ${
+                        agreedNoRefund
+                          ? "blur-0 opacity-100"
+                          : "pointer-events-none select-none blur-[3px] opacity-85"
+                      }`}
+                    >
+                      <SlideCommit
+                        label={`Geser untuk bayar ${formatRupiah(totalPrice)}`}
+                        doneLabel="Pembayaran Berhasil"
+                        errorLabel="Pembayaran gagal"
+                        onConfirm={handlePaymentConfirm}
+                        onDone={handlePaymentDone}
+                        trackColor={agreedNoRefund ? "#181D29" : "#4A1520"}
+                        handleColor={agreedNoRefund ? "#CFE9FF" : "#FB7185"}
+                        successColor="#22C55E"
+                        dangerColor="#E5484D"
+                        width={320}
+                        height={56}
+                        radius={28}
+                        speed={42}
+                        holdMs={0}
+                      />
+                    </div>
+                    {!agreedNoRefund && (
+                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 text-center text-[11px] font-bold text-rose-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+                        Mohon setujui ketentuan non-refund di atas
+                      </span>
+                    )}
+                  </div>
+                  {paymentError && (
+                    <p className="text-xs font-semibold text-rose-400">
+                      {paymentError}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-slate-400">
+                    Metode dipilih:{" "}
+                    <span className="font-semibold text-white">
+                      {selectedMethod.name}
+                    </span>
+                  </p>
+                </div>
+              </>
+            )}
           </div>
         </FadeContent>
       ) : (
@@ -491,11 +539,17 @@ function BookingTicketContent() {
           ease="power2.out"
           trigger="mount"
         >
-          <div className="overflow-hidden rounded-3xl bg-[#0F131C]/90 shadow-2xl backdrop-blur-md">
+          <div
+            className="overflow-hidden rounded-3xl bg-gradient-to-b from-[#1A2234] via-[#111622] to-[#0B0E16] shadow-2xl backdrop-blur-md"
+            style={{
+              backgroundImage:
+                "radial-gradient(ellipse 80% 45% at 80% 0%, rgba(56,189,248,0.12), transparent 65%), linear-gradient(to bottom, #1A2234 0%, #111622 45%, #0B0E16 100%)",
+            }}
+          >
             {/* Receipt Header */}
-            <div className="bg-[#141925]/80 px-6 py-5">
+            <div className="px-6 pt-5 pb-4">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-300">
+                <span className="text-xs font-bold text-emerald-400">
                   ✓ Pembayaran Lunas
                 </span>
                 <span className="font-mono text-xs text-slate-400">
@@ -508,10 +562,11 @@ function BookingTicketContent() {
               <p className="mt-0.5 font-mono text-xs text-slate-400">
                 Order ID: <span className="text-slate-200">{orderId}</span>
               </p>
+              <div className="mt-4 h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
             </div>
 
             {/* Receipt Details Table */}
-            <div className="space-y-4 px-6 py-5 text-sm">
+            <div className="space-y-4 px-6 pt-1 pb-6 text-sm">
               <div className="grid grid-cols-2 gap-y-3 text-xs">
                 <div>
                   <p className="text-slate-400">Atas Nama</p>
@@ -546,25 +601,19 @@ function BookingTicketContent() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-slate-400">Jumlah Pemain</p>
-                  <p className="mt-0.5 font-bold text-white">
-                    {booking.party_size} Orang
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-slate-400">Tanggal</p>
-                  <p className="mt-0.5 font-semibold text-slate-200">
-                    {fmtDate}
-                  </p>
-                </div>
-                <div className="text-right">
                   <p className="text-slate-400">Jam & Durasi</p>
                   <p className="mt-0.5 font-mono font-bold text-white">
                     {fmtTime(startDate)}–{fmtTime(endDate)} WIB
                   </p>
                   <p className="text-[11px] text-[#38BDF8]">
                     {formatDurationId(durationMinutes)}
+                  </p>
+                </div>
+
+                <div className="col-span-2">
+                  <p className="text-slate-400">Tanggal</p>
+                  <p className="mt-0.5 font-semibold text-slate-200">
+                    {fmtDate}
                   </p>
                 </div>
               </div>
@@ -614,8 +663,9 @@ function BookingTicketContent() {
                 </div>
               </div>
 
-              {/* QR Check-in */}
-              <div className="flex items-center justify-between gap-4 rounded-2xl bg-[#141925] p-4">
+              {/* QR Check-in (tanpa card) */}
+              <div className="h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
+              <div className="flex items-center justify-between gap-4 pt-1">
                 <div className="space-y-1 text-xs">
                   <p className="font-bold text-white">Siap Check-in di Kasir</p>
                   <p className="leading-relaxed text-slate-400">
@@ -650,11 +700,7 @@ function BookingTicketContent() {
 
 export default function BookingTicketPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8 text-center text-sm">Memuat halaman booking...</div>
-      }
-    >
+    <Suspense fallback={<BookingReceiptSkeleton />}>
       <BookingTicketContent />
     </Suspense>
   );
