@@ -445,11 +445,8 @@ export default function HomePage() {
                 <p className="font-mono-num text-sm font-bold">
                   Senin – Jumat · 10.20 – 21.00 WIB
                 </p>
-                <p className="font-mono-num text-sm font-bold text-[#38BDF8]">
+                <p className="font-mono-num text-sm font-bold">
                   Sabtu – Minggu · 14.00 – 00.00 WIB
-                </p>
-                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                  Akhir pekan buka lebih malam sampai tengah malam (00.00 WIB) dengan sistem paket main 1–5 jam.
                 </p>
               </div>
             </div>

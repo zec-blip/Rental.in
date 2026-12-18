@@ -34,11 +34,11 @@ Pemesanan menggunakan sistem **pilih jam mulai + pilih paket durasi** (bukan ket
 
 | Nama Paket | Durasi | Reguler PS4 | Board Game | VIP Room PS5 | Keterangan |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Sesi Cepat** | 1 Jam (60 Mnt) | Rp 8.000 | Rp 15.000 | Rp 20.000 | Pemanasan pas buat 1–2 match |
-| **Duo Mabar** | 2 Jam (120 Mnt) | Rp 16.000 | Rp 30.000 | Rp 40.000 | Durasi favorit main bareng teman |
-| **Tiga Ronde** | 3 Jam (180 Mnt) | Rp 22.000 | Rp 42.000 | Rp 55.000 | Paket Hemat |
-| **Maraton Santai** | 4 Jam (240 Mnt) | Rp 28.000 | Rp 54.000 | Rp 75.000 | Paket Hemat |
-| **Begadang Pro** | 5 Jam (300 Mnt) | Rp 35.000 | Rp 65.000 | Rp 90.000 | Best Value |
+| **Warmup** | 1 Jam (60 Mnt) | Rp 8.000 | Rp 15.000 | Rp 20.000 | Pemanasan singkat 1–2 match |
+| **Chill Run** | 2 Jam (120 Mnt) | Rp 16.000 | Rp 30.000 | Rp 40.000 | Durasi pas buat mabar santai |
+| **Deep Dive** | 3 Jam (180 Mnt) | Rp 22.000 | Rp 42.000 | Rp 55.000 | Paket Hemat |
+| **Full Push** | 4 Jam (240 Mnt) | Rp 28.000 | Rp 54.000 | Rp 75.000 | Paket Hemat |
+| **Overtime** | 5 Jam (300 Mnt) | Rp 35.000 | Rp 65.000 | Rp 90.000 | Best Value |
 
 - **Total Koleksi Game**: **66 judul** (mencakup **50 game PS4/PS5** dan **16 Board Game**), lengkap dengan informasi jumlah pemain (`1p`, `1–4p`, dll.), badge game baru, sinopsis, dan daftar meja yang kompatibel.
 
@@ -84,7 +84,7 @@ Seluruh antarmuka mengusung tema **Dark Studio** (`#0B0C10`) dengan aksen biru-c
 - Di sisi frontend (`StationSheet.tsx` & `ScheduleBoardModal.tsx`), slot terisi dan sesi aktif digabung menjadi `busyIntervals` untuk memfilter pilihan jam mulai per 30 menit serta menonaktifkan paket yang melewati jam tutup atau berbenturan dengan jadwal lain.
 
 ### 2. Algoritma Harga Paket Bertingkat (`getPackagePrice`)
-- Harga dihitung dari tabel paket resmi (`Sesi Cepat`, `Duo Mabar`, `Tiga Ronde`, `Maraton Santai`, `Begadang Pro`) di `src/lib/domain/schedule.ts` dan divalidasi ulang di server (`POST /api/bookings`) serta ditampilkan di struk digital (`/booking/[kode]`).
+- Harga dihitung dari tabel paket resmi (`Warmup`, `Chill Run`, `Deep Dive`, `Full Push`, `Overtime`) di `src/lib/domain/schedule.ts` dan divalidasi ulang di server (`POST /api/bookings`) serta ditampilkan di struk digital (`/booking/[kode]`).
 - Durasi 3–5 jam mendapatkan potongan harga otomatis dibandingkan tarif dasar per jam.
 
 ### 3. Batas Waktu Pembayaran (10 Menit) & Sinkronisasi Waktu Server

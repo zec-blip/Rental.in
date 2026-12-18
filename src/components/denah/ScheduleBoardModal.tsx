@@ -471,17 +471,17 @@ export function ScheduleBoardModal({
                   </div>
                 </div>
               ) : (
-                <div className="no-scrollbar overflow-x-auto rounded-2xl border border-white/10 bg-[#0D0F15] p-2">
-                  <table className="w-full border-separate border-spacing-1.5 text-left font-mono text-[11px]">
+                <div className="no-scrollbar overflow-x-auto rounded-xl border border-white/10 bg-[#0D0F15]">
+                  <table className="w-full border-collapse text-left font-mono text-[11px]">
                     <thead>
-                      <tr className="text-slate-300">
-                        <th className="sticky left-0 z-10 rounded-lg bg-[#161923] px-3 py-2 text-[10px] uppercase tracking-wider text-slate-400">
+                      <tr className="border-b border-white/10 bg-[#161923] text-slate-300">
+                        <th className="sticky left-0 z-10 border-r border-white/10 bg-[#161923] px-3 py-2.5 text-[10px] uppercase tracking-wider text-slate-400">
                           Jam (WIB)
                         </th>
                         {activeStations.map((st) => (
                           <th
                             key={st.id}
-                            className="min-w-[74px] rounded-lg bg-[#161923] px-2 py-2 text-center"
+                            className="min-w-[78px] border-r border-white/10 px-2.5 py-2.5 text-center last:border-r-0"
                           >
                             <button
                               type="button"
@@ -501,8 +501,11 @@ export function ScheduleBoardModal({
                     </thead>
                     <tbody>
                       {halfHourRows.map((row) => (
-                        <tr key={row.startMin}>
-                          <td className="sticky left-0 z-10 whitespace-nowrap rounded-lg bg-[#131620] px-3 py-2 font-bold text-slate-300">
+                        <tr
+                          key={row.startMin}
+                          className="border-b border-white/8 last:border-b-0"
+                        >
+                          <td className="sticky left-0 z-10 whitespace-nowrap border-r border-white/10 bg-[#131620] px-3 py-2 font-bold text-slate-300">
                             {minutesToDot(row.startMin)} – {minutesToDot(row.endMin)}
                           </td>
                           {activeStations.map((st) => {
@@ -513,33 +516,33 @@ export function ScheduleBoardModal({
                             );
                             const cellState: SlotState = hit ? hit.kind : "free";
                             return (
-                              <td key={st.id} className="p-0 text-center">
+                              <td
+                                key={st.id}
+                                className="border-r border-white/8 p-0 text-center last:border-r-0"
+                                style={{
+                                  backgroundColor:
+                                    cellState === "playing"
+                                      ? "rgba(251, 191, 36, 0.16)"
+                                      : cellState === "booked"
+                                        ? "rgba(56, 189, 248, 0.16)"
+                                        : "rgba(16, 185, 129, 0.08)",
+                                }}
+                              >
                                 <button
                                   type="button"
                                   onClick={() => {
                                     onClose();
                                     onSelectStation(st.id);
                                   }}
-                                  className="w-full rounded-lg px-2 py-1.5 text-[10px] font-bold transition-transform hover:scale-[1.03]"
-                                  style={
-                                    cellState === "playing"
-                                      ? {
-                                          backgroundColor: "rgba(251, 191, 36, 0.22)",
-                                          color: "#FCD34D",
-                                          border: "1px solid rgba(251, 191, 36, 0.45)",
-                                        }
-                                      : cellState === "booked"
-                                        ? {
-                                            backgroundColor: "rgba(56, 189, 248, 0.2)",
-                                            color: "#7FE3FF",
-                                            border: "1px solid rgba(56, 189, 248, 0.4)",
-                                          }
-                                        : {
-                                            backgroundColor: "rgba(16, 185, 129, 0.12)",
-                                            color: "#6EE7B7",
-                                            border: "1px solid rgba(16, 185, 129, 0.2)",
-                                          }
-                                  }
+                                  className="block w-full px-2 py-2 text-[10px] font-bold transition-opacity hover:opacity-80"
+                                  style={{
+                                    color:
+                                      cellState === "playing"
+                                        ? "#FCD34D"
+                                        : cellState === "booked"
+                                          ? "#7FE3FF"
+                                          : "#6EE7B7",
+                                  }}
                                 >
                                   {cellState === "playing"
                                     ? "Main"
