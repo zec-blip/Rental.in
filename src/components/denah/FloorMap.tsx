@@ -5,11 +5,9 @@ import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import FoldSend, { type FoldSendHandle } from "@/components/ui/FoldSend";
 import { formatCountdown, formatRupiah } from "@/lib/domain/codes";
 import { getWibParts, wibDateToMs } from "@/lib/domain/dateFormat";
+import { getOperatingHoursForWib } from "@/lib/domain/schedule";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 import type { StationComputedState } from "@/types/rentalin";
-
-const MIN_MINUTES = 10 * 60 + 20; // 10:20
-const MAX_MINUTES = 21 * 60; // 21:00
 
 interface FloorMapProps {
   states: StationComputedState[];
@@ -35,9 +33,14 @@ function getDayMeta(nowMs: number, offset: number) {
     month: "short",
     timeZone: "Asia/Jakarta",
   });
+  const hours = getOperatingHoursForWib(
+    targetWib.year,
+    targetWib.month,
+    targetWib.day
+  );
   const isClosed =
-    end <= nowMs || (offset === 0 && nowMin > MAX_MINUTES - 15);
-  return { offset, start, end, label, isClosed };
+    end <= nowMs || (offset === 0 && nowMin > hours.closeMin - 60);
+  return { offset, start, end, label, isClosed, hours };
 }
 
 function SeatGlyph({
@@ -268,18 +271,25 @@ export function FloorMap({
         rawBusy.push({ start: Date.parse(b.start_at), end: Date.parse(b.end_at) });
       }
 
+      const { openMin, closeMin } = activeDay.hours;
       const effectiveMin =
         dayOffset === 0
-          ? Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, getWibParts(nowMs).minutesOfDay))
-          : MIN_MINUTES;
+          ? Math.min(closeMin, Math.max(openMin, getWibParts(nowMs).minutesOfDay))
+          : openMin;
 
       const busyMin: { start: number; end: number }[] = [];
       for (const iv of rawBusy) {
         if (iv.end <= activeDay.start || iv.start >= activeDay.end) continue;
-        const sWib = getWibParts(Math.max(iv.start, activeDay.start));
-        const eWib = getWibParts(Math.min(iv.end, activeDay.end));
-        const sMin = Math.max(effectiveMin, sWib.minutesOfDay);
-        const eMin = Math.min(MAX_MINUTES, eWib.minutesOfDay);
+        const clampedStart = Math.max(iv.start, activeDay.start);
+        const clampedEnd = Math.min(iv.end, activeDay.end);
+        const sMin = Math.max(
+          effectiveMin,
+          Math.round((clampedStart - activeDay.start) / 60000)
+        );
+        const eMin = Math.min(
+          closeMin,
+          Math.round((clampedEnd - activeDay.start) / 60000)
+        );
         if (eMin > sMin) {
           busyMin.push({ start: sMin, end: eMin });
         }
@@ -300,20 +310,20 @@ export function FloorMap({
       let hasFreeSlot = false;
       let cursor = effectiveMin;
       for (const m of merged) {
-        if (m.start - cursor >= 15) hasFreeSlot = true;
+        if (m.start - cursor >= 60) hasFreeSlot = true;
         bookedMinutes += m.end - m.start;
         cursor = Math.max(cursor, m.end);
       }
-      if (MAX_MINUTES - cursor >= 15) hasFreeSlot = true;
+      if (closeMin - cursor >= 60) hasFreeSlot = true;
 
-      const remainingWindow = Math.max(1, MAX_MINUTES - effectiveMin);
+      const remainingWindow = Math.max(1, closeMin - effectiveMin);
       const fillRatio = Math.min(1, bookedMinutes / remainingWindow);
       const full = !hasFreeSlot || fillRatio >= 0.98;
       map.set(st.station.id, { fillRatio, full });
     }
 
     return map;
-  }, [states, bookings, sessions, nowMs, dayOffset, activeDay.start, activeDay.end]);
+  }, [states, bookings, sessions, nowMs, dayOffset, activeDay.start, activeDay.end, activeDay.hours]);
 
   const activeId = selectedStationId ?? previewId;
   const activeIdRef = useRef<string | null>(activeId);

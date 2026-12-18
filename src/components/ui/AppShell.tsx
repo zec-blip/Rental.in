@@ -495,9 +495,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </nav>
                   </motion.div>
 
-                  <p className="text-[11px] text-slate-500">
-                    Rental.in Studio · 10.20 – 21.00 WIB
-                  </p>
+                  <div className="space-y-0.5 text-[11px] text-slate-500">
+                    <p className="font-semibold text-slate-400">Rental.in Studio</p>
+                    <p>Sen–Jum · 10.20 – 21.00 WIB</p>
+                    <p>Sab–Min · 14.00 – 00.00 WIB</p>
+                  </div>
                 </motion.aside>
               </motion.div>
             )}

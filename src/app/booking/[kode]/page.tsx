@@ -14,6 +14,7 @@ import {
   formatDateTimeWib,
   formatTimeWib,
 } from "@/lib/domain/dateFormat";
+import { findPackageByMinutes, getPackagePrice } from "@/lib/domain/schedule";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
 interface PaymentMethod {
@@ -243,12 +244,11 @@ function BookingTicketContent() {
     15,
     Math.round((endDate.getTime() - startDate.getTime()) / 60000)
   );
+  const matchedPackage = findPackageByMinutes(durationMinutes);
   const totalPrice =
     booking.amount_idr && booking.amount_idr > 0
       ? booking.amount_idr
-      : Math.round(
-          ((station?.price_per_hour ?? 10000) / 60) * durationMinutes
-        );
+      : getPackagePrice(station?.price_per_hour ?? 10000, durationMinutes);
 
   const effectiveMethodId = booking.payment_method ?? selectedMethodId;
   const selectedMethod =
@@ -411,8 +411,10 @@ function BookingTicketContent() {
                   : station?.type === "board"
                     ? "Area Board Game"
                     : "Reguler · PS4"}{" "}
-                · Lantai {station?.floor ?? 1} · {fmtTime(startDate)}–
-                {fmtTime(endDate)} WIB ({formatDurationId(durationMinutes)})
+                · Lantai {station?.floor ?? 1} ·{" "}
+                {matchedPackage ? `Paket ${matchedPackage.name} · ` : ""}
+                {fmtTime(startDate)}–{fmtTime(endDate)} WIB (
+                {formatDurationId(durationMinutes)})
               </p>
               <div className="mt-4 flex items-baseline justify-between">
                 <span className="text-xs text-slate-400">Total Tagihan</span>
@@ -606,7 +608,9 @@ function BookingTicketContent() {
                     {fmtTime(startDate)}–{fmtTime(endDate)} WIB
                   </p>
                   <p className="text-[11px] text-[#38BDF8]">
-                    {formatDurationId(durationMinutes)}
+                    {matchedPackage
+                      ? `Paket ${matchedPackage.name} · ${formatDurationId(durationMinutes)}`
+                      : formatDurationId(durationMinutes)}
                   </p>
                 </div>
 
@@ -644,8 +648,9 @@ function BookingTicketContent() {
               <div className="space-y-1.5 pt-1 text-xs">
                 <div className="flex justify-between text-slate-400">
                   <span>
-                    Tarif ({formatRupiah(station?.price_per_hour ?? 10000)}/jam ×{" "}
-                    {formatDurationId(durationMinutes)})
+                    {matchedPackage
+                      ? `Paket ${matchedPackage.name} (${formatDurationId(durationMinutes)})`
+                      : `Tarif (${formatRupiah(station?.price_per_hour ?? 10000)}/jam × ${formatDurationId(durationMinutes)})`}
                   </span>
                   <span className="font-mono text-slate-200">
                     {formatRupiah(totalPrice)}

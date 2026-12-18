@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { FloorMap } from "@/components/denah/FloorMap";
+import { ScheduleBoardModal } from "@/components/denah/ScheduleBoardModal";
 import { StationSheet } from "@/components/denah/StationSheet";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 import type { StationType } from "@/types/rentalin";
@@ -18,6 +19,7 @@ export default function DenahPage() {
   const [typeFilter, setTypeFilter] = useState<"all" | StationType>("all");
   const [gameFilterId, setGameFilterId] = useState<string>("");
   const [dayOffset, setDayOffset] = useState(0);
+  const [showScheduleBoard, setShowScheduleBoard] = useState(false);
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
     null
   );
@@ -53,12 +55,22 @@ export default function DenahPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <div>
-        <h1 className="font-display text-3xl sm:text-4xl">Denah Meja Live</h1>
-        <p className="mt-1 text-sm" style={{ color: "var(--ink-muted)" }}>
-          Ketuk meja atau TV untuk lihat game terpasang, jadwal terisi, atau
-          kunci slot.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl sm:text-4xl">Denah Meja Live</h1>
+          <p className="mt-1 text-sm" style={{ color: "var(--ink-muted)" }}>
+            Ketuk meja atau TV untuk lihat game terpasang, jadwal terisi, atau
+            kunci paket bermain.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowScheduleBoard(true)}
+          className="sticker-btn rounded-xl px-4 py-2 text-xs font-bold text-white"
+          style={{ backgroundColor: "var(--paper-card)" }}
+        >
+          Lihat Slot Terbooking (Timeline &amp; Tabel)
+        </button>
       </div>
 
       {/* Filters Bar */}
@@ -123,6 +135,14 @@ export default function DenahPage() {
         state={selectedState}
         slotStartMs={slotStartMs}
         onClose={() => setSelectedStationId(null)}
+      />
+
+      <ScheduleBoardModal
+        open={showScheduleBoard}
+        dayOffset={dayOffset}
+        onDayOffsetChange={setDayOffset}
+        onClose={() => setShowScheduleBoard(false)}
+        onSelectStation={setSelectedStationId}
       />
     </div>
   );

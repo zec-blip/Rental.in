@@ -2,8 +2,9 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { getWibParts } from "@/lib/domain/dateFormat";
+import { getWibParts, wibDateToMs } from "@/lib/domain/dateFormat";
 import { parsePgRange } from "@/lib/domain/pgRange";
+import { getOperatingHoursForWib, getPackagePrice } from "@/lib/domain/schedule";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -180,10 +181,10 @@ export async function POST(request: NextRequest) {
   if (
     Number.isNaN(startMsCheck) ||
     Number.isNaN(endMsCheck) ||
-    (endMsCheck - startMsCheck) / 60000 < 15
+    (endMsCheck - startMsCheck) / 60000 < 60
   ) {
     return NextResponse.json(
-      { ok: false, error: "Minimal durasi bermain adalah 15 menit." },
+      { ok: false, error: "Minimal durasi paket bermain adalah 1 jam (60 menit)." },
       { status: 400 }
     );
   }
@@ -194,14 +195,29 @@ export async function POST(request: NextRequest) {
     );
   }
   const startWibParts = getWibParts(startMsCheck);
-  const endWibParts = getWibParts(endMsCheck);
+  const dayHours = getOperatingHoursForWib(
+    startWibParts.year,
+    startWibParts.month,
+    startWibParts.day
+  );
+  const dayStartMs = wibDateToMs(
+    startWibParts.year,
+    startWibParts.month,
+    startWibParts.day,
+    0,
+    0
+  );
+  const endMinutesRel = Math.round((endMsCheck - dayStartMs) / 60000);
   if (
-    startWibParts.dateKey !== endWibParts.dateKey ||
-    startWibParts.minutesOfDay < 10 * 60 + 20 ||
-    endWibParts.minutesOfDay > 21 * 60
+    startWibParts.minutesOfDay < dayHours.openMin ||
+    endMinutesRel > dayHours.closeMin ||
+    endMsCheck <= startMsCheck
   ) {
     return NextResponse.json(
-      { ok: false, error: "Jam booking harus berada di antara 10.20 hingga 21.00 WIB." },
+      {
+        ok: false,
+        error: `Jam booking untuk hari tersebut harus berada di antara ${dayHours.openLabel} hingga ${dayHours.closeLabel} WIB.`,
+      },
       { status: 400 }
     );
   }
@@ -313,9 +329,9 @@ export async function POST(request: NextRequest) {
     startWib.getUTCMinutes()
   ).padStart(2, "0")}`;
   const orderId = `ORD-${bookingCode}-${hhmm}`;
-  const amountIdr = Math.max(
-    0,
-    Math.round((Number(station.price_per_hour) / 60) * minutes)
+  const amountIdr = getPackagePrice(
+    Number(station.price_per_hour),
+    Math.round(minutes)
   );
 
   const { data: inserted, error: insertErr } = await admin

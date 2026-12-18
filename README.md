@@ -9,7 +9,7 @@
 | Modul / Fitur | Status | Keterangan |
 | :--- | :---: | :--- |
 | **Desain UI/UX, Animasi & Shader WebGL2** | Selesai | Hero `GradientASCII`, `LightRays`, `GooeyNav`, `GameCarousel`, `CountUp`, `FoldText`, `SplitText`, `RotatingText` |
-| **Denah Meja Interaktif & Booking Slot** | Selesai | Denah Lantai 1 & 2 (`FloorMap`), `StationSheet` timeline jam `10.20–21.00 WIB`, kalkulasi pro-rata |
+| **Denah Meja Interaktif & Booking Paket** | Selesai | Denah Lantai 1 & 2 (`FloorMap`), `ScheduleBoardModal` (`Timeline` & `Tabel 30 Mnt`), `StationSheet` pilih jam mulai & paket bermain |
 | **Katalog Game & Optimasi Aset** | Selesai | **66 judul game** (`9:16` AVIF/WebP), filter platform, detail game, cache aset 1 tahun |
 | **Backend Supabase & API Routes** | Selesai | Skema PostgreSQL (`btree_gist`), `/api/bookings`, `/api/payments/*`, `/api/cron/expire`, `/api/time` |
 | **Maskot Interaktif** | Selesai | `Kosi` (Rental.in) & `TalFoodMascot` (Tal.Food) dengan animasi jelly squish & idle acak |
@@ -20,13 +20,25 @@
 
 ## Kapasitas Studio, Tarif & Katalog Game
 
-Studio **Rental.in** beroperasi setiap **Senin – Jumat, pukul 10.20 – 21.00 WIB** dengan total **20 unit/meja** yang terbagi ke dalam 2 lantai dan 3 zona:
+Studio **Rental.in** beroperasi setiap **Senin – Jumat, pukul 10.20 – 21.00 WIB** dan **Sabtu – Minggu, pukul 14.00 – 00.00 WIB** dengan total **20 unit/meja** yang terbagi ke dalam 2 lantai dan 3 zona:
 
-| Lantai | Zona / Tipe | Jumlah Unit / Seat | Tarif | Fasilitas Utama |
+| Lantai | Zona / Tipe | Jumlah Unit / Seat | Tarif Dasar | Fasilitas Utama |
 | :--- | :--- | :---: | :--- | :--- |
 | **Lantai 1** | **Reguler PS4** | **10 Unit** (`#1` – `#10`) | **Rp 8.000** / jam | Lesehan nyaman dengan bantal duduk, TV & stik PS4 |
 | **Lantai 2** | **VIP Room PS5** | **4 Ruang Privat** | **Rp 20.000** / jam | Ruang privat ber-AC khusus PS5, TV besar, sofa empuk |
 | **Lantai 1** | **Board Game** | **6 Meja Besar** (`Meja 1` – `Meja 6`) | **Rp 15.000** / meja / jam | Akses ke seluruh koleksi papan permainan studio |
+
+### Daftar Paket Bermain (Ciri Khas Rental.in)
+
+Pemesanan menggunakan sistem **pilih jam mulai + pilih paket durasi** (bukan ketik jam bebas) agar jadwal rapi dan terhindar dari selisih menit:
+
+| Nama Paket | Durasi | Reguler PS4 | Board Game | VIP Room PS5 | Keterangan |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Sesi Cepat** | 1 Jam (60 Mnt) | Rp 8.000 | Rp 15.000 | Rp 20.000 | Pemanasan pas buat 1–2 match |
+| **Duo Mabar** | 2 Jam (120 Mnt) | Rp 16.000 | Rp 30.000 | Rp 40.000 | Durasi favorit main bareng teman |
+| **Tiga Ronde** | 3 Jam (180 Mnt) | Rp 22.000 | Rp 42.000 | Rp 55.000 | Paket Hemat |
+| **Maraton Santai** | 4 Jam (240 Mnt) | Rp 28.000 | Rp 54.000 | Rp 75.000 | Paket Hemat |
+| **Begadang Pro** | 5 Jam (300 Mnt) | Rp 35.000 | Rp 65.000 | Rp 90.000 | Best Value |
 
 - **Total Koleksi Game**: **66 judul** (mencakup **50 game PS4/PS5** dan **16 Board Game**), lengkap dengan informasi jumlah pemain (`1p`, `1–4p`, dll.), badge game baru, sinopsis, dan daftar meja yang kompatibel.
 
@@ -66,14 +78,14 @@ Seluruh antarmuka mengusung tema **Dark Studio** (`#0B0C10`) dengan aksen biru-c
 ## Sistem, Logika & Algoritma Inti
 
 ### 1. Algoritma Validasi Jadwal & Anti-Bentrok (`tsrange`)
+- Jam operasional disesuaikan otomatis per hari (`src/lib/domain/schedule.ts`): **Senin – Jumat (`10.20–21.00 WIB`)** dan **Sabtu – Minggu (`14.00–00.00 WIB`)**.
 - Setiap pemesanan disimpan dengan rentang waktu PostgreSQL `tsrange` (`during`).
 - Di database (`supabase/migrations/0001_schema.sql`), tabel `bookings` dilindungi constraint **`EXCLUDE USING gist (station_id WITH =, during WITH &&)`** untuk status aktif (`pending`, `confirmed`, `checked_in`), sehingga secara matematis dua booking tidak mungkin bentrok pada meja dan jam yang sama.
-- Di sisi frontend (`StationSheet.tsx`), slot terisi dan sesi aktif digabung menjadi `busyIntervals` untuk memvalidasi input jam manual (`10.20–21.00 WIB`) secara real-time sebelum request dikirim.
+- Di sisi frontend (`StationSheet.tsx` & `ScheduleBoardModal.tsx`), slot terisi dan sesi aktif digabung menjadi `busyIntervals` untuk memfilter pilihan jam mulai per 30 menit serta menonaktifkan paket yang melewati jam tutup atau berbenturan dengan jadwal lain.
 
-### 2. Algoritma Kalkulasi Tarif Pro-Rata per Menit
-- Tarif dihitung berdasarkan durasi aktual bermain dalam menit:
-  $$\text{Total Harga} = \text{round}\left(\frac{\text{Durasi (menit)}}{60} \times \text{Tarif per Jam}\right)$$
-- Mendukung durasi fleksibel (tidak terpaku kelipatan 1 jam penuh) selama berada dalam jam operasional studio.
+### 2. Algoritma Harga Paket Bertingkat (`getPackagePrice`)
+- Harga dihitung dari tabel paket resmi (`Sesi Cepat`, `Duo Mabar`, `Tiga Ronde`, `Maraton Santai`, `Begadang Pro`) di `src/lib/domain/schedule.ts` dan divalidasi ulang di server (`POST /api/bookings`) serta ditampilkan di struk digital (`/booking/[kode]`).
+- Durasi 3–5 jam mendapatkan potongan harga otomatis dibandingkan tarif dasar per jam.
 
 ### 3. Batas Waktu Pembayaran (10 Menit) & Sinkronisasi Waktu Server
 - Booking baru berstatus `pending` dan memiliki `expires_at = created_at + 10 menit`.

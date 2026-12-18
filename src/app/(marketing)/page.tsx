@@ -441,9 +441,17 @@ export default function HomePage() {
               >
                 Jl. Senopati Raya No. 48, Distrik Selatan, Kota Nirmala.
               </p>
-              <p className="font-mono-num mt-3 text-sm font-bold">
-                Senin – Jumat · 10.20 – 21.00 WIB
-              </p>
+              <div className="mt-3 space-y-1">
+                <p className="font-mono-num text-sm font-bold">
+                  Senin – Jumat · 10.20 – 21.00 WIB
+                </p>
+                <p className="font-mono-num text-sm font-bold text-[#38BDF8]">
+                  Sabtu – Minggu · 14.00 – 00.00 WIB
+                </p>
+                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Akhir pekan buka lebih malam sampai tengah malam (00.00 WIB) dengan sistem paket main 1–5 jam.
+                </p>
+              </div>
             </div>
           </AnimatedContent>
         </div>

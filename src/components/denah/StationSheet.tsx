@@ -7,6 +7,14 @@ import { useRouter } from "next/navigation";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { formatCountdown, formatRupiah } from "@/lib/domain/codes";
 import { getWibParts, wibDateToMs } from "@/lib/domain/dateFormat";
+import {
+  buildHalfHourSlots,
+  getOperatingHoursForWib,
+  getPackagePrice,
+  minutesToColon,
+  minutesToDot,
+  PLAY_PACKAGES,
+} from "@/lib/domain/schedule";
 import { STATUS_META } from "@/lib/domain/stationStatus";
 import { useVenue, useVenueClock } from "@/lib/realtime/VenueProvider";
 import type { StationComputedState } from "@/types/rentalin";
@@ -15,55 +23,6 @@ interface StationSheetProps {
   state: StationComputedState | null;
   slotStartMs: number;
   onClose: () => void;
-}
-
-const MIN_MINUTES = 10 * 60 + 20; // 10:20
-const MAX_MINUTES = 21 * 60; // 21:00
-
-function minutesToHHMM(totalMin: number): string {
-  const clamped = Math.max(MIN_MINUTES, Math.min(MAX_MINUTES, Math.round(totalMin)));
-  const h = String(Math.floor(clamped / 60)).padStart(2, "0");
-  const m = String(clamped % 60).padStart(2, "0");
-  return `${h}:${m}`;
-}
-
-function minutesToDot(totalMin: number): string {
-  const clamped = Math.max(MIN_MINUTES, Math.min(MAX_MINUTES, Math.round(totalMin)));
-  const h = String(Math.floor(clamped / 60)).padStart(2, "0");
-  const m = String(clamped % 60).padStart(2, "0");
-  return `${h}.${m}`;
-}
-
-function parseTimeToMinutes(raw: string): number | null {
-  const s = raw.trim().replace(".", ":");
-  const colonMatch = /^(\d{1,2}):(\d{2})$/.exec(s);
-  if (colonMatch) {
-    const h = Number(colonMatch[1]);
-    const min = Number(colonMatch[2]);
-    if (h >= 0 && h <= 23 && min >= 0 && min <= 59) return h * 60 + min;
-    return null;
-  }
-  const fourDigit = /^(\d{2})(\d{2})$/.exec(s);
-  if (fourDigit) {
-    const h = Number(fourDigit[1]);
-    const min = Number(fourDigit[2]);
-    if (h >= 0 && h <= 23 && min >= 0 && min <= 59) return h * 60 + min;
-    return null;
-  }
-  const twoDigit = /^(\d{2})$/.exec(s);
-  if (twoDigit) {
-    const h = Number(twoDigit[1]);
-    if (h >= 0 && h <= 23) return h * 60;
-  }
-  return null;
-}
-
-function formatDurationId(totalMinutes: number): string {
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
-  if (h > 0 && m > 0) return `${h} jam ${m} menit`;
-  if (h > 0) return `${h} jam`;
-  return `${m} menit`;
 }
 
 function formatClock(ms: number): string {
@@ -87,10 +46,10 @@ export function StationSheet({
     currentUser,
   } = useVenue();
   const nowMs = useVenueClock();
-  const [timeDraft, setTimeDraft] = useState<{
+  const [selectionDraft, setSelectionDraft] = useState<{
     key: string;
-    start: string;
-    end: string;
+    startMin: number;
+    packageId: string;
   } | null>(null);
   const partySize = 1;
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -133,10 +92,18 @@ export function StationSheet({
 
   const nowWib = useMemo(() => getWibParts(nowMs), [nowMs]);
   const selectedWib = useMemo(() => getWibParts(slotStartMs), [slotStartMs]);
+  const dayHours = useMemo(
+    () => getOperatingHoursForWib(selectedWib.year, selectedWib.month, selectedWib.day),
+    [selectedWib]
+  );
+  const dayStartMs = useMemo(
+    () => wibDateToMs(selectedWib.year, selectedWib.month, selectedWib.day, 0, 0),
+    [selectedWib]
+  );
   const isTodayWib = selectedWib.dateKey === nowWib.dateKey;
   const effectiveMinMinutes = isTodayWib
-    ? Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, nowWib.minutesOfDay))
-    : MIN_MINUTES;
+    ? Math.min(dayHours.closeMin, Math.max(dayHours.openMin, nowWib.minutesOfDay))
+    : dayHours.openMin;
 
   const selectedDayLabel = useMemo(() => {
     if (isTodayWib) return "Hari Ini";
@@ -149,13 +116,6 @@ export function StationSheet({
   }, [isTodayWib, slotStartMs]);
 
   const daySegments = useMemo(() => {
-    const dayStartMs = wibDateToMs(
-      selectedWib.year,
-      selectedWib.month,
-      selectedWib.day,
-      0,
-      0
-    );
     const dayEndMs = dayStartMs + 24 * 60 * 60 * 1000;
 
     const busyMin: { start: number; end: number }[] = [];
@@ -163,10 +123,8 @@ export function StationSheet({
       if (iv.end <= dayStartMs || iv.start >= dayEndMs) continue;
       const clampedStart = Math.max(iv.start, dayStartMs);
       const clampedEnd = Math.min(iv.end, dayEndMs);
-      const sWib = getWibParts(clampedStart);
-      const eWib = getWibParts(clampedEnd);
-      const sMin = Math.max(effectiveMinMinutes, sWib.minutesOfDay);
-      const eMin = Math.min(MAX_MINUTES, eWib.minutesOfDay);
+      const sMin = Math.max(effectiveMinMinutes, Math.round((clampedStart - dayStartMs) / 60000));
+      const eMin = Math.min(dayHours.closeMin, Math.round((clampedEnd - dayStartMs) / 60000));
       if (eMin > sMin) {
         const last = busyMin[busyMin.length - 1];
         if (last && sMin <= last.end) {
@@ -182,10 +140,10 @@ export function StationSheet({
       startMin: number;
       endMin: number;
     }[] = [];
-    if (effectiveMinMinutes > MIN_MINUTES) {
+    if (effectiveMinMinutes > dayHours.openMin) {
       segments.push({
         type: "past",
-        startMin: MIN_MINUTES,
+        startMin: dayHours.openMin,
         endMin: effectiveMinMinutes,
       });
     }
@@ -197,61 +155,65 @@ export function StationSheet({
       segments.push({ type: "busy", startMin: b.start, endMin: b.end });
       cursor = Math.max(cursor, b.end);
     }
-    if (cursor < MAX_MINUTES) {
-      segments.push({ type: "free", startMin: cursor, endMin: MAX_MINUTES });
+    if (cursor < dayHours.closeMin) {
+      segments.push({ type: "free", startMin: cursor, endMin: dayHours.closeMin });
     }
     return segments;
-  }, [busyIntervals, selectedWib, effectiveMinMinutes]);
+  }, [busyIntervals, dayStartMs, dayHours, effectiveMinMinutes]);
+
+  const startOptions = useMemo(() => {
+    const base = buildHalfHourSlots(dayHours.openMin, dayHours.closeMin);
+    if (
+      isTodayWib &&
+      effectiveMinMinutes >= dayHours.openMin &&
+      effectiveMinMinutes <= dayHours.closeMin - 60 &&
+      !base.includes(effectiveMinMinutes)
+    ) {
+      base.unshift(effectiveMinMinutes);
+      base.sort((a, b) => a - b);
+    }
+    return base
+      .filter((m) => m >= effectiveMinMinutes && m <= dayHours.closeMin - 60)
+      .map((startMin) => {
+        const sMs = dayStartMs + startMin * 60000;
+        const eMs = sMs + 60 * 60000;
+        const conflict1h = busyIntervals.some((iv) => sMs < iv.end && eMs > iv.start);
+        return { startMin, available: !conflict1h };
+      });
+  }, [dayHours, isTodayWib, effectiveMinMinutes, dayStartMs, busyIntervals]);
 
   const hasAnyFreeSlot = useMemo(
-    () =>
-      daySegments.some(
-        (seg) => seg.type === "free" && seg.endMin - seg.startMin >= 15
-      ),
-    [daySegments]
+    () => startOptions.some((o) => o.available),
+    [startOptions]
   );
 
   const draftKey = `${stationId}-${selectedWib.dateKey}`;
-  const defaultSlot = useMemo(() => {
-    const firstFree = daySegments.find(
-      (seg) => seg.type === "free" && seg.endMin - seg.startMin >= 15
-    );
-    const s = firstFree ? firstFree.startMin : effectiveMinMinutes;
-    const e = firstFree
-      ? Math.min(firstFree.endMin, s + 60)
-      : Math.min(MAX_MINUTES, s + 60);
-    return { start: minutesToHHMM(s), end: minutesToHHMM(e) };
-  }, [daySegments, effectiveMinMinutes]);
+  const defaultStartMin = useMemo(() => {
+    const firstOpen = startOptions.find((o) => o.available);
+    return firstOpen ? firstOpen.startMin : effectiveMinMinutes;
+  }, [startOptions, effectiveMinMinutes]);
 
-  const startTimeStr =
-    timeDraft?.key === draftKey ? timeDraft.start : defaultSlot.start;
-  const endTimeStr =
-    timeDraft?.key === draftKey ? timeDraft.end : defaultSlot.end;
+  const selectedStartMin =
+    selectionDraft?.key === draftKey ? selectionDraft.startMin : defaultStartMin;
+  const selectedPackageId =
+    selectionDraft?.key === draftKey ? selectionDraft.packageId : PLAY_PACKAGES[0].id;
 
-  const setStartTimeStr = (val: string) =>
-    setTimeDraft({ key: draftKey, start: val, end: endTimeStr });
-  const setEndTimeStr = (val: string) =>
-    setTimeDraft({ key: draftKey, start: startTimeStr, end: val });
+  const selectedPackage =
+    PLAY_PACKAGES.find((p) => p.id === selectedPackageId) ?? PLAY_PACKAGES[0];
+
+  const startTimeStr = minutesToColon(selectedStartMin);
+  const endTimeStr = minutesToColon(selectedStartMin + selectedPackage.minutes);
 
   const timeEval = useMemo(() => {
-    const startMin = parseTimeToMinutes(startTimeStr);
-    const endMin = parseTimeToMinutes(endTimeStr);
-    if (startMin === null || endMin === null) {
+    const startMin = selectedStartMin;
+    const endMin = startMin + selectedPackage.minutes;
+    if (startMin < dayHours.openMin || endMin > dayHours.closeMin) {
       return {
         valid: false,
-        error: "Format jam tidak valid.",
+        error: `Paket melewati jam tutup (${dayHours.closeLabel} WIB). Pilih jam lebih awal atau durasi lebih singkat.`,
         startMs: 0,
         endMs: 0,
-        durationMin: 0,
-      };
-    }
-    if (startMin < MIN_MINUTES || endMin > MAX_MINUTES) {
-      return {
-        valid: false,
-        error: "Jam booking tersedia mulai 10.20 hingga maksimal 21.00 WIB.",
-        startMs: 0,
-        endMs: 0,
-        durationMin: 0,
+        durationMin: selectedPackage.minutes,
       };
     }
     if (isTodayWib && startMin < effectiveMinMinutes) {
@@ -260,43 +222,11 @@ export function StationSheet({
         error: `Jam mulai minimal ${minutesToDot(effectiveMinMinutes)} WIB (jam sebelumnya sudah lewat).`,
         startMs: 0,
         endMs: 0,
-        durationMin: 0,
+        durationMin: selectedPackage.minutes,
       };
     }
-    if (endMin <= startMin) {
-      return {
-        valid: false,
-        error: "Jam selesai harus lebih besar dari jam mulai.",
-        startMs: 0,
-        endMs: 0,
-        durationMin: 0,
-      };
-    }
-    const durationMin = endMin - startMin;
-    if (durationMin < 15) {
-      return {
-        valid: false,
-        error: "Minimal durasi bermain adalah 15 menit.",
-        startMs: 0,
-        endMs: 0,
-        durationMin: 0,
-      };
-    }
-
-    const startMs = wibDateToMs(
-      selectedWib.year,
-      selectedWib.month,
-      selectedWib.day,
-      Math.floor(startMin / 60),
-      startMin % 60
-    );
-    const endMs = wibDateToMs(
-      selectedWib.year,
-      selectedWib.month,
-      selectedWib.day,
-      Math.floor(endMin / 60),
-      endMin % 60
-    );
+    const startMs = dayStartMs + startMin * 60000;
+    const endMs = dayStartMs + endMin * 60000;
     const conflict = busyIntervals.some(
       (iv) => startMs < iv.end && endMs > iv.start
     );
@@ -304,18 +234,25 @@ export function StationSheet({
     if (conflict) {
       return {
         valid: false,
-        error: "Meja sudah terisi pada rentang jam tersebut.",
+        error: "Meja sudah terisi pada durasi paket tersebut. Kurangi durasi paket atau ganti jam mulai.",
         startMs,
         endMs,
-        durationMin,
+        durationMin: selectedPackage.minutes,
       };
     }
 
-    return { valid: true, error: null, startMs, endMs, durationMin };
+    return {
+      valid: true,
+      error: null,
+      startMs,
+      endMs,
+      durationMin: selectedPackage.minutes,
+    };
   }, [
-    startTimeStr,
-    endTimeStr,
-    selectedWib,
+    selectedStartMin,
+    selectedPackage,
+    dayHours,
+    dayStartMs,
     isTodayWib,
     effectiveMinMinutes,
     busyIntervals,
@@ -352,9 +289,10 @@ export function StationSheet({
       ? Math.max(...busyIntervals.map((b) => b.end))
       : null;
 
-  const computedPrice = timeEval.valid
-    ? Math.round((station.price_per_hour / 60) * timeEval.durationMin)
-    : 0;
+  const computedPrice = getPackagePrice(
+    station.price_per_hour,
+    selectedPackage.minutes
+  );
 
   const proceedBooking = async (identity?: { nickname: string; phone: string }) => {
     if (submitting) return;
@@ -602,12 +540,12 @@ export function StationSheet({
                 </span>
               </div>
 
-              {/* Timeline Strip 10.20 - 21.00 */}
+              {/* Timeline Strip sesuai jam buka hari ini */}
               <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                 {daySegments.map((seg, i) => {
                   const pct =
                     ((seg.endMin - seg.startMin) /
-                      (MAX_MINUTES - MIN_MINUTES)) *
+                      (dayHours.closeMin - dayHours.openMin)) *
                     100;
                   return (
                     <div
@@ -626,9 +564,9 @@ export function StationSheet({
                 })}
               </div>
               <div className="flex justify-between font-mono text-[10px] text-slate-500">
-                <span>10.20</span>
-                <span>15.40</span>
-                <span>21.00</span>
+                <span>{dayHours.openLabel}</span>
+                <span>{dayHours.midLabel}</span>
+                <span>{dayHours.closeLabel}</span>
               </div>
 
               {/* Explicit Clickable Free Slots & Busy Slots */}
@@ -647,18 +585,16 @@ export function StationSheet({
                       </span>
                     );
                   }
-                  if (dur < 15) return null;
+                  if (dur < 60) return null;
                   return (
                     <button
                       key={`f-${i}`}
                       type="button"
                       onClick={() => {
-                        const pickStart = seg.startMin;
-                        const pickEnd = Math.min(seg.endMin, pickStart + 60);
-                        setTimeDraft({
+                        setSelectionDraft({
                           key: draftKey,
-                          start: minutesToHHMM(pickStart),
-                          end: minutesToHHMM(pickEnd),
+                          startMin: seg.startMin,
+                          packageId: selectedPackageId,
                         });
                         setFeedback(null);
                       }}
@@ -672,72 +608,116 @@ export function StationSheet({
               </div>
             </div>
 
-            <div>
+            {/* 1. Pilih Jam Mulai */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Jam Main ({minutesToDot(effectiveMinMinutes)} – 21.00 WIB)
+                  1. Pilih Jam Mulai ({dayHours.openLabel} – {dayHours.closeLabel} WIB)
                 </label>
-                {timeEval.durationMin > 0 && (
-                  <span className="font-mono text-xs font-bold text-[#38BDF8]">
-                    Durasi: {formatDurationId(timeEval.durationMin)}
-                  </span>
-                )}
+                <span className="font-mono text-xs font-bold text-[#38BDF8]">
+                  {startTimeStr} – {endTimeStr} WIB
+                </span>
               </div>
 
-              <div className="mt-2 grid grid-cols-2 gap-3">
-                <div>
-                  <span className="text-[11px] font-medium text-slate-400">
-                    Dari Jam (24 jam)
-                  </span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={5}
-                    placeholder="14:10"
-                    value={startTimeStr}
-                    onChange={(e) => {
-                      const clean = e.target.value.replace(/[^0-9:.]/g, "");
-                      setStartTimeStr(clean);
-                      setFeedback(null);
-                    }}
-                    onBlur={() => {
-                      const m = parseTimeToMinutes(startTimeStr);
-                      if (m !== null) {
-                        const h = String(Math.floor(m / 60)).padStart(2, "0");
-                        const min = String(m % 60).padStart(2, "0");
-                        setStartTimeStr(`${h}:${min}`);
-                      }
-                    }}
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 font-mono text-sm font-bold text-white outline-none placeholder:text-slate-500 focus:border-[#38BDF8]"
-                  />
-                </div>
-                <div>
-                  <span className="text-[11px] font-medium text-slate-400">
-                    Sampai Jam (24 jam)
-                  </span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={5}
-                    placeholder="16:00"
-                    value={endTimeStr}
-                    onChange={(e) => {
-                      const clean = e.target.value.replace(/[^0-9:.]/g, "");
-                      setEndTimeStr(clean);
-                      setFeedback(null);
-                    }}
-                    onBlur={() => {
-                      const m = parseTimeToMinutes(endTimeStr);
-                      if (m !== null) {
-                        const h = String(Math.floor(m / 60)).padStart(2, "0");
-                        const min = String(m % 60).padStart(2, "0");
-                        setEndTimeStr(`${h}:${min}`);
-                      }
-                    }}
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 font-mono text-sm font-bold text-white outline-none placeholder:text-slate-500 focus:border-[#38BDF8]"
-                  />
-                </div>
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+                {startOptions.map((opt) => {
+                  const active = opt.startMin === selectedStartMin;
+                  return (
+                    <button
+                      key={opt.startMin}
+                      type="button"
+                      disabled={!opt.available}
+                      onClick={() => {
+                        setSelectionDraft({
+                          key: draftKey,
+                          startMin: opt.startMin,
+                          packageId: selectedPackageId,
+                        });
+                        setFeedback(null);
+                      }}
+                      className={`rounded-xl px-2 py-1.5 font-mono text-xs font-bold transition-all ${
+                        active
+                          ? "bg-[#38BDF8] text-[#0B0F17]"
+                          : opt.available
+                            ? "border border-white/10 bg-white/[0.04] text-slate-200 hover:border-white/25 hover:bg-white/[0.08]"
+                            : "cursor-not-allowed border border-white/5 bg-white/[0.02] text-slate-600 line-through"
+                      }`}
+                    >
+                      {minutesToDot(opt.startMin)}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
+
+            {/* 2. Pilih Paket Bermain */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  2. Pilih Paket Bermain
+                </label>
+                <span className="text-[11px] text-slate-400">
+                  {selectedPackage.name} · {selectedPackage.hoursLabel}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {PLAY_PACKAGES.map((pkg) => {
+                  const pkgEndMin = selectedStartMin + pkg.minutes;
+                  const sMs = dayStartMs + selectedStartMin * 60000;
+                  const eMs = dayStartMs + pkgEndMin * 60000;
+                  const fitsHours = pkgEndMin <= dayHours.closeMin;
+                  const noConflict = !busyIntervals.some(
+                    (iv) => sMs < iv.end && eMs > iv.start
+                  );
+                  const allowed = fitsHours && noConflict;
+                  const active = pkg.id === selectedPackage.id;
+                  const pkgPrice = getPackagePrice(station.price_per_hour, pkg.minutes);
+
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      disabled={!allowed}
+                      onClick={() => {
+                        setSelectionDraft({
+                          key: draftKey,
+                          startMin: selectedStartMin,
+                          packageId: pkg.id,
+                        });
+                        setFeedback(null);
+                      }}
+                      className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                        active
+                          ? "border-[#38BDF8] bg-[#38BDF8]/12"
+                          : allowed
+                            ? "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]"
+                            : "cursor-not-allowed border-white/5 bg-white/[0.015] opacity-40"
+                      }`}
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-extrabold text-white">
+                            {pkg.name}
+                          </span>
+                          {pkg.badge && (
+                            <span className="rounded-full bg-[#38BDF8]/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#7FE3FF]">
+                              {pkg.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                          {pkg.hoursLabel} ({pkg.minutes} mnt) · {pkg.tagline}
+                        </p>
+                      </div>
+                      <span className="font-mono shrink-0 text-xs font-extrabold text-[#38BDF8]">
+                        {formatRupiah(pkgPrice)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {!hasAnyFreeSlot ? (
                 <p className="mt-1.5 text-xs font-semibold text-rose-400">
                   Semua jam di {selectedDayLabel} sudah penuh. Cek &amp; pilih hari lain di denah.
@@ -782,10 +762,10 @@ export function StationSheet({
                 : submitting
                   ? "Memproses..."
                   : timeEval.valid
-                    ? `Booking ${startTimeStr}–${endTimeStr} · ${formatRupiah(
+                    ? `Booking ${selectedPackage.name} (${startTimeStr}–${endTimeStr}) · ${formatRupiah(
                         computedPrice
                       )}`
-                    : "Atur Jam Main (10.20–21.00)"}
+                    : `Pilih Jam & Paket (${dayHours.openLabel}–${dayHours.closeLabel})`}
             </button>
           )}
         </div>
