@@ -190,7 +190,6 @@ erDiagram
 - `/game/[slug]` — Detail Game & daftar meja yang cocok
 - `/booking/[kode]` — Halaman Checkout, 9 metode pembayaran (QRIS, GoPay, DANA, ShopeePay, OVO, BCA, Mandiri, BRI, BNI), timer 10 menit, dan struk QR
 - `/akun` — Riwayat pesanan pada perangkat/akun pengguna
-- `/admin` — Panel kontrol meja untuk kasir/admin
 
 ### API Route Handlers
 - `GET / POST /api/bookings` — Ambil jadwal/pesanan dan buat booking baru dengan proteksi guest cookie
