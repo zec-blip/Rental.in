@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { validateIndonesianWhatsApp } from "@/lib/domain/whatsapp";
 import {
   INITIAL_QUEUE,
   SEED_GAMES,
@@ -847,13 +848,14 @@ export function VenueProvider({ children }: { children: ReactNode }) {
       if (cleanName.length < 2) {
         return { ok: false, error: "Nama minimal 2 karakter." };
       }
-      const digits = cleanPhone.replace(/\D/g, "");
-      if (digits.length < 9 || digits.length > 15) {
-        return { ok: false, error: "Masukkan nomor WhatsApp yang valid (9–15 digit)." };
+      const digitsCheck = validateIndonesianWhatsApp(cleanPhone);
+      if (!digitsCheck.valid) {
+        return { ok: false, error: digitsCheck.error ?? "Nomor WhatsApp tidak valid." };
       }
+      const verifiedPhone = digitsCheck.display;
 
       if (isDemoLocal) {
-        loginDemo({ nickname: cleanName, phone: cleanPhone, provider: "guest" });
+        loginDemo({ nickname: cleanName, phone: verifiedPhone, provider: "guest" });
         return { ok: true };
       }
 
@@ -863,7 +865,7 @@ export function VenueProvider({ children }: { children: ReactNode }) {
           ...prev,
           id: "device-guest",
           nickname: cleanName,
-          phone: cleanPhone,
+          phone: verifiedPhone,
           provider: "guest",
           role: "user",
           isGuest: false,

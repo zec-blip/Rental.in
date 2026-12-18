@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getWibParts, wibDateToMs } from "@/lib/domain/dateFormat";
 import { parsePgRange } from "@/lib/domain/pgRange";
 import { getOperatingHoursForWib, getPackagePrice } from "@/lib/domain/schedule";
+import { validateIndonesianWhatsApp } from "@/lib/domain/whatsapp";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -266,9 +267,13 @@ export async function POST(request: NextRequest) {
 
   const cleanName = customerName?.trim() ?? "";
   const cleanPhone = customerPhone?.trim() ?? "";
-  if (cleanName.length < 2 || cleanPhone.replace(/\D/g, "").length < 9) {
+  const waCheck = validateIndonesianWhatsApp(cleanPhone);
+  if (cleanName.length < 2 || !waCheck.valid) {
     return NextResponse.json(
-      { ok: false, error: "Isi nama dan nomor WhatsApp yang valid terlebih dahulu." },
+      {
+        ok: false,
+        error: waCheck.error ?? "Isi nama dan nomor WhatsApp Indonesia yang valid.",
+      },
       { status: 400 }
     );
   }
@@ -323,12 +328,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const bookingCode = generateHardBookingCode(10);
-  const startWib = new Date(startMs + 7 * 3600000);
-  const hhmm = `${String(startWib.getUTCHours()).padStart(2, "0")}${String(
-    startWib.getUTCMinutes()
-  ).padStart(2, "0")}`;
-  const orderId = `ORD-${bookingCode}-${hhmm}`;
+  const bookingCode = generateHardBookingCode(14);
+  const entropyHex = crypto.randomBytes(6).toString("hex").toUpperCase();
+  const orderId = `ORD-${bookingCode}-${entropyHex}`;
   const amountIdr = getPackagePrice(
     Number(station.price_per_hour),
     Math.round(minutes)

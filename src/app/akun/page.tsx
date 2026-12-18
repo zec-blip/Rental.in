@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import AkunLoading from "./loading";
 import { useVenue } from "@/lib/realtime/VenueProvider";
@@ -19,7 +19,6 @@ function formatTimeRange(startIso: string, endIso: string): string {
 }
 
 function PesananContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const notice = searchParams.get("notice");
   const authError = searchParams.get("auth_error");
@@ -33,7 +32,6 @@ function PesananContent() {
 
   const [draftNick, setDraftNick] = useState<string | null>(null);
   const [draftPhone, setDraftPhone] = useState<string | null>(null);
-  const [lookupCode, setLookupCode] = useState("");
   const [saved, setSaved] = useState(false);
 
   const nickname =
@@ -54,14 +52,6 @@ function PesananContent() {
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const handleLookup = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = lookupCode.trim().toUpperCase();
-    if (clean.length >= 4) {
-      router.push(`/booking/${clean}`);
-    }
-  };
-
   const myBookings = bookings.filter((b) => Boolean(b.code));
 
   return (
@@ -75,7 +65,7 @@ function PesananContent() {
 
       {(notice || authError) && (
         <div
-          className="sticker-box rounded-2xl p-4 text-xs font-semibold"
+          className="rounded-2xl border p-4 text-xs font-semibold"
           style={{ borderColor: "var(--tomat)" }}
         >
           {notice === "admin-login" &&
@@ -87,40 +77,9 @@ function PesananContent() {
         </div>
       )}
 
-      {/* Cari Tiket Manual */}
-      <form
-        onSubmit={handleLookup}
-        className="sticker-box flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-end"
-      >
-        <div className="flex-1">
-          <label htmlFor="cari-kode" className="text-xs font-bold">
-            Cari Kode Booking (jika buka dari HP lain)
-          </label>
-          <input
-            id="cari-kode"
-            type="text"
-            maxLength={10}
-            value={lookupCode}
-            onChange={(e) => setLookupCode(e.target.value.toUpperCase())}
-            placeholder="Contoh: R9K4M7X2Q8"
-            className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 font-mono text-sm font-bold uppercase tracking-wider outline-none focus:border-[#38BDF8]"
-            style={{
-              backgroundColor: "var(--paper)",
-              borderColor: "var(--border-ink)",
-            }}
-          />
-        </div>
-        <button
-          type="submit"
-          className="rounded-xl bg-[#CFE9FF] px-5 py-2.5 text-sm font-extrabold text-[#0B0F17] transition-opacity hover:opacity-90"
-        >
-          Buka Tiket
-        </button>
-      </form>
-
-      {/* Daftar Pesanan Tersimpan */}
-      <div className="sticker-box rounded-3xl p-5">
-        <div className="flex items-center justify-between">
+      {/* Daftar Pesanan Tersimpan (tanpa card) */}
+      <div>
+        <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <h2 className="font-display text-xl">
             Riwayat Pesanan ({myBookings.length})
           </h2>
@@ -145,7 +104,7 @@ function PesananContent() {
             </Link>
           </div>
         ) : (
-          <div className="mt-4 space-y-2.5">
+          <div className="divide-y divide-white/10">
             {myBookings.map((b) => {
               const st = stations.find((s) => s.id === b.station_id);
               const isPaid =
@@ -158,23 +117,23 @@ function PesananContent() {
                 <Link
                   key={b.id}
                   href={`/booking/${b.code}`}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition-colors hover:bg-white/[0.03]"
-                  style={{ borderColor: "var(--border-ink)" }}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3.5 transition-colors hover:bg-white/[0.02]"
                 >
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-extrabold text-[#38BDF8]">
-                        {b.code}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-extrabold text-[#38BDF8] sm:text-sm">
+                        {b.order_id ?? b.code}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        className={`text-[11px] font-bold ${
                           isCancelled
-                            ? "bg-rose-500/15 text-rose-300"
+                            ? "text-rose-400"
                             : isPaid
-                              ? "bg-emerald-400/15 text-emerald-300"
-                              : "bg-amber-400/15 text-amber-300"
+                              ? "text-emerald-300"
+                              : "text-amber-300"
                         }`}
                       >
+                        ·{" "}
                         {isCancelled
                           ? "Dibatalkan"
                           : isPaid
@@ -190,7 +149,7 @@ function PesananContent() {
                     </p>
                   </div>
                   <span className="text-xs font-bold text-slate-300">
-                    Lihat Struk
+                    Lihat Struk →
                   </span>
                 </Link>
               );

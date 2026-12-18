@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { formatCountdown, formatRupiah } from "@/lib/domain/codes";
 import { getWibParts, wibDateToMs } from "@/lib/domain/dateFormat";
@@ -340,7 +341,7 @@ export function StationSheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex cursor-pointer items-end justify-center bg-black/70 backdrop-blur-sm md:items-center md:p-4"
+      className="fixed inset-0 z-[100] flex cursor-pointer items-end justify-center bg-black/70 p-2 pb-5 backdrop-blur-sm md:items-center md:p-4"
       onClick={onClose}
     >
       <div
@@ -348,8 +349,8 @@ export function StationSheet({
         aria-modal="true"
         aria-label={`Detail ${station.name}`}
         onClick={(e) => e.stopPropagation()}
-        style={{ "--sheet-h": `${sheetHeightVh}dvh` } as React.CSSProperties}
-        className={`animate-sheet-up max-h-[var(--sheet-h)] w-full max-w-lg cursor-default overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0F131C] p-5 text-[#F8FAFC] shadow-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:p-6 md:max-h-none md:overflow-visible md:rounded-3xl ${
+        style={{ "--sheet-h": `${Math.max(58, sheetHeightVh)}dvh` } as React.CSSProperties}
+        className={`no-scrollbar animate-sheet-up max-h-[var(--sheet-h)] w-full max-w-[440px] cursor-default overflow-y-auto rounded-3xl border border-white/10 bg-[#0F131C] p-5 text-[#F8FAFC] shadow-2xl sm:p-6 md:max-h-[82dvh] ${
           isDraggingSheet ? "" : "transition-[max-height] duration-200 ease-out"
         }`}
       >
@@ -505,18 +506,34 @@ export function StationSheet({
               })}
             </div>
           )}
-          {showAllGames && (
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {installedGames.map((g) => (
-                <span
-                  key={g.id}
-                  className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-slate-200"
-                >
-                  {g.title}
-                </span>
-              ))}
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {showAllGames && (
+              <motion.div
+                key="all-games-drawer"
+                initial={{ opacity: 0, height: 0, y: -14, scaleY: 0.9 }}
+                animate={{ opacity: 1, height: "auto", y: 0, scaleY: 1 }}
+                exit={{ opacity: 0, height: 0, y: -10, scaleY: 0.9 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 250,
+                  damping: 17,
+                  mass: 0.85,
+                }}
+                style={{ transformOrigin: "top center", overflow: "hidden" }}
+              >
+                <div className="mt-2.5 flex flex-wrap gap-1.5 pt-0.5">
+                  {installedGames.map((g) => (
+                    <span
+                      key={g.id}
+                      className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-slate-200"
+                    >
+                      {g.title}
+                    </span>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Custom Start/End Time (10.20 - 21.00) & Party Size */}
@@ -639,8 +656,8 @@ export function StationSheet({
                         active
                           ? "bg-[#38BDF8] text-[#0B0F17]"
                           : opt.available
-                            ? "border border-white/10 bg-white/[0.04] text-slate-200 hover:border-white/25 hover:bg-white/[0.08]"
-                            : "cursor-not-allowed border border-white/5 bg-white/[0.02] text-slate-600 line-through"
+                            ? "bg-white/[0.05] text-slate-200 hover:bg-white/[0.11]"
+                            : "cursor-not-allowed bg-transparent text-slate-600 line-through"
                       }`}
                     >
                       {minutesToDot(opt.startMin)}
@@ -650,7 +667,7 @@ export function StationSheet({
               </div>
             </div>
 
-            {/* 2. Pilih Paket Bermain */}
+            {/* 2. Pilih Paket Bermain (tanpa card/pill) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -661,7 +678,7 @@ export function StationSheet({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="divide-y divide-white/8">
                 {PLAY_PACKAGES.map((pkg) => {
                   const pkgEndMin = selectedStartMin + pkg.minutes;
                   const sMs = dayStartMs + selectedStartMin * 60000;
@@ -687,26 +704,31 @@ export function StationSheet({
                         });
                         setFeedback(null);
                       }}
-                      className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                      className={`flex w-full items-center justify-between px-2 py-2.5 text-left transition-colors ${
                         active
-                          ? "border-[#38BDF8] bg-[#38BDF8]/12"
+                          ? "bg-[#38BDF8]/12 text-white"
                           : allowed
-                            ? "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]"
-                            : "cursor-not-allowed border-white/5 bg-white/[0.015] opacity-40"
+                            ? "hover:bg-white/[0.04]"
+                            : "cursor-not-allowed opacity-35"
                       }`}
                     >
-                      <div className="min-w-0 pr-2">
-                        <div className="flex items-center gap-1.5">
+                      <div className="min-w-0 pr-3">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              active ? "bg-[#38BDF8]" : "bg-white/20"
+                            }`}
+                          />
                           <span className="text-xs font-extrabold text-white">
                             {pkg.name}
                           </span>
                           {pkg.badge && (
-                            <span className="rounded-full bg-[#38BDF8]/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#7FE3FF]">
-                              {pkg.badge}
+                            <span className="text-[10px] font-bold text-[#7FE3FF]">
+                              · {pkg.badge}
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                        <p className="mt-0.5 pl-4 text-[10px] text-slate-400">
                           {pkg.hoursLabel} ({pkg.minutes} mnt) · {pkg.tagline}
                         </p>
                       </div>

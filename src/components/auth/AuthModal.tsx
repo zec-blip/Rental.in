@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { validateIndonesianWhatsApp } from "@/lib/domain/whatsapp";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
 interface AuthModalProps {
@@ -34,22 +35,74 @@ export function AuthModal({
   const [password, setPassword] = useState("");
 
   const [error, setError] = useState<string | null>(null);
+  const [waVerified, setWaVerified] = useState<{
+    phone: string;
+    carrier: string;
+  } | null>(null);
+  const [verifyingWa, setVerifyingWa] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
 
+  const verifyWhatsAppNumber = async (rawPhone: string) => {
+    const localCheck = validateIndonesianWhatsApp(rawPhone);
+    if (!localCheck.valid) {
+      setWaVerified(null);
+      setError(localCheck.error ?? "Nomor WhatsApp tidak valid.");
+      return null;
+    }
+    setVerifyingWa(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/whatsapp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: rawPhone }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        verified?: boolean;
+        display?: string;
+        carrier?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !json?.ok || !json.verified) {
+        setWaVerified(null);
+        setError(json?.error ?? "Nomor WhatsApp gagal diverifikasi.");
+        return null;
+      }
+      const nextDisplay = json.display ?? localCheck.display;
+      const carrier = json.carrier ?? localCheck.carrier ?? "WhatsApp Aktif";
+      setPhone(nextDisplay);
+      setWaVerified({ phone: nextDisplay, carrier });
+      return nextDisplay;
+    } catch {
+      setWaVerified(null);
+      setError("Gagal menghubungi layanan verifikasi WhatsApp.");
+      return null;
+    } finally {
+      setVerifyingWa(false);
+    }
+  };
+
   const handleGuestSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || verifyingWa) return;
     setError(null);
     setSubmitting(true);
     try {
-      const res = await loginAsGuest({ nickname, phone });
+      const verifiedPhone =
+        waVerified && waVerified.phone === phone.trim()
+          ? waVerified.phone
+          : await verifyWhatsAppNumber(phone);
+      if (!verifiedPhone) return;
+
+      const res = await loginAsGuest({ nickname, phone: verifiedPhone });
       if (!res.ok) {
         setError(res.error ?? "Periksa kembali nama dan nomor WhatsApp.");
         return;
       }
-      onSuccess?.({ nickname: nickname.trim(), phone: phone.trim() });
+      onSuccess?.({ nickname: nickname.trim(), phone: verifiedPhone });
     } finally {
       setSubmitting(false);
     }
@@ -150,22 +203,41 @@ export function AuthModal({
             </div>
 
             <div>
-              <label className="text-xs font-bold">Nomor WhatsApp</label>
-              <input
-                type="tel"
-                inputMode="tel"
-                maxLength={20}
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Contoh: 081234567890"
-                className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm font-mono outline-none focus:border-[#38BDF8]"
-                style={{
-                  backgroundColor: "var(--paper)",
-                  borderColor: "var(--border-ink)",
-                  color: "var(--ink)",
-                }}
-              />
+              <label className="text-xs font-bold">Nomor WhatsApp Aktif</label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  maxLength={20}
+                  required
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setWaVerified(null);
+                    setError(null);
+                  }}
+                  placeholder="Contoh: 081234567890"
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-sm font-mono outline-none focus:border-[#38BDF8]"
+                  style={{
+                    backgroundColor: "var(--paper)",
+                    borderColor: "var(--border-ink)",
+                    color: "var(--ink)",
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={verifyingWa || !phone.trim()}
+                  onClick={() => void verifyWhatsAppNumber(phone)}
+                  className="shrink-0 rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/12 px-3 py-2 text-xs font-bold text-[#7FE3FF] transition-colors hover:bg-[#38BDF8]/20 disabled:opacity-45"
+                >
+                  {verifyingWa ? "Cek..." : "Verifikasi"}
+                </button>
+              </div>
+              {waVerified && waVerified.phone === phone.trim() && (
+                <p className="mt-1.5 text-[11px] font-semibold text-emerald-300">
+                  Terverifikasi · {waVerified.carrier} ({waVerified.phone})
+                </p>
+              )}
             </div>
 
             {error && (

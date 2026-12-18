@@ -21,6 +21,48 @@ interface ScheduleBoardModalProps {
 
 type SlotState = "free" | "booked" | "playing";
 
+function maskCustomerName(raw?: string | null): string {
+  const clean = (raw ?? "").trim();
+  if (!clean || clean.toLowerCase() === "pemain tamu") return "Tamu**";
+  if (clean.length <= 2) return `${clean[0]}***`;
+  if (clean.length <= 4) return `${clean.slice(0, 2)}****`;
+  return `${clean.slice(0, 3)}***`;
+}
+
+function JellySwapText({
+  primary,
+  secondary,
+  showSecondary,
+}: {
+  primary: string;
+  secondary: string;
+  showSecondary: boolean;
+}) {
+  const text = showSecondary ? secondary : primary;
+  const key = showSecondary ? "sec" : "pri";
+  return (
+    <span className="relative inline-flex w-full items-center justify-center overflow-hidden">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={key}
+          initial={{ y: 12, opacity: 0, scaleY: 0.75 }}
+          animate={{ y: 0, opacity: 1, scaleY: 1 }}
+          exit={{ y: -12, opacity: 0, scaleY: 0.75 }}
+          transition={{
+            type: "spring",
+            stiffness: 360,
+            damping: 16,
+            mass: 0.7,
+          }}
+          className="inline-block truncate"
+        >
+          {text}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
 export function ScheduleBoardModal({
   open,
   dayOffset,
@@ -32,6 +74,15 @@ export function ScheduleBoardModal({
   const nowMs = useVenueClock();
   const [viewMode, setViewMode] = useState<"timeline" | "table">("timeline");
   const [zoneFilter, setZoneFilter] = useState<StationType>("reguler");
+  const [showMaskedName, setShowMaskedName] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setInterval(() => {
+      setShowMaskedName((prev) => !prev);
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [open]);
 
   useEffect(() => {
     if (!open || typeof document === "undefined") return;
@@ -103,7 +154,13 @@ export function ScheduleBoardModal({
   const stationIntervals = useMemo(() => {
     const map = new Map<
       string,
-      { startMin: number; endMin: number; kind: "playing" | "booked"; label: string }[]
+      {
+        startMin: number;
+        endMin: number;
+        kind: "playing" | "booked";
+        label: string;
+        maskedName: string;
+      }[]
     >();
     const openMin = dayMeta.hours.openMin;
     const closeMin = dayMeta.hours.closeMin;
@@ -123,12 +180,16 @@ export function ScheduleBoardModal({
         Math.round((sEnd - dayMeta.dayStartMs) / 60000)
       );
       if (endMin <= startMin) continue;
+      const linkedBooking = s.booking_id
+        ? bookings.find((bk) => bk.id === s.booking_id)
+        : undefined;
       const arr = map.get(s.station_id) ?? [];
       arr.push({
         startMin,
         endMin,
         kind: "playing",
         label: `${minutesToDot(startMin)}–${minutesToDot(endMin)} MAIN`,
+        maskedName: maskCustomerName(linkedBooking?.customer_name),
       });
       map.set(s.station_id, arr);
     }
@@ -159,6 +220,7 @@ export function ScheduleBoardModal({
         endMin,
         kind: b.status === "checked_in" ? "playing" : "booked",
         label: `${minutesToDot(startMin)}–${minutesToDot(endMin)}`,
+        maskedName: maskCustomerName(b.customer_name),
       });
       map.set(b.station_id, arr);
     }
@@ -446,9 +508,13 @@ export function ScheduleBoardModal({
                                       ? "bg-amber-400 text-[#0B0F17]"
                                       : "bg-[#38BDF8] text-[#0B0F17]"
                                   }`}
-                                  title={b.label}
+                                  title={`${b.label} · ${b.maskedName}`}
                                 >
-                                  {b.label}
+                                  <JellySwapText
+                                    primary={b.label}
+                                    secondary={b.maskedName}
+                                    showSecondary={showMaskedName}
+                                  />
                                 </div>
                               );
                             })}
@@ -544,11 +610,17 @@ export function ScheduleBoardModal({
                                           : "#6EE7B7",
                                   }}
                                 >
-                                  {cellState === "playing"
-                                    ? "Main"
-                                    : cellState === "booked"
-                                      ? "Booked"
-                                      : "Kosong"}
+                                  {cellState === "free" ? (
+                                    "Kosong"
+                                  ) : (
+                                    <JellySwapText
+                                      primary={
+                                        cellState === "playing" ? "Main" : "Booked"
+                                      }
+                                      secondary={hit?.maskedName ?? "Tamu**"}
+                                      showSecondary={showMaskedName}
+                                    />
+                                  )}
                                 </button>
                               </td>
                             );

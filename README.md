@@ -13,7 +13,7 @@
 | **Katalog Game & Optimasi Aset** | Selesai | **66 judul game** (`9:16` AVIF/WebP), filter platform, detail game, cache aset 1 tahun |
 | **Backend Supabase & API Routes** | Selesai | Skema PostgreSQL (`btree_gist`), `/api/bookings`, `/api/payments/*`, `/api/cron/expire`, `/api/time` |
 | **Maskot Interaktif** | Selesai | `Kosi` (Rental.in) & `TalFoodMascot` (Tal.Food) dengan animasi jelly squish & idle acak |
-| **Halaman Pesanan & Panel Admin** | Berjalan | Riwayat tiket tamu/akun (`/akun`, `/booking/[kode]`) & kontrol meja kasir (`/admin`) |
+| **Pesanan, Verifikasi WA & Panel Admin** | Berjalan | Riwayat pesanan tanpa card (`/akun`), Order ID 14-karakter + entropi hex, verifikasi format & operator WhatsApp Indonesia (`/api/whatsapp/verify`), panel admin (`/admin`) |
 | **Tal.Food (Pesan Makanan & Minuman)** | Belum Dilanjut | Baru tersedia entry sidebar (`Segera`) dan maskot `TalFoodMascot`; menu, keranjang, dan transaksi belum dibangun |
 
 ---
