@@ -364,9 +364,9 @@ export function ScheduleBoardModal({
               </span>
             </div>
 
-            {/* Scrollable Body (minHeight: 0 penting agar selalu bisa di-scroll) */}
+            {/* Scrollable Body (minHeight: 0 penting agar selalu bisa di-scroll, scrollbar disembunyikan) */}
             <div
-              className="p-5"
+              className="no-scrollbar p-5"
               style={{
                 flex: "1 1 auto",
                 minHeight: 0,
@@ -471,7 +471,7 @@ export function ScheduleBoardModal({
                   </div>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0D0F15] p-2">
+                <div className="no-scrollbar overflow-x-auto rounded-2xl border border-white/10 bg-[#0D0F15] p-2">
                   <table className="w-full border-separate border-spacing-1.5 text-left font-mono text-[11px]">
                     <thead>
                       <tr className="text-slate-300">
