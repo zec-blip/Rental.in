@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { getWibParts, wibDateToMs } from "@/lib/domain/dateFormat";
 import {
@@ -31,6 +31,20 @@ export function ScheduleBoardModal({
   const nowMs = useVenueClock();
   const [viewMode, setViewMode] = useState<"timeline" | "table">("timeline");
   const [zoneFilter, setZoneFilter] = useState<"all" | StationType>("all");
+
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
 
   const dayMeta = useMemo(() => {
     const targetMs = nowMs + dayOffset * 24 * 60 * 60 * 1000;
@@ -165,56 +179,95 @@ export function ScheduleBoardModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[105] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Slot Terbooking"
       onClick={onClose}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 120,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "12px",
+        backgroundColor: "rgba(5, 7, 12, 0.84)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
+      }}
     >
       <div
-        className="flex max-h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-[#11131A] text-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[88dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/15 text-white shadow-2xl"
+        style={{ backgroundColor: "#11131A" }}
       >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
-          <div>
-            <h2 className="font-display text-lg sm:text-xl">
-              Slot Terbooking · {dayMeta.label}
-            </h2>
-            <p className="font-mono text-xs text-[#38BDF8]">
-              {dayMeta.hours.label}
-            </p>
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#38BDF8]/15 text-[#38BDF8]">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </span>
+            <div>
+              <h2 className="font-display text-lg sm:text-xl">
+                Slot Terbooking · {dayMeta.label}
+              </h2>
+              <p className="font-mono text-xs text-[#38BDF8]">
+                {dayMeta.hours.label}
+              </p>
+            </div>
           </div>
+
           <div className="flex items-center gap-2">
             <div className="flex rounded-xl border border-white/10 bg-white/[0.04] p-0.5 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setViewMode("timeline")}
-                className={`rounded-lg px-3 py-1.5 transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
                   viewMode === "timeline"
                     ? "bg-[#38BDF8] text-[#0B0F17]"
                     : "text-slate-300 hover:text-white"
                 }`}
               >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="3" y1="6" x2="15" y2="6" />
+                  <line x1="7" y1="12" x2="21" y2="12" />
+                  <line x1="4" y1="18" x2="14" y2="18" />
+                </svg>
                 Timeline
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("table")}
-                className={`rounded-lg px-3 py-1.5 transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
                   viewMode === "table"
                     ? "bg-[#38BDF8] text-[#0B0F17]"
                     : "text-slate-300 hover:text-white"
                 }`}
               >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <line x1="3" y1="9" x2="21" y2="9" />
+                  <line x1="3" y1="15" x2="21" y2="15" />
+                  <line x1="9" y1="3" x2="9" y2="21" />
+                </svg>
                 Tabel 30 Mnt
               </button>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"
+              aria-label="Tutup modal jadwal"
+              className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"
             >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
               Tutup
             </button>
           </div>
@@ -291,7 +344,10 @@ export function ScheduleBoardModal({
           {viewMode === "timeline" ? (
             <div className="min-w-[680px] space-y-5">
               {/* Hour axis */}
-              <div className="relative ml-32 h-5 border-b border-white/10 font-mono text-[10px] text-slate-400">
+              <div
+                className="ml-32 h-5 border-b border-white/10 font-mono text-[10px] text-slate-400"
+                style={{ position: "relative" }}
+              >
                 {hourMarks.map((m) => {
                   const pct =
                     ((m - dayMeta.hours.openMin) /
@@ -300,8 +356,7 @@ export function ScheduleBoardModal({
                   return (
                     <span
                       key={m}
-                      style={{ left: `${pct}%` }}
-                      className="absolute -translate-x-1/2"
+                      style={{ position: "absolute", left: `${pct}%`, transform: "translateX(-50%)" }}
                     >
                       {minutesToDot(m)}
                     </span>
@@ -332,15 +387,24 @@ export function ScheduleBoardModal({
                             >
                               {st.name}
                             </button>
-                            <div className="relative h-7 flex-1 overflow-hidden rounded-lg bg-emerald-500/12">
+                            <div
+                              className="h-7 flex-1 rounded-lg bg-emerald-500/12"
+                              style={{ position: "relative", overflow: "hidden" }}
+                            >
                               {bars.map((b, idx) => {
                                 const leftPct = ((b.startMin - dayMeta.hours.openMin) / span) * 100;
                                 const widthPct = ((b.endMin - b.startMin) / span) * 100;
                                 return (
                                   <div
                                     key={idx}
-                                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                                    className={`absolute inset-y-1 flex items-center justify-center truncate rounded px-1.5 font-mono text-[10px] font-bold ${
+                                    style={{
+                                      position: "absolute",
+                                      top: "4px",
+                                      bottom: "4px",
+                                      left: `${leftPct}%`,
+                                      width: `${widthPct}%`,
+                                    }}
+                                    className={`flex items-center justify-center truncate rounded px-1.5 font-mono text-[10px] font-bold ${
                                       b.kind === "playing"
                                         ? "bg-amber-400 text-[#0B0F17]"
                                         : "bg-[#38BDF8] text-[#0B0F17]"
@@ -353,8 +417,14 @@ export function ScheduleBoardModal({
                               })}
                               {nowPct !== null && (
                                 <div
-                                  style={{ left: `${nowPct}%` }}
-                                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-rose-500"
+                                  style={{
+                                    position: "absolute",
+                                    top: 0,
+                                    bottom: 0,
+                                    left: `${nowPct}%`,
+                                    width: "2px",
+                                  }}
+                                  className="pointer-events-none bg-rose-500"
                                 />
                               )}
                             </div>
