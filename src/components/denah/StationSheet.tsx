@@ -17,6 +17,7 @@ import {
   PLAY_PACKAGES,
 } from "@/lib/domain/schedule";
 import { STATUS_META } from "@/lib/domain/stationStatus";
+import { validateIndonesianWhatsApp } from "@/lib/domain/whatsapp";
 import { useVenue, useVenueClock } from "@/lib/realtime/VenueProvider";
 import type { StationComputedState } from "@/types/rentalin";
 
@@ -301,6 +302,7 @@ export function StationSheet({
       setFeedback(timeEval.error ?? "Periksa kembali jam main Anda.");
       return;
     }
+    setFeedback(null);
     setSubmitting(true);
     try {
       const res = await createBooking({
@@ -314,6 +316,11 @@ export function StationSheet({
         customerPhone: identity?.phone ?? currentUser.phone,
       });
       if (!res.ok || !res.booking) {
+        if (res.error?.toLowerCase().includes("whatsapp")) {
+          setFeedback(null);
+          setShowAuthModal(true);
+          return;
+        }
         setFeedback(res.error ?? "Gagal memesan meja.");
         return;
       }
@@ -323,11 +330,16 @@ export function StationSheet({
     }
   };
 
+  const hasValidPhone = validateIndonesianWhatsApp(
+    currentUser.phone ?? ""
+  ).valid;
+
   const needsGuestIdentity =
     currentUser.provider !== "email" &&
-    (!currentUser.phone || currentUser.nickname === "Pemain Tamu");
+    (!hasValidPhone || currentUser.nickname === "Pemain Tamu");
 
   const handleBook = () => {
+    setFeedback(null);
     if (!timeEval.valid) {
       setFeedback(timeEval.error ?? "Periksa kembali jam main Anda.");
       return;

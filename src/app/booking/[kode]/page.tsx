@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { BookingReceiptSkeleton } from "@/components/booking/BookingReceiptSkeleton";
+import { SessionCompanionPanel } from "@/components/booking/SessionCompanionPanel";
 import FadeContent from "@/components/ui/FadeContent";
 import { Kosi } from "@/components/ui/Kosi";
 import SlideCommit from "@/components/ui/SlideCommit";
@@ -680,6 +681,24 @@ function BookingTicketContent() {
                 </div>
                 <DeterministicQrSvg code={booking.code} />
               </div>
+
+              <SessionCompanionPanel
+                booking={booking}
+                stationName={station?.name ?? booking.station_id}
+              />
+
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `Tiket Rental.in saya\nKode: ${booking.code}\nMeja: ${station?.name ?? booking.station_id}\nLink struk: ${
+                    typeof window !== "undefined" ? window.location.href : ""
+                  }`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 py-2.5 text-center text-xs font-extrabold text-emerald-300 transition-colors hover:bg-emerald-500/25"
+              >
+                Simpan Link Tiket ke WhatsApp Sendiri
+              </a>
 
               <div className="flex flex-col gap-2 pt-2 sm:flex-row">
                 <Link

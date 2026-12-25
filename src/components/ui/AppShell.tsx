@@ -9,7 +9,6 @@ import GooeyNav, { type GooeyNavItem } from "@/components/ui/GooeyNav";
 import LightRays from "@/components/ui/LightRays";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useTheme } from "@/components/ui/ThemeProvider";
-import { useVenue } from "@/lib/realtime/VenueProvider";
 import { Kosi } from "@/components/ui/Kosi";
 import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
 
@@ -71,35 +70,17 @@ function getActiveIndex(pathname: string, items: GooeyNavItem[]): number {
 
 function DesktopGooeyNav({
   theme,
-  savedOrderCount,
 }: {
   theme: "dark" | "light";
-  savedOrderCount: number;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const activeIndex = getActiveIndex(pathname, DESKTOP_ITEMS);
 
-  const itemsWithBadge: GooeyNavItem[] = DESKTOP_ITEMS.map((item) =>
-    item.href === "/akun" && savedOrderCount > 0
-      ? {
-          ...item,
-          icon: (
-            <span className="relative inline-flex items-center">
-              {item.icon}
-              <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#38BDF8] px-1 font-mono text-[9px] font-extrabold leading-none text-[#0B0F17]">
-                {savedOrderCount}
-              </span>
-            </span>
-          ),
-        }
-      : item
-  );
-
   return (
     <div className="pointer-events-auto hidden justify-self-center md:flex">
       <GooeyNav
-        items={itemsWithBadge}
+        items={DESKTOP_ITEMS}
         activeIndex={activeIndex}
         theme={theme}
         size="lg"
@@ -115,30 +96,12 @@ function DesktopGooeyNav({
 
 function MobileGooeyDock({
   theme,
-  savedOrderCount,
 }: {
   theme: "dark" | "light";
-  savedOrderCount: number;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const activeIndex = getActiveIndex(pathname, MOBILE_ITEMS);
-
-  const itemsWithBadge: GooeyNavItem[] = MOBILE_ITEMS.map((item) =>
-    item.href === "/akun" && savedOrderCount > 0
-      ? {
-          ...item,
-          icon: (
-            <span className="relative inline-flex items-center">
-              {item.icon}
-              <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#38BDF8] px-1 font-mono text-[9px] font-extrabold leading-none text-[#0B0F17]">
-                {savedOrderCount}
-              </span>
-            </span>
-          ),
-        }
-      : item
-  );
 
   const dock = (
     <div
@@ -152,7 +115,7 @@ function MobileGooeyDock({
       }}
     >
       <GooeyNav
-        items={itemsWithBadge}
+        items={MOBILE_ITEMS}
         activeIndex={activeIndex}
         theme={theme}
         size="sm"
@@ -318,7 +281,6 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { theme } = useTheme();
-  const { bookings } = useVenue();
   const [navReady, setNavReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
@@ -336,8 +298,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sidebarOpen]);
-
-  const savedOrderCount = bookings.filter((b) => Boolean(b.code)).length;
 
   return (
     <div className="relative min-h-dvh flex flex-col overflow-x-clip">
@@ -358,7 +318,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {navReady ? (
             <Suspense fallback={<DesktopNavSkeleton />}>
-              <DesktopGooeyNav theme={theme} savedOrderCount={savedOrderCount} />
+              <DesktopGooeyNav theme={theme} />
             </Suspense>
           ) : (
             <DesktopNavSkeleton />
@@ -480,18 +440,29 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <span className="relative z-10">Rental.in</span>
                       </Link>
 
-                      <button
-                        type="button"
-                        disabled
-                        aria-disabled="true"
-                        className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-semibold text-slate-500 opacity-65"
+                      <Link
+                        href="/makanan"
+                        onMouseEnter={() => setHoveredNav("/makanan")}
+                        onClick={() => setSidebarOpen(false)}
+                        className="relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold text-white transition-colors"
                       >
-                        <TalFoodMascot size={22} className="shrink-0" />
-                        <span className="line-through">Tal.Food</span>
-                        <span className="ml-auto rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-400">
-                          Segera
+                        {hoveredNav === "/makanan" && (
+                          <motion.span
+                            layoutId="sidebar-hover-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 500,
+                              damping: 40,
+                            }}
+                            className="absolute inset-0 rounded-xl bg-white/[0.08]"
+                          />
+                        )}
+                        <TalFoodMascot size={22} className="relative z-10 shrink-0" />
+                        <span className="relative z-10">Tal.Food</span>
+                        <span className="relative z-10 ml-auto rounded-full bg-[#FDE047]/15 px-2 py-0.5 text-[10px] font-bold text-[#FDE047]">
+                          Baru
                         </span>
-                      </button>
+                      </Link>
                     </nav>
                   </motion.div>
 
@@ -512,7 +483,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile GooeyNav Bottom Dock */}
       {navReady ? (
         <Suspense fallback={<MobileNavSkeleton />}>
-          <MobileGooeyDock theme={theme} savedOrderCount={savedOrderCount} />
+          <MobileGooeyDock theme={theme} />
         </Suspense>
       ) : (
         <MobileNavSkeleton />

@@ -28,11 +28,18 @@ function PesananContent() {
     setCurrentUserProfile,
     bookings,
     stations,
+    refreshVenueData,
   } = useVenue();
 
   const [draftNick, setDraftNick] = useState<string | null>(null);
   const [draftPhone, setDraftPhone] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+
+  const [recoverCode, setRecoverCode] = useState("");
+  const [recoverLast4, setRecoverLast4] = useState("");
+  const [recoverLoading, setRecoverLoading] = useState(false);
+  const [recoverError, setRecoverError] = useState<string | null>(null);
+  const [recoveredCode, setRecoveredCode] = useState<string | null>(null);
 
   const nickname =
     draftNick ??
@@ -154,6 +161,106 @@ function PesananContent() {
                 </Link>
               );
             })}
+          </div>
+        )}
+      </div>
+
+      {/* Lacak / Pulihkan Tiket Tanpa Login */}
+      <div className="sticker-box rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-bold">
+              Lacak / Pulihkan Tiket
+            </h2>
+            <p className="mt-0.5 text-xs" style={{ color: "var(--ink-muted)" }}>
+              Tutup browser atau ganti HP? Masukkan Kode Booking & 4 digit
+              terakhir nomor WhatsApp untuk mengembalikan tiket ke daftar ini.
+            </p>
+          </div>
+        </div>
+
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setRecoverError(null);
+            setRecoveredCode(null);
+            if (!recoverCode.trim() || recoverLast4.trim().length !== 4) {
+              setRecoverError(
+                "Isi kode booking dan tepat 4 digit terakhir nomor WhatsApp."
+              );
+              return;
+            }
+            setRecoverLoading(true);
+            try {
+              const res = await fetch("/api/bookings/recover", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  code: recoverCode.trim(),
+                  last4Wa: recoverLast4.trim(),
+                }),
+              });
+              const data = await res.json();
+              if (!res.ok || !data.ok) {
+                setRecoverError(data.error ?? "Tiket tidak ditemukan.");
+                return;
+              }
+              setRecoveredCode(data.booking?.code ?? recoverCode.trim().toUpperCase());
+              setRecoverCode("");
+              setRecoverLast4("");
+              await refreshVenueData();
+            } catch {
+              setRecoverError("Gagal menghubungi server.");
+            } finally {
+              setRecoverLoading(false);
+            }
+          }}
+          className="mt-4 grid gap-3 sm:grid-cols-3"
+        >
+          <input
+            type="text"
+            value={recoverCode}
+            onChange={(e) => setRecoverCode(e.target.value.toUpperCase())}
+            placeholder="Kode Booking (mis. RN84A2)"
+            className="rounded-xl border border-white/10 bg-[#0B0E16] px-3.5 py-2.5 font-mono text-xs text-white uppercase placeholder:normal-case placeholder:text-slate-500 focus:border-[#38BDF8]/50 focus:outline-none"
+          />
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={4}
+            value={recoverLast4}
+            onChange={(e) =>
+              setRecoverLast4(e.target.value.replace(/\D/g, "").slice(0, 4))
+            }
+            placeholder="4 digit terakhir WA (mis. 7890)"
+            className="rounded-xl border border-white/10 bg-[#0B0E16] px-3.5 py-2.5 font-mono text-xs text-white placeholder:text-slate-500 focus:border-[#38BDF8]/50 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={recoverLoading}
+            className="rounded-xl bg-[#CFE9FF] px-4 py-2.5 text-xs font-extrabold text-[#0B0F17] disabled:opacity-50"
+          >
+            {recoverLoading ? "Mencari..." : "Pulihkan Tiket →"}
+          </button>
+        </form>
+
+        {recoverError && (
+          <p className="mt-2.5 text-xs font-semibold text-rose-400">
+            {recoverError}
+          </p>
+        )}
+        {recoveredCode && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
+            <span>
+              Tiket <strong className="font-mono">{recoveredCode}</strong> berhasil
+              dipulihkan ke browser ini!
+            </span>
+            <Link
+              href={`/booking/${encodeURIComponent(recoveredCode)}`}
+              className="font-extrabold underline"
+            >
+              Buka Struk →
+            </Link>
           </div>
         )}
       </div>

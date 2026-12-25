@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { FloorMap } from "@/components/denah/FloorMap";
 import { ScheduleBoardModal } from "@/components/denah/ScheduleBoardModal";
+import { SquadMatcherModal } from "@/components/denah/SquadMatcherModal";
 import { StationSheet } from "@/components/denah/StationSheet";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 import type { StationType } from "@/types/rentalin";
@@ -20,6 +21,7 @@ export default function DenahPage() {
   const [gameFilterId, setGameFilterId] = useState<string>("");
   const [dayOffset, setDayOffset] = useState(0);
   const [showScheduleBoard, setShowScheduleBoard] = useState(false);
+  const [showSquadMatcher, setShowSquadMatcher] = useState(false);
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
     null
   );
@@ -109,6 +111,14 @@ export default function DenahPage() {
             </svg>
             <span>Lihat Slot Terbooking</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setShowSquadMatcher(true)}
+            className="px-2 py-1.5 text-xs font-bold text-[#38BDF8] hover:underline"
+          >
+            Cocokkan Squad
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
@@ -156,6 +166,12 @@ export default function DenahPage() {
         dayOffset={dayOffset}
         onDayOffsetChange={setDayOffset}
         onClose={() => setShowScheduleBoard(false)}
+        onSelectStation={setSelectedStationId}
+      />
+
+      <SquadMatcherModal
+        open={showSquadMatcher}
+        onClose={() => setShowSquadMatcher(false)}
         onSelectStation={setSelectedStationId}
       />
     </div>
