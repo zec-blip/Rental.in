@@ -31,6 +31,19 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Data status tidak valid." }, { status: 400 });
   }
 
+  const { data: order } = await admin
+    .from("food_orders")
+    .select("*")
+    .eq("code", parsed.data.orderId)
+    .maybeSingle();
+
+  if (!order) {
+    return NextResponse.json(
+      { ok: false, error: "Pesanan makanan tidak ditemukan." },
+      { status: 404 }
+    );
+  }
+
   if (parsed.data.action === "mark_paid") {
     const nowIso = new Date().toISOString();
     const { error: payErr } = await admin
@@ -72,19 +85,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json(
       { ok: false, error: "Pembatalan wajib menyertakan alasan." },
       { status: 400 }
-    );
-  }
-
-  const { data: order } = await admin
-    .from("food_orders")
-    .select("*")
-    .eq("code", parsed.data.orderId)
-    .maybeSingle();
-
-  if (!order) {
-    return NextResponse.json(
-      { ok: false, error: "Pesanan makanan tidak ditemukan." },
-      { status: 404 }
     );
   }
 
