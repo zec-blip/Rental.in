@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Kosi } from "@/components/ui/Kosi";
 
 export type AdminSection =
   | "dashboard"
@@ -50,14 +51,19 @@ export function AdminShell({
   return (
     <div className="flex min-h-dvh bg-[#0B0F17] text-white">
       {/* PC Left Sidebar */}
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-[#232A38] bg-[#121722] p-3 md:flex">
-        <div className="mb-5 px-2 pt-1">
-          <p className="font-display text-lg font-extrabold text-white">
-            Rental.in <span className="text-[#FFD60A]">Admin</span>
-          </p>
-          <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
-            {role} · {displayName}
-          </p>
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-[#232A38] bg-[#121722] p-3.5 md:flex">
+        <div className="mb-5 flex items-center gap-2.5 border-b border-white/[0.06] px-2 pb-4 pt-1">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0B0F17]">
+            <Kosi size={26} mood="happy" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-display text-base font-extrabold leading-tight text-white">
+              Rental.in <span className="text-[#FFD60A]">Admin</span>
+            </p>
+            <p className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+              {role} · {displayName}
+            </p>
+          </div>
         </div>
 
         <nav className="flex-1 space-y-1">

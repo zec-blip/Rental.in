@@ -204,7 +204,7 @@ function MobileNavSkeleton() {
   const skeleton = (
     <div
       aria-hidden="true"
-      className="z-40 flex justify-center md:hidden"
+      className="mobile-dock-skeleton z-40 flex justify-center md:hidden"
       style={{
         position: "fixed",
         top: "auto",
@@ -268,7 +268,7 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
     const topPx = (homeTop ?? 620) - 240;
     return (
       <div
-        className="pointer-events-none absolute -inset-x-12 z-0 overflow-hidden"
+        className="public-app-rays pointer-events-none absolute -inset-x-12 z-0 overflow-hidden"
         style={{
           top: `${topPx}px`,
           height: "2050px",
@@ -302,7 +302,7 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0"
+      className="public-app-rays pointer-events-none fixed inset-0 z-0"
     >
       <LightRays
         raysOrigin="top-center"
@@ -331,11 +331,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isFoodRoute = pathname.startsWith("/makanan");
   const { theme } = useTheme();
   const [navReady, setNavReady] = useState(false);
+  const [isAdminDom, setIsAdminDom] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => setNavReady(true));
+    const id = requestAnimationFrame(() => {
+      if (document.querySelector("[data-admin-root]")) {
+        setIsAdminDom(true);
+        return;
+      }
+      setNavReady(true);
+    });
     return () => cancelAnimationFrame(id);
   }, []);
 
@@ -350,13 +357,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative min-h-dvh flex flex-col overflow-x-clip">
-      {navReady && (
+      {navReady && !isAdminDom && (
         <Suspense fallback={null}>
           <SubpageLightRays theme={theme} />
         </Suspense>
       )}
       {/* Minimalist Floating Transparent Top Bar with GooeyNav on PC */}
-      <header className="pointer-events-none fixed top-0 left-0 right-0 z-40 bg-transparent">
+      <header className="public-app-header pointer-events-none fixed top-0 left-0 right-0 z-40 bg-transparent">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
           <Link
             href={isFoodRoute ? "/makanan" : "/"}
@@ -541,16 +548,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           document.body
         )}
 
-      <main className="relative z-10 flex-1 pt-16 pb-24 md:pb-8">{children}</main>
+      <main className="public-app-main relative z-10 flex-1 pt-16 pb-24 md:pb-8">{children}</main>
 
       {/* Mobile GooeyNav Bottom Dock */}
-      {navReady ? (
-        <Suspense fallback={<MobileNavSkeleton />}>
-          <MobileGooeyDock theme={theme} />
-        </Suspense>
-      ) : (
-        <MobileNavSkeleton />
-      )}
+      {!isAdminDom &&
+        (navReady ? (
+          <Suspense fallback={<MobileNavSkeleton />}>
+            <MobileGooeyDock theme={theme} />
+          </Suspense>
+        ) : (
+          <MobileNavSkeleton />
+        ))}
     </div>
   );
 }

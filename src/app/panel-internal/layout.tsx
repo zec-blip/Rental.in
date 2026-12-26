@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function InternalAdminLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-[#0B0F17] text-white">
+    <div data-admin-root="true" className="min-h-dvh bg-[#0B0F17] text-white">
       {children}
     </div>
   );

@@ -37,7 +37,11 @@ export async function proxy(request: NextRequest) {
       const subPath = pathname.slice(prefix.length) || "";
       const targetUrl = request.nextUrl.clone();
       targetUrl.pathname = `/panel-internal${subPath}`;
-      const res = NextResponse.rewrite(targetUrl);
+      const requestHeaders = new Headers(request.headers);
+      requestHeaders.set("x-rentalin-admin", "1");
+      const res = NextResponse.rewrite(targetUrl, {
+        request: { headers: requestHeaders },
+      });
       return applySecurityHeaders(res, true);
     }
   }

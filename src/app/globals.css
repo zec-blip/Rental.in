@@ -297,3 +297,15 @@ body[data-popup-open="true"] .mobile-dock-portal {
   transform: translateY(100%);
   transition: opacity 0.18s ease, transform 0.22s ease;
 }
+
+body:has([data-admin-root]) .public-app-header,
+body:has([data-admin-root]) .public-app-rays,
+body:has([data-admin-root]) .mobile-dock-portal,
+body:has([data-admin-root]) .mobile-dock-skeleton {
+  display: none !important;
+}
+
+body:has([data-admin-root]) .public-app-main {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
