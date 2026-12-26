@@ -48,7 +48,25 @@ export function RealBookingQr({
   useEffect(() => {
     if (isCheckedIn) return;
     let cancelled = false;
-    fetchQr()
+    fetch(`/api/bookings/qr?code=${encodeURIComponent(bookingCode)}`, { cache: "no-store" })
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (cancelled) return;
+        if (!ok || !json.ok) {
+          setNeedsVerify(Boolean(json.needsVerification));
+          setError(json.error ?? "Gagal memuat QR tiket.");
+          setQrDataUrl(null);
+          return;
+        }
+        setNeedsVerify(false);
+        setError(null);
+        if (json.checkedIn) {
+          setQrDataUrl(null);
+          return;
+        }
+        setIsCash(Boolean(json.isCash));
+        setQrDataUrl(json.qrDataUrl ?? null);
+      })
       .catch(() => {
         if (!cancelled) setError("Gagal menghubungi server QR.");
       })
@@ -58,7 +76,7 @@ export function RealBookingQr({
     return () => {
       cancelled = true;
     };
-  }, [isCheckedIn, fetchQr]);
+  }, [isCheckedIn, bookingCode]);
 
   const handleVerifySubmit = async (e: React.FormEvent) => {
     e.preventDefault();

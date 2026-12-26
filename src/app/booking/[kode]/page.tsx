@@ -18,7 +18,7 @@ import {
   formatTimeWib,
 } from "@/lib/domain/dateFormat";
 import { findPackageByMinutes, getPackagePrice } from "@/lib/domain/schedule";
-import { useVenue } from "@/lib/realtime/VenueProvider";
+import { useVenue, useVenueClock } from "@/lib/realtime/VenueProvider";
 
 interface PaymentMethod {
   id: string;
@@ -130,12 +130,13 @@ function BookingTicketContent() {
 
   const booking = bookings.find((b) => b.code === code) ?? fetchedBooking;
   const loadingLookup = !isDemoLocal && Boolean(code) && !booking && lookupDoneCode !== code;
+  const nowMs = useVenueClock();
   const isCancelled = booking?.status === "cancelled";
   const isNoShow = booking?.status === "no_show";
   const isDone = booking?.status === "done";
   const isPaidServer = booking?.payment_status === "paid" || paidOverride;
   const isScheduleExpired = Boolean(
-    booking?.end_at && Date.parse(booking.end_at) <= Date.now()
+    booking?.end_at && Date.parse(booking.end_at) <= nowMs
   );
   const showReceiptView = Boolean(
     booking && (isPaidServer || booking.status === "confirmed" || booking.status === "checked_in" || isDone)
