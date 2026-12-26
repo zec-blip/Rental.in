@@ -69,12 +69,12 @@ Staf cukup memindai QR pelanggan lewat kamera HP atau upload foto saat check-in.
 
 ```mermaid
 flowchart TD
-  A[Cek meja kosong di denah] --> B[Pilih paket dan kunci jadwal]
-  B --> C[Selesaikan pembayaran simulasi]
-  C --> D[Dapat tiket QR check-in]
-  D --> E[Staf scan QR di lokasi]
-  E --> F[Pesan makan lewat Tal.Food]
-  F --> G[Sesi selesai dan meja kembali kosong]
+  A["Cek meja kosong<br/>di denah"] --> B["Pilih paket &<br/>kunci jadwal"]
+  B --> C["Pembayaran<br/>simulasi"]
+  C --> D["Dapat tiket<br/>QR check-in"]
+  D --> E["Staf scan QR<br/>di lokasi"]
+  E --> F["Pesan makan<br/>di Tal.Food"]
+  F --> G["Sesi selesai,<br/>meja kosong"]
 ```
 
 ## Instalasi
