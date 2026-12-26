@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { FOOD_SHOPS } from "@/data/foodMenu";
 import { formatRupiah } from "@/lib/domain/codes";
 import {
   FoodStatusSvg,
@@ -11,6 +13,7 @@ import {
 
 interface ShopOrderItem {
   id: string;
+  shopId?: string;
   name: string;
   price: number;
   qty: number;
@@ -37,8 +40,10 @@ interface StoredFoodOrder {
   payment_method?: string | null;
   payment_group?: string | null;
   payment_status?: string | null;
+  note?: string | null;
   status?: string;
   created_at: string;
+  items?: ShopOrderItem[];
   shop_orders?: ShopOrder[] | null;
 }
 
@@ -51,9 +56,61 @@ function normalizeStatus(raw?: string): FoodOrderStatus {
   return "diterima";
 }
 
-export function TalFoodHistoryPanel() {
+function extractBookingCode(order: StoredFoodOrder): string {
+  if (order.booking_code && order.booking_code.trim()) return order.booking_code.trim();
+  const m = order.note?.match(/Booking:\s*([A-Z0-9-]+)/i);
+  if (m?.[1]) return m[1].toUpperCase();
+  return "—";
+}
+
+function resolveShopOrders(order: StoredFoodOrder): ShopOrder[] {
+  if (Array.isArray(order.shop_orders) && order.shop_orders.length > 0) {
+    return order.shop_orders;
+  }
+  const shopMap = new Map(FOOD_SHOPS.map((s) => [s.id, s]));
+  const items = Array.isArray(order.items) ? order.items : [];
+  if (items.length > 0) {
+    const grouped = new Map<string, ShopOrder>();
+    for (const it of items) {
+      const sid = it.shopId ?? "official-rentalin";
+      const shop = shopMap.get(sid);
+      const existing = grouped.get(sid);
+      if (existing) {
+        existing.items.push(it);
+        existing.subtotalIdr += it.price * it.qty;
+      } else {
+        grouped.set(sid, {
+          shopId: sid,
+          shopName: shop?.name ?? "Official Rental.in",
+          eta: shop?.eta ?? "10–15 mnt",
+          subtotalIdr: it.price * it.qty,
+          status: normalizeStatus(order.status),
+          items: [it],
+        });
+      }
+    }
+    return Array.from(grouped.values());
+  }
+  return [
+    {
+      shopId: "official-rentalin",
+      shopName: "Official Rental.in",
+      eta: "10–15 mnt",
+      subtotalIdr: order.total_idr,
+      status: normalizeStatus(order.status),
+      items: [],
+    },
+  ];
+}
+
+export function TalFoodHistoryPanel({
+  initialOrderId = "",
+}: {
+  initialOrderId?: string;
+}) {
   const [orders, setOrders] = useState<StoredFoodOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedKey, setSelectedKey] = useState<string | null>(initialOrderId || null);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,12 +145,11 @@ export function TalFoodHistoryPanel() {
   }, []);
 
   const handleSetStatus = async (orderId: string, shopId: string, nextStatus: FoodOrderStatus) => {
-    // Optimistic UI update
     setOrders((prev) =>
       prev.map((o) => {
         const key = o.order_id ?? o.code;
         if (key !== orderId) return o;
-        const shops = Array.isArray(o.shop_orders) ? o.shop_orders : [];
+        const shops = resolveShopOrders(o);
         const updatedShops = shops.map((s) =>
           s.shopId === shopId ? { ...s, status: nextStatus } : s
         );
@@ -118,12 +174,13 @@ export function TalFoodHistoryPanel() {
         const nextList = list.map((o) => {
           const key = o.order_id ?? o.code;
           if (key !== orderId) return o;
-          const shops = Array.isArray(o.shop_orders) ? o.shop_orders : [];
+          const shops = resolveShopOrders(o);
           return {
             ...o,
             shop_orders: shops.map((s) =>
               s.shopId === shopId ? { ...s, status: nextStatus } : s
             ),
+            status: nextStatus,
           };
         });
         localStorage.setItem("talfood_demo_orders", JSON.stringify(nextList));
@@ -143,7 +200,7 @@ export function TalFoodHistoryPanel() {
 
   if (orders.length === 0) {
     return (
-      <div className="rounded-[20px] border border-[#232A38] bg-[#121722] px-6 py-12 text-center">
+      <div className="py-12 text-center">
         <p className="text-sm text-slate-300">Belum ada pesanan Tal.Food.</p>
         <Link
           href="/makanan"
@@ -155,158 +212,198 @@ export function TalFoodHistoryPanel() {
     );
   }
 
+  const activeOrder = selectedKey
+    ? orders.find((o) => (o.order_id ?? o.code) === selectedKey) ?? null
+    : null;
+
   return (
-    <div className="space-y-5">
-      {orders.map((order) => {
-        const orderKey = order.order_id ?? order.code;
-        const shopOrders: ShopOrder[] =
-          Array.isArray(order.shop_orders) && order.shop_orders.length > 0
-            ? order.shop_orders
-            : [
-                {
-                  shopId: "default",
-                  shopName: "Tal.Food",
-                  eta: "10–15 mnt",
-                  subtotalIdr: order.total_idr,
-                  status: normalizeStatus(order.status),
-                  items: [],
-                },
-              ];
-        const isUnpaid = order.payment_status !== "paid";
-
-        return (
-          <div
-            key={orderKey}
-            className="overflow-hidden rounded-[20px] border border-[#232A38] bg-[#121722]"
+    <AnimatePresence mode="wait">
+      {activeOrder ? (
+        <motion.div
+          key={`detail-${activeOrder.order_id ?? activeOrder.code}`}
+          initial={{ opacity: 0, x: 36 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 36 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-6"
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedKey(null)}
+            className="inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold text-[#38BDF8] hover:text-[#CFE8FF]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
-              <div>
-                <p className="font-mono text-xs font-extrabold text-[#38BDF8]">
-                  Order ID: {orderKey}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-400">
-                  Booking: <span className="font-mono font-bold text-white">{order.booking_code ?? "—"}</span>
-                  {" · "}
-                  {order.payment_group ?? "Pembayaran"}
-                  {isUnpaid && (
-                    <span className="ml-1.5 rounded-full bg-[#FFD60A]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#FFD60A]">
-                      Menunggu pembayaran
-                    </span>
-                  )}
-                </p>
-              </div>
-              <p className="font-mono text-sm font-extrabold text-white">
-                {formatRupiah(order.total_idr)}
-              </p>
-            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            Kembali ke Daftar Pesanan
+          </button>
 
-            <div className="divide-y divide-white/10">
-              {shopOrders.map((shop) => {
-                const st = normalizeStatus(shop.status);
-                const stepIdx = STATUS_STEPS.findIndex((s) => s.key === st);
-                const progressPct = ((stepIdx + 1) / STATUS_STEPS.length) * 100;
+          {resolveShopOrders(activeOrder).map((shop) => {
+            const st = normalizeStatus(shop.status);
+            const stepIdx = STATUS_STEPS.findIndex((s) => s.key === st);
+            const progressPct = ((stepIdx + 1) / STATUS_STEPS.length) * 100;
+            const orderKey = activeOrder.order_id ?? activeOrder.code;
 
-                return (
-                  <div key={shop.shopId} className="space-y-4 p-5">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-4">
-                        <div className="shrink-0 rounded-2xl border border-[#232A38] bg-[#0B0F17] p-2">
-                          <FoodStatusSvg status={st} />
-                        </div>
-                        <div>
-                          <h3 className="font-display text-base font-extrabold text-white">
-                            {shop.shopName}
-                          </h3>
-                          <p className="mt-0.5 text-xs font-bold text-[#FFD60A]">
-                            {STATUS_STEPS[stepIdx]?.label} · Estimasi {shop.eta}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-slate-400">
-                            {STATUS_STEPS[stepIdx]?.desc}
-                          </p>
-                        </div>
-                      </div>
-                      <p className="font-mono text-xs font-bold text-slate-300">
-                        Subtotal {formatRupiah(shop.subtotalIdr)}
-                      </p>
-                    </div>
+            return (
+              <div key={shop.shopId} className="space-y-5 border-b border-white/10 pb-8 last:border-b-0">
+                {/* Animasi besar di tengah tanpa outline/border, tepi feathered menyatu */}
+                <FoodStatusSvg status={st} hero={true} />
 
-                    {/* Garis progres 4 tahap */}
-                    <div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full transition-transform duration-500 origin-left"
-                          style={{
-                            width: "100%",
-                            transform: `scaleX(${progressPct / 100})`,
-                            background: "linear-gradient(90deg, #38BDF8 0%, #FFD60A 100%)",
-                          }}
-                        />
-                      </div>
-                      <div className="mt-2 grid grid-cols-4 gap-1 text-[10px] font-bold">
-                        {STATUS_STEPS.map((s, idx) => (
-                          <span
-                            key={s.key}
-                            className={
-                              idx <= stepIdx ? "text-[#FFD60A]" : "text-slate-500"
-                            }
-                          >
-                            {s.label}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                <div className="space-y-1 text-center">
+                  <h2 className="font-display text-2xl font-extrabold text-white">
+                    {STATUS_STEPS[stepIdx]?.label}
+                  </h2>
+                  <p className="text-xs font-bold text-[#FFD60A]">
+                    {shop.shopName} · Estimasi {shop.eta}
+                  </p>
+                  <p className="text-xs text-slate-300">
+                    {STATUS_STEPS[stepIdx]?.desc}
+                  </p>
+                </div>
 
-                    {shop.items.length > 0 && (
-                      <ul className="space-y-1 text-xs text-slate-300">
-                        {shop.items.map((it) => (
-                          <li key={it.id} className="flex justify-between gap-2">
-                            <span>
-                              {it.qty}× {it.name}
-                              {it.note ? (
-                                <span className="ml-1 text-slate-500">({it.note})</span>
-                              ) : null}
-                            </span>
-                            <span className="font-mono text-slate-400">
-                              {formatRupiah(it.price * it.qty)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {/* Mode Admin (demo) — HANYA muncul saat development */}
-                    {isDev && (
-                      <div className="rounded-xl border border-dashed border-[#38BDF8]/40 bg-[#0B0F17]/70 p-3">
-                        <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
-                          Mode Admin (demo) · Dev Only
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {STATUS_STEPS.map((s) => (
-                            <button
-                              key={s.key}
-                              type="button"
-                              onClick={() =>
-                                handleSetStatus(orderKey, shop.shopId, s.key)
-                              }
-                              className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
-                                st === s.key
-                                  ? "bg-[#FFD60A] text-[#0B0F17]"
-                                  : "bg-white/10 text-slate-200 hover:bg-white/20"
-                              }`}
-                            >
-                              {s.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                {/* Garis progres */}
+                <div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full origin-left rounded-full transition-transform duration-500"
+                      style={{
+                        width: "100%",
+                        transform: `scaleX(${progressPct / 100})`,
+                        background: "linear-gradient(90deg, #38BDF8 0%, #FFD60A 100%)",
+                      }}
+                    />
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </div>
+                  <div className="mt-2 grid grid-cols-4 gap-1 text-center text-[10px] font-bold">
+                    {STATUS_STEPS.map((s, idx) => (
+                      <span key={s.key} className={idx <= stepIdx ? "text-[#FFD60A]" : "text-slate-500"}>
+                        {s.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Rincian pesanan */}
+                <div className="space-y-2 border-t border-white/10 pt-4 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-400">Warung</span>
+                    <span className="font-bold text-white">{shop.shopName}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-400">Order ID</span>
+                    <span className="font-mono font-bold text-[#38BDF8]">{orderKey}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-400">Kode Booking</span>
+                    <span className="font-mono font-bold text-white">{extractBookingCode(activeOrder)}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-400">Pembayaran</span>
+                    <span className="font-bold text-white">
+                      {activeOrder.payment_group ?? "Pembayaran"} ·{" "}
+                      <span className="text-[#FFD60A]">
+                        {activeOrder.payment_status === "paid" ? "Lunas" : "Menunggu pembayaran"}
+                      </span>
+                    </span>
+                  </div>
+                  {shop.items.length > 0 && (
+                    <div className="space-y-1.5 border-t border-white/10 pt-3">
+                      {shop.items.map((it) => (
+                        <div key={it.id} className="flex justify-between gap-2 text-slate-200">
+                          <span>
+                            {it.qty}× {it.name}
+                            {it.note ? <span className="ml-1 text-slate-500">({it.note})</span> : null}
+                          </span>
+                          <span className="font-mono">{formatRupiah(it.price * it.qty)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-white/10 pt-2.5 text-sm font-extrabold">
+                    <span className="text-slate-200">Total</span>
+                    <span className="font-mono text-[#FFD60A]">{formatRupiah(shop.subtotalIdr)}</span>
+                  </div>
+                </div>
+
+                {/* Mode Admin (demo) dipindah ke paling bawah detail, HANYA saat development */}
+                {isDev && (
+                  <div className="pt-2">
+                    <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                      Mode Admin (demo) · Dev Only
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {STATUS_STEPS.map((s) => (
+                        <button
+                          key={s.key}
+                          type="button"
+                          onClick={() => handleSetStatus(orderKey, shop.shopId, s.key)}
+                          className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                            st === s.key
+                              ? "bg-[#FFD60A] text-[#0B0F17]"
+                              : "bg-white/10 text-slate-200 hover:bg-white/20"
+                          }`}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </motion.div>
+      ) : (
+        /* Daftar pesanan bergaya sama seperti Riwayat Pesanan Rental.in (tanpa card, divide-y) */
+        <motion.div
+          key="list-view"
+          initial={{ opacity: 0, x: -24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -24 }}
+          transition={{ duration: 0.22 }}
+          className="divide-y divide-white/10"
+        >
+          {orders.map((order) => {
+            const orderKey = order.order_id ?? order.code;
+            const bookingCode = extractBookingCode(order);
+            const shops = resolveShopOrders(order);
+            const title = shops.map((s) => s.shopName).join(" + ");
+            const mainStatus = normalizeStatus(shops[0]?.status);
+            const statusLabel =
+              STATUS_STEPS.find((s) => s.key === mainStatus)?.label ?? "Diterima";
+
+            return (
+              <button
+                key={orderKey}
+                type="button"
+                onClick={() => setSelectedKey(orderKey)}
+                className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left transition-colors hover:bg-white/[0.03]"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display truncate text-base font-extrabold text-white">
+                      {title}
+                    </h3>
+                    <span className="rounded-full bg-[#38BDF8]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#38BDF8]">
+                      {statusLabel}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-mono text-[11px] text-slate-400">
+                    {orderKey} · Booking: <span className="font-bold text-white">{bookingCode}</span>
+                  </p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-mono text-sm font-extrabold text-[#FFD60A]">
+                    {formatRupiah(order.total_idr)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-bold text-[#38BDF8]">
+                    Lihat Detail →
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

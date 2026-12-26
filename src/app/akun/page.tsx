@@ -23,6 +23,7 @@ function PesananContent() {
   const searchParams = useSearchParams();
   const notice = searchParams.get("notice");
   const authError = searchParams.get("auth_error");
+  const initialOrderId = searchParams.get("order") ?? "";
   const initialTab = searchParams.get("tab") === "talfood" ? "talfood" : "rental";
   const [historyTab, setHistoryTab] = useState<"rental" | "talfood">(initialTab);
 
@@ -114,7 +115,7 @@ function PesananContent() {
       </div>
 
       {historyTab === "talfood" ? (
-        <TalFoodHistoryPanel />
+        <TalFoodHistoryPanel initialOrderId={initialOrderId} />
       ) : (
         /* Daftar Pesanan Tersimpan (tanpa card) */
         <div>

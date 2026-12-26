@@ -1045,13 +1045,12 @@ function TalFoodContent() {
         } catch {
           // ignore storage quota errors
         }
-        setLastOrderSummary({
-          orderId: demoId,
-          bookingCode: effectiveBookingCode,
-          paymentLabel: payMeta.label,
-          totalIdr,
-        });
-        setConfirmed(true);
+        setCart({});
+        setShopNotes({});
+        setItemNotes({});
+        setSearch("");
+        setFilterKey("semua");
+        router.push(`/akun?tab=talfood&order=${encodeURIComponent(demoId)}`);
         return;
       }
       if (!res.ok || !json?.ok) {
@@ -1059,13 +1058,13 @@ function TalFoodContent() {
         setCheckoutError(msg);
         throw new Error(msg);
       }
-      setLastOrderSummary({
-        orderId: String(json.order?.order_id ?? json.order?.code ?? ""),
-        bookingCode: effectiveBookingCode,
-        paymentLabel: String(json.paymentLabel ?? payMeta.label),
-        totalIdr: Number(json.order?.total_idr ?? totalIdr),
-      });
-      setConfirmed(true);
+      const createdId = String(json.order?.order_id ?? json.order?.code ?? "");
+      setCart({});
+      setShopNotes({});
+      setItemNotes({});
+      setSearch("");
+      setFilterKey("semua");
+      router.push(`/akun?tab=talfood&order=${encodeURIComponent(createdId)}`);
     } catch (err) {
       const msg =
         err instanceof Error && err.message
