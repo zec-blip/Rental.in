@@ -41,32 +41,32 @@ export function AdminTodaySummary({
 
   return (
     <div className="space-y-4 border-b border-[#232A38] pb-6">
-      {/* Single flat summary row (NO cards, NO borders) */}
-      <div className="flex flex-wrap items-baseline gap-x-7 gap-y-2 text-xs">
-        <div>
-          <span className="text-[#8B93A3]">Omzet hari ini </span>
+      {/* Single flat summary row (NO cards, NO borders, uniform spacing, no stray colon) */}
+      <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2 text-xs">
+        <div className="inline-flex items-baseline gap-1.5">
+          <span className="text-[#8B93A3]">Omzet hari ini</span>
           <strong className="font-mono text-base font-bold text-white">
             {formatRupiah(revenueToday)}
           </strong>
-          <span className="ml-1.5 text-[11px] text-[#34D399]">{delta} vs kemarin</span>
+          <span className="text-[11px] text-[#34D399]">{delta} vs kemarin</span>
         </div>
 
-        <div>
-          <span className="text-[#8B93A3]">Meja </span>
+        <div className="inline-flex items-baseline gap-1.5">
+          <span className="text-[#8B93A3]">Meja</span>
           <strong className="font-mono text-sm font-bold text-[#38BDF8]">
             {occupied}/{totalStations}
           </strong>
         </div>
 
-        <div>
-          <span className="text-[#8B93A3]">Booking </span>
+        <div className="inline-flex items-baseline gap-1.5">
+          <span className="text-[#8B93A3]">Booking</span>
           <strong className="font-mono text-sm font-bold text-white">
             {todayBookingsCount}
           </strong>
         </div>
 
-        <div>
-          <span className="text-[#8B93A3]">Pesanan aktif </span>
+        <div className="inline-flex items-baseline gap-1.5">
+          <span className="text-[#8B93A3]">Pesanan aktif</span>
           <strong className="font-mono text-sm font-bold text-[#FFD60A]">
             {activeFoodCount}
           </strong>
@@ -75,9 +75,10 @@ export function AdminTodaySummary({
         <button
           type="button"
           onClick={onClickUnpaid}
-          className="cursor-pointer font-semibold text-[#F87171] hover:underline"
+          className="inline-flex cursor-pointer items-baseline gap-1.5 font-semibold text-[#F87171] hover:underline"
         >
-          Belum dibayar: <span className="font-mono font-bold">{unpaidCount}</span>
+          <span>Belum dibayar</span>
+          <strong className="font-mono text-sm font-bold">{unpaidCount}</strong>
         </button>
       </div>
 
