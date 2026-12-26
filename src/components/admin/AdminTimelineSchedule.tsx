@@ -34,7 +34,7 @@ export interface TimelineBooking {
 
 const START_HOUR = 10;
 const END_HOUR = 24;
-const HOUR_PX = 120; // Minimum 120px per 1 hour!
+const HOUR_PX = 140; // Minimum 140px per 1 hour!
 const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR + i);
 const GRID_WIDTH_PX = HOURS.length * HOUR_PX;
 
@@ -54,6 +54,7 @@ const COLOR_STYLES = {
   yellow: { bg: "rgba(255, 214, 10, 0.22)", text: "#FEF08A", dot: "#FFD60A" },
   green: { bg: "rgba(52, 211, 153, 0.22)", text: "#D1FAE5", dot: "#34D399" },
   red: { bg: "rgba(248, 113, 113, 0.22)", text: "#FEE2E2", dot: "#F87171" },
+  gray: { bg: "rgba(139, 147, 163, 0.18)", text: "#CBD5E1", dot: "#8B93A3" },
 };
 
 export function AdminTimelineSchedule({
@@ -131,10 +132,10 @@ export function AdminTimelineSchedule({
             <span className="h-2 w-2 rounded-full bg-[#FFD60A]" /> Akan datang
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#34D399]" /> Selesai
+            <span className="h-2 w-2 rounded-full bg-[#8B93A3]" /> Selesai
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#F87171]" /> Belum bayar
+            <span className="h-2 w-2 rounded-full bg-[#F87171]" /> Terlambat / Belum bayar
           </span>
         </div>
       </div>
@@ -201,7 +202,7 @@ export function AdminTimelineSchedule({
                           <div
                             key={st.id}
                             onClick={() => onSelectStation(st.id)}
-                            className={`grid h-12 cursor-pointer grid-cols-[156px_1fr] items-center transition-colors ${
+                            className={`grid h-14 cursor-pointer grid-cols-[156px_1fr] items-center transition-colors ${
                               isSelected ? "bg-[#171E2C]" : "hover:bg-[#121722]/60"
                             }`}
                           >
@@ -230,7 +231,7 @@ export function AdminTimelineSchedule({
                                 />
                               )}
 
-                              {/* Booking pill blocks (z-20, full name never cut into "h...") */}
+                              {/* Booking pill blocks: ALWAYS name + time inside, height 40px, padding 0 12px */}
                               {rowBookings.map((b) => {
                                 const bStartMin = Math.max(
                                   START_HOUR * 60,
@@ -242,53 +243,57 @@ export function AdminTimelineSchedule({
                                 );
                                 if (bEndMin <= bStartMin) return null;
                                 const leftPx = ((bStartMin - START_HOUR * 60) / 60) * HOUR_PX;
-                                const widthPx = Math.max(
-                                  24,
-                                  ((bEndMin - bStartMin) / 60) * HOUR_PX
-                                );
-                                const isNarrow = widthPx < 130;
+                                const rawWidthPx = ((bEndMin - bStartMin) / 60) * HOUR_PX;
+                                const widthPx = Math.max(112, rawWidthPx);
+
                                 const meta = getBookingDisplayStatus(b, serverNowMs);
-                                const c = COLOR_STYLES[meta.color];
-                                const labelText = `${b.customer_name} · ${formatTimeJkt(b.start_at)}–${formatTimeJkt(b.end_at)}`;
+                                const isPastOrDone = meta.key === "done" || meta.key === "expired";
+                                const isRedIssue = meta.key === "late" || meta.key === "unpaid";
+                                const c = isPastOrDone
+                                  ? COLOR_STYLES.gray
+                                  : isRedIssue
+                                    ? COLOR_STYLES.red
+                                    : COLOR_STYLES[meta.color];
+
+                                const timeStr = `${formatTimeJkt(b.start_at)}–${formatTimeJkt(b.end_at)}`;
+                                const displayName = b.customer_name || "Tamu";
+                                const statusSuffix = isPastOrDone
+                                  ? " · Selesai"
+                                  : isRedIssue
+                                    ? ` · ${meta.label}`
+                                    : "";
 
                                 return (
-                                  <div
+                                  <motion.button
                                     key={b.id}
-                                    style={{ left: `${leftPx}px` }}
-                                    className="absolute top-2 bottom-2 z-20 flex items-center gap-2"
+                                    type="button"
+                                    whileTap={{ scale: 0.96, transition: adminSpring.press }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onSelectStation(st.id);
+                                    }}
+                                    style={{
+                                      left: `${leftPx}px`,
+                                      width: `${widthPx}px`,
+                                      height: "40px",
+                                      padding: "0 12px",
+                                      backgroundColor: c.bg,
+                                      color: c.text,
+                                    }}
+                                    title={`${displayName} · ${timeStr} (${isPastOrDone ? "Selesai" : meta.label})`}
+                                    className="absolute top-1/2 z-20 flex -translate-y-1/2 cursor-pointer flex-col justify-center overflow-hidden rounded-[12px] text-left"
                                   >
-                                    <motion.button
-                                      type="button"
-                                      whileTap={{ scale: 0.96, transition: adminSpring.press }}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        onSelectStation(st.id);
-                                      }}
-                                      style={{
-                                        width: `${widthPx}px`,
-                                        backgroundColor: c.bg,
-                                        color: c.text,
-                                      }}
-                                      title={`${labelText} (${meta.label})`}
-                                      className="flex h-full cursor-pointer items-center gap-1.5 rounded-full px-3 text-left text-[11px] font-bold whitespace-nowrap"
+                                    <span className="relative z-10 truncate text-[13px] font-bold leading-tight text-white">
+                                      {displayName}
+                                    </span>
+                                    <span
+                                      className="relative z-10 truncate font-mono text-[11px] leading-tight opacity-90"
+                                      style={{ color: c.text }}
                                     >
-                                      <span
-                                        className="h-1.5 w-1.5 shrink-0 rounded-full"
-                                        style={{ backgroundColor: c.dot }}
-                                      />
-                                      {!isNarrow && (
-                                        <span className="font-mono">{labelText}</span>
-                                      )}
-                                    </motion.button>
-                                    {isNarrow && (
-                                      <span
-                                        className="whitespace-nowrap font-mono text-[11px] font-bold"
-                                        style={{ color: c.text }}
-                                      >
-                                        {labelText}
-                                      </span>
-                                    )}
-                                  </div>
+                                      {timeStr}
+                                      {statusSuffix}
+                                    </span>
+                                  </motion.button>
                                 );
                               })}
                             </div>
