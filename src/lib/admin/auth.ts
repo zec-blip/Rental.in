@@ -7,7 +7,7 @@ if (typeof window !== "undefined") {
   throw new Error("admin/auth.ts must only be imported on the server.");
 }
 
-export type AdminRole = "admin";
+export type AdminRole = "admin" | "demo";
 
 export interface AdminSession {
   userId: string;
@@ -19,8 +19,16 @@ export interface AdminSession {
 const SESSION_COOKIE = "rentalin_admin_exp";
 const MAX_SESSION_MS = 8 * 60 * 60 * 1000; // 8 hours
 
-function isAllowedAdminRole(raw?: string | null): boolean {
-  return raw === "admin";
+function isAllowedAdminRole(raw?: string | null): raw is AdminRole {
+  return raw === "admin" || raw === "demo";
+}
+
+export function maskPhoneNumber(raw?: string | null): string {
+  const s = String(raw ?? "").trim();
+  if (!s) return "—";
+  const digits = s.replace(/\s+/g, "");
+  if (digits.length <= 6) return "****";
+  return `${digits.slice(0, 4)}****${digits.slice(-3)}`;
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
@@ -50,14 +58,30 @@ export async function getAdminSession(): Promise<AdminSession | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!isAllowedAdminRole(profile?.role as string | undefined)) return null;
+  const role = profile?.role as string | undefined;
+  if (!isAllowedAdminRole(role)) return null;
 
   return {
     userId: user.id,
     email: user.email ?? "",
-    role: "admin",
-    displayName: String(profile?.display_name || "Admin"),
+    role,
+    displayName: String(profile?.display_name || (role === "demo" ? "Juri Demo" : "Admin")),
   };
+}
+
+export async function requireOwnerAdmin(): Promise<
+  { ok: true; session: AdminSession } | { ok: false; status: 401 | 403; error: string }
+> {
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth;
+  if (auth.session.role !== "admin") {
+    return {
+      ok: false,
+      status: 403,
+      error: "Aksi ini tidak diizinkan untuk akun demo.",
+    };
+  }
+  return auth;
 }
 
 export async function requireAdminSession(): Promise<

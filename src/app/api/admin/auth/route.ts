@@ -85,47 +85,50 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
 
   const role = String(profile?.role ?? "");
-  if (role !== "admin") {
+  if (role !== "admin" && role !== "demo") {
     await supabase.auth.signOut();
     await recordLoginFailure(ipKey);
     await recordLoginFailure(acctKey);
     return NextResponse.json({ ok: false, error: "Login gagal." }, { status: 401 });
   }
 
-  // Enforce TOTP MFA if enrolled in Supabase Auth
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  const totpFactor = factors?.totp?.find((f) => f.status === "verified");
-  if (totpFactor) {
-    if (!parsed.data.totpCode) {
-      return NextResponse.json(
-        { ok: false, mfaRequired: true, error: "Masukkan kode 6 digit dari aplikasi authenticator." },
-        { status: 401 }
-      );
-    }
-    const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({
-      factorId: totpFactor.id,
-    });
-    if (chErr || !challenge) {
-      await recordLoginFailure(acctKey);
-      return NextResponse.json({ ok: false, error: "Login gagal." }, { status: 401 });
-    }
-    const { error: vErr } = await supabase.auth.mfa.verify({
-      factorId: totpFactor.id,
-      challengeId: challenge.id,
-      code: parsed.data.totpCode,
-    });
-    if (vErr) {
-      await recordLoginFailure(acctKey);
-      return NextResponse.json({ ok: false, error: "Login gagal." }, { status: 401 });
+  // Enforce TOTP MFA ONLY for real owner ('admin') — 'demo' role skips 2FA
+  if (role === "admin") {
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const totpFactor = factors?.totp?.find((f) => f.status === "verified");
+    if (totpFactor) {
+      if (!parsed.data.totpCode) {
+        return NextResponse.json(
+          { ok: false, mfaRequired: true, error: "Masukkan kode 6 digit dari aplikasi authenticator." },
+          { status: 401 }
+        );
+      }
+      const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({
+        factorId: totpFactor.id,
+      });
+      if (chErr || !challenge) {
+        await recordLoginFailure(acctKey);
+        return NextResponse.json({ ok: false, error: "Login gagal." }, { status: 401 });
+      }
+      const { error: vErr } = await supabase.auth.mfa.verify({
+        factorId: totpFactor.id,
+        challengeId: challenge.id,
+        code: parsed.data.totpCode,
+      });
+      if (vErr) {
+        await recordLoginFailure(acctKey);
+        return NextResponse.json({ ok: false, error: "Login gagal." }, { status: 401 });
+      }
     }
   }
 
   await clearLoginFailures(ipKey);
   await clearLoginFailures(acctKey);
 
-  const displayName = String(profile?.display_name || "Admin");
+  const resolvedRole = role as "admin" | "demo";
+  const displayName = String(profile?.display_name || (resolvedRole === "demo" ? "Juri Demo" : "Admin"));
   await logAdminAction(
-    { userId: data.user.id, email, role: "admin", displayName },
+    { userId: data.user.id, email, role: resolvedRole, displayName },
     "LOGIN",
     "auth",
     data.user.id
@@ -133,6 +136,7 @@ export async function POST(request: NextRequest) {
 
   const res = NextResponse.json({
     ok: true,
+    role: resolvedRole,
     displayName,
   });
   res.cookies.set(createSessionExpiryCookie());

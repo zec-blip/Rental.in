@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { requireAdminSession } from "@/lib/admin/auth";
+import { maskPhoneNumber, requireAdminSession } from "@/lib/admin/auth";
 import {
   SHOP_NAME_MAP,
   extractBookingCodeFromNote,
@@ -62,6 +62,8 @@ export async function GET(request: NextRequest) {
     stationMap.set(String(s.id), String(s.name ?? "Meja"));
   }
 
+  const isDemo = auth.session.role === "demo";
+
   const bookingList = (bookings ?? []).map((b) => {
     const range = parseDuring(b.during);
     const startAt = range?.startIso ?? (typeof b.start_at === "string" ? b.start_at : "");
@@ -69,6 +71,7 @@ export async function GET(request: NextRequest) {
     const amountIdr = Number(b.amount_idr ?? b.total_price_idr ?? b.price_idr) || 0;
     return {
       ...b,
+      customer_phone: isDemo ? maskPhoneNumber(b.customer_phone as string | null) : b.customer_phone,
       start_at: startAt,
       end_at: endAt,
       start_ms: range?.startMs ?? (startAt ? Date.parse(startAt) : 0),
@@ -166,6 +169,7 @@ export async function GET(request: NextRequest) {
 
     return {
       ...f,
+      customer_phone: isDemo ? maskPhoneNumber(f.customer_phone as string | null) : f.customer_phone,
       status: normStatus,
       booking_code: bookingCode,
       payment_label: paymentLabel,
@@ -203,6 +207,7 @@ export async function GET(request: NextRequest) {
     ok: true,
     serverNow: now.toISOString(),
     todayJkt,
+    role: auth.session.role,
     displayName: auth.session.displayName,
     stats: {
       totalStations: stationList.length,
