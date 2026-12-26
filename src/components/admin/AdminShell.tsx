@@ -53,9 +53,7 @@ export function AdminShell({
       {/* PC Left Sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-[#232A38] bg-[#121722] p-3.5 md:flex">
         <div className="mb-5 flex items-center gap-2.5 border-b border-white/[0.06] px-2 pb-4 pt-1">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0B0F17]">
-            <Kosi size={26} mood="happy" />
-          </div>
+          <Kosi size={32} mood="happy" className="shrink-0" />
           <div className="min-w-0">
             <p className="font-display text-base font-extrabold leading-tight text-white">
               Rental.in <span className="text-[#FFD60A]">Admin</span>

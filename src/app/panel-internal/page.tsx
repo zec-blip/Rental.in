@@ -300,19 +300,11 @@ export default function InternalAdminPage() {
           className="pointer-events-none absolute -bottom-32 right-1/4 h-[300px] w-[420px] rounded-full bg-[#FFD60A]/[0.06] blur-[120px]"
         />
 
-        <div className="relative z-10 w-full max-w-[400px]">
+        <div className="relative z-10 w-full max-w-[360px]">
           {/* Brand header */}
-          <div className="mb-7 flex flex-col items-center text-center">
-            <div className="mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-[#121722] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.75)]">
-              <Kosi size={38} mood="happy" />
-            </div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8]/25 bg-[#38BDF8]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#7FE3FF]">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-              </svg>
-              Akses Terbatas Staf
-            </div>
-            <h1 className="mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight text-white">
+          <div className="mb-8 flex flex-col items-center text-center">
+            <Kosi size={56} mood="happy" />
+            <h1 className="mt-4 font-display text-[28px] font-extrabold leading-tight tracking-tight text-white">
               Rental.in <span className="text-[#FFD60A]">Admin</span>
             </h1>
             <p className="mt-1.5 max-w-[290px] text-[13px] leading-relaxed text-slate-400">
@@ -320,17 +312,8 @@ export default function InternalAdminPage() {
             </p>
           </div>
 
-          {/* Login card */}
-          <form
-            onSubmit={handleLogin}
-            className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#121722]/90 p-6 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-7"
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#38BDF8]/45 to-transparent"
-            />
-
-            <div className="space-y-4">
+          {/* Login form (no card wrapper) */}
+          <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label
                   htmlFor="admin-identifier"
@@ -472,7 +455,6 @@ export default function InternalAdminPage() {
                   </>
                 )}
               </button>
-            </div>
           </form>
 
           {/* Footer security meta */}
