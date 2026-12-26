@@ -1932,7 +1932,7 @@ export default function InternalAdminPage() {
                     <p className="text-xs font-bold text-[#8B93A3]">Belum ada booking</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  <div className="flex flex-wrap gap-4">
                     {filteredDashBookings.map((b) => {
                       const st = stations.find((x) => x.id === b.station_id);
                       const zone = getStationGroup(String(st?.name ?? b.station_name ?? ""), st?.type);

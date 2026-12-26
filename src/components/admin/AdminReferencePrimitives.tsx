@@ -233,7 +233,7 @@ export function BookingNotchCard({
           onClick();
         }
       }}
-      className="group relative h-[155px] w-full max-w-[230px] cursor-pointer overflow-hidden rounded-[18px] border border-[#232A38] bg-[#121722] text-left transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+      className="group relative h-[155px] w-[230px] shrink-0 cursor-pointer overflow-hidden rounded-[18px] border border-[#232A38] bg-[#121722] text-left transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
     >
       {/* Cover strip (75px) */}
       <div className="relative h-[75px] w-full overflow-hidden bg-[#14283A]">
