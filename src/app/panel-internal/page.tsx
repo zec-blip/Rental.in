@@ -394,7 +394,15 @@ export default function InternalAdminPage() {
     const activeDay = todayJkt || getDateJkt(serverNowMs);
     return stations.map((st) => {
       const relevant = bookings
-        .filter((b) => b.station_id === st.id && b.status !== "cancelled" && b.status !== "completed" && b.status !== "expired")
+        .filter(
+          (b) =>
+            b.station_id === st.id &&
+            b.status !== "cancelled" &&
+            b.status !== "done" &&
+            b.status !== "no_show" &&
+            b.status !== "completed" &&
+            b.status !== "expired"
+        )
         .sort((a, b) => a.start_ms - b.start_ms);
 
       // Currently playing (checked_in and not yet ended)
@@ -528,7 +536,8 @@ export default function InternalAdminPage() {
       if (
         b.payment_status !== "paid" &&
         b.status !== "cancelled" &&
-        b.status !== "completed" &&
+        b.status !== "done" &&
+        b.status !== "no_show" &&
         b.end_ms > serverNowMs
       ) {
         list.push({
@@ -1558,7 +1567,8 @@ export default function InternalAdminPage() {
                 <option value="pending">Menunggu bayar</option>
                 <option value="confirmed">Terkonfirmasi</option>
                 <option value="checked_in">Sedang main</option>
-                <option value="completed">Selesai</option>
+                <option value="done">Selesai</option>
+                <option value="no_show">Tidak datang</option>
                 <option value="cancelled">Dibatalkan</option>
               </select>
             </div>
@@ -1619,7 +1629,7 @@ export default function InternalAdminPage() {
                             Check-in
                           </button>
                         )}
-                        {b.status !== "cancelled" && b.status !== "completed" && (
+                        {b.status !== "cancelled" && b.status !== "done" && b.status !== "no_show" && (
                           <button
                             type="button"
                             onClick={() => {

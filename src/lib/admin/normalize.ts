@@ -100,11 +100,23 @@ export function formatWaitingDuration(createdIso: string, nowMs: number = Date.n
 export function normalizeFoodStatus(raw: unknown): NormalizedFoodStatus {
   const s = String(raw ?? "").toLowerCase().trim();
   if (s === "disiapkan" || s === "preparing") return "disiapkan";
-  if (s === "diantar" || s === "delivering") return "diantar";
+  if (s === "diantar" || s === "delivering" || s === "ready") return "diantar";
   if (s === "sampai" || s === "delivered" || s === "completed" || s === "done") return "sampai";
   if (s === "cancelled" || s === "canceled" || s === "batal") return "cancelled";
   // Map legacy 'pending', 'confirmed', 'new', '' -> 'diterima'
   return "diterima";
+}
+
+/**
+ * Map UI Indonesian food status to values accepted by Postgres
+ * constraint `food_orders_status_check` (pending, preparing, delivered, cancelled).
+ */
+export function toDbFoodStatus(uiStatus: NormalizedFoodStatus): "pending" | "preparing" | "delivered" | "cancelled" {
+  if (uiStatus === "disiapkan") return "preparing";
+  if (uiStatus === "diantar") return "preparing";
+  if (uiStatus === "sampai") return "delivered";
+  if (uiStatus === "cancelled") return "cancelled";
+  return "pending";
 }
 
 export function extractBookingCodeFromNote(note: unknown): string | null {

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { logAdminAction, requireAdminSession } from "@/lib/admin/auth";
-import { normalizeFoodStatus } from "@/lib/admin/normalize";
+import { normalizeFoodStatus, toDbFoodStatus } from "@/lib/admin/normalize";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const ORDER_FLOW = ["diterima", "disiapkan", "diantar", "sampai"] as const;
@@ -72,21 +72,25 @@ export async function PATCH(request: NextRequest) {
         : s
     );
 
+    const dbStatus = toDbFoodStatus(parsed.data.status);
     const { error } = await admin
       .from("food_orders")
-      .update({ shop_orders: updated, status: parsed.data.status })
+      .update({ shop_orders: updated, status: dbStatus })
       .eq("id", order.id);
 
     if (error) {
-      return NextResponse.json({ ok: false, error: "Gagal memperbarui status." }, { status: 400 });
+      return NextResponse.json(
+        { ok: false, error: `Gagal memperbarui status (${error.code}): ${error.message}` },
+        { status: 400 }
+      );
     }
   } else {
     // Fallback schema without shop_orders column: validate order-level sequential status
+    const curNorm = normalizeFoodStatus(order.status);
     if (parsed.data.status !== "cancelled") {
-      const curNorm = normalizeFoodStatus(order.status);
       const curIdx = ORDER_FLOW.indexOf(curNorm as (typeof ORDER_FLOW)[number]);
       const nextIdx = ORDER_FLOW.indexOf(parsed.data.status);
-      if (curIdx >= 0 && nextIdx !== curIdx + 1) {
+      if (curIdx >= 0 && nextIdx < curIdx) {
         return NextResponse.json(
           { ok: false, error: "Status pesanan hanya boleh maju berurutan." },
           { status: 400 }
@@ -94,13 +98,17 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    const dbStatus = toDbFoodStatus(parsed.data.status);
     const { error } = await admin
       .from("food_orders")
-      .update({ status: parsed.data.status })
+      .update({ status: dbStatus })
       .eq("id", order.id);
 
     if (error) {
-      return NextResponse.json({ ok: false, error: "Gagal memperbarui status." }, { status: 400 });
+      return NextResponse.json(
+        { ok: false, error: `Gagal memperbarui status (${error.code}): ${error.message}` },
+        { status: 400 }
+      );
     }
   }
 

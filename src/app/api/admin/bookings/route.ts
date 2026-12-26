@@ -6,7 +6,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const BookingActionSchema = z.object({
   bookingId: z.string().min(1),
-  action: z.enum(["mark_paid", "checkin", "complete", "cancel", "extend", "move"]),
+  action: z.enum(["mark_paid", "checkin", "complete", "cancel", "no_show", "extend", "move"]),
   reason: z.string().trim().max(240).optional(),
   extraMinutes: z.number().int().min(30).max(180).optional(),
   targetStationId: z.string().min(1).optional(),
@@ -55,7 +55,9 @@ export async function PATCH(request: NextRequest) {
   } else if (action === "checkin") {
     updates = { status: "checked_in" };
   } else if (action === "complete") {
-    updates = { status: "completed" };
+    updates = { status: "done" };
+  } else if (action === "no_show") {
+    updates = { status: "no_show" };
   } else if (action === "cancel") {
     updates = { status: "cancelled" };
   } else if (action === "extend") {
@@ -74,7 +76,7 @@ export async function PATCH(request: NextRequest) {
       .select("id, during, status")
       .eq("station_id", booking.station_id)
       .neq("id", booking.id)
-      .not("status", "in", "(cancelled,completed,expired)");
+      .in("status", ["pending", "confirmed", "checked_in"]);
 
     const conflict = (others ?? []).find((o) => {
       const r = parseDuring(o.during);
@@ -101,7 +103,7 @@ export async function PATCH(request: NextRequest) {
       .select("id, during, status")
       .eq("station_id", targetStationId)
       .neq("id", booking.id)
-      .not("status", "in", "(cancelled,completed,expired)");
+      .in("status", ["pending", "confirmed", "checked_in"]);
 
     const conflict = (others ?? []).find((o) => {
       const r = parseDuring(o.during);
@@ -120,7 +122,10 @@ export async function PATCH(request: NextRequest) {
 
   const { error } = await admin.from("bookings").update(updates).eq("id", booking.id);
   if (error) {
-    return NextResponse.json({ ok: false, error: "Gagal memperbarui booking." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: `Gagal memperbarui booking (${error.code}): ${error.message}` },
+      { status: 400 }
+    );
   }
 
   await logAdminAction(

@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     if (check.payload.k === "food_delivery") {
       const { error } = await admin
         .from("food_orders")
-        .update({ status: "sampai" })
+        .update({ status: "delivered" })
         .eq("code", check.payload.r);
       if (error) {
         return NextResponse.json(
