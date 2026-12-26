@@ -1914,15 +1914,6 @@ export default function InternalAdminPage() {
                       />
                     );
                   })}
-
-                  <button
-                    type="button"
-                    onClick={() => setSection("denah")}
-                    className="flex h-[144px] w-[170px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-[#232A38] bg-[#121722]/40 text-xs font-bold text-[#8B93A3] transition-colors hover:border-[#38BDF8]/60 hover:text-white"
-                  >
-                    <span className="text-xl leading-none">+</span>
-                    <span>Walk-in baru</span>
-                  </button>
                 </div>
               </section>
 

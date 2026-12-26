@@ -123,7 +123,13 @@ export function AdminShell({
           collapsed ? "w-[72px] p-3" : "w-[220px] p-4"
         }`}
       >
-        <div className="mb-5 flex items-center justify-between gap-2 px-1">
+        <div
+          className={`mb-5 flex px-1 ${
+            collapsed
+              ? "flex-col items-center gap-2.5"
+              : "items-center justify-between gap-2"
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-2.5">
             <Kosi size={28} mood="happy" className="shrink-0" />
             {!collapsed && (
