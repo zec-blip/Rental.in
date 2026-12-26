@@ -6,9 +6,12 @@ import { AdminQrScanner } from "@/components/admin/AdminQrScanner";
 import {
   BookingNotchCard,
   CancelReasonModal,
+  ConfirmPaymentModal,
   ZoneFolderCard,
   type ZoneKey,
 } from "@/components/admin/AdminReferencePrimitives";
+import { AdminReportView } from "@/components/admin/AdminReportView";
+import { AdminTodaySummary } from "@/components/admin/AdminTodaySummary";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   IconCrown,
@@ -223,6 +226,15 @@ export default function InternalAdminPage() {
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<AdminBooking | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
+  const [payTarget, setPayTarget] = useState<{
+    kind: "booking" | "food";
+    id: string;
+    code: string;
+    title: string;
+    amount: number;
+    methodLabel?: string;
+  } | null>(null);
+  const [payBusy, setPayBusy] = useState(false);
 
   // Tal.Food active status tab
   const [foodTab, setFoodTab] = useState<FoodTabKey>("diterima");
@@ -1243,6 +1255,45 @@ export default function InternalAdminPage() {
             : undefined
       }
     >
+      {/* Confirm Payment Modal Popup */}
+      <ConfirmPaymentModal
+        open={Boolean(payTarget)}
+        title={payTarget?.title ?? ""}
+        amountIdr={payTarget?.amount ?? 0}
+        methodLabel={payTarget?.methodLabel}
+        busy={payBusy}
+        onClose={() => setPayTarget(null)}
+        onConfirm={async () => {
+          if (!payTarget) return;
+          setPayBusy(true);
+          try {
+            if (payTarget.kind === "booking") {
+              await handleBookingAction(payTarget.id, "mark_paid");
+            } else {
+              const res = await fetch("/api/admin/food-orders", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  orderId: payTarget.code,
+                  action: "mark_paid",
+                  paymentMethod: "tunai",
+                }),
+              });
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok || !json.ok) {
+                setActionMsg(json.error ?? "Gagal menyimpan pembayaran.");
+              } else {
+                setActionMsg(`Pembayaran ${payTarget.code} dikonfirmasi LUNAS.`);
+                await loadData("dashboard");
+              }
+            }
+            setPayTarget(null);
+          } finally {
+            setPayBusy(false);
+          }
+        }}
+      />
+
       {/* Cancel Reason Modal Popup (replaces window.prompt) */}
       <CancelReasonModal
         open={Boolean(cancelTarget)}
@@ -1559,6 +1610,47 @@ export default function InternalAdminPage() {
                 </div>
               </div>
 
+              {/* Row 1.5: Flat KPI summary + 140px hourly revenue chart (ZERO cards/borders) */}
+              {(() => {
+                const yKey = getDateJkt(baseMs - 86400000);
+                const revYesterday =
+                  bookings
+                    .filter((b) => b.payment_status === "paid" && getDateJkt(b.start_at || b.created_at) === yKey)
+                    .reduce((s, b) => s + b.amount_idr, 0) +
+                  foodOrders
+                    .filter((f) => f.payment_status === "paid" && getDateJkt(f.created_at) === yKey)
+                    .reduce((s, f) => s + f.total_idr, 0);
+                const hourlyHours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+                const hourlyData = hourlyHours.map((h) => {
+                  const ps = bookings
+                    .filter((b) => b.payment_status === "paid" && getDateJkt(b.start_at || b.created_at) === baseDateStr)
+                    .filter((b) => b.start_at && Number(formatTimeJkt(b.start_at).slice(0, 2)) === h)
+                    .reduce((s, b) => s + b.amount_idr, 0);
+                  const fd = foodOrders
+                    .filter((f) => f.payment_status === "paid" && getDateJkt(f.created_at) === baseDateStr)
+                    .filter((f) => Number(formatTimeJkt(f.created_at).slice(0, 2)) === h)
+                    .reduce((s, f) => s + f.total_idr, 0);
+                  return { label: `${String(h).padStart(2, "0")}`, total: ps + fd };
+                });
+                const unpaidCnt =
+                  bookings.filter((b) => b.payment_status !== "paid" && b.status !== "cancelled" && b.status !== "done").length +
+                  foodOrders.filter((f) => f.payment_status !== "paid" && f.status !== "cancelled").length;
+
+                return (
+                  <AdminTodaySummary
+                    revenueToday={stats.psRevenueToday + stats.foodRevenueToday}
+                    revenueYesterday={revYesterday}
+                    occupied={playingNow.length}
+                    totalStations={stats.totalStations}
+                    todayBookingsCount={stats.todayBookingsCount}
+                    activeFoodCount={activeFoodCountTab}
+                    unpaidCount={unpaidCnt}
+                    hourlyData={hourlyData}
+                    onClickUnpaid={() => setDashPayFilter("unpaid")}
+                  />
+                );
+              })()}
+
               {/* Row 2: Folders (3 SVG curved-tab folders + 1 dashed "Walk-in baru") */}
               <section className="space-y-3">
                 <div className="flex items-center gap-2">
@@ -1659,6 +1751,61 @@ export default function InternalAdminPage() {
                   </div>
                 )}
               </section>
+
+              {/* Row 4: Flat side-by-side "Perlu tindakan" & "Aktivitas terbaru" (NO cards, NO borders) */}
+              <div className="grid grid-cols-1 gap-8 border-t border-[#232A38] pt-6 lg:grid-cols-2">
+                <section>
+                  <div className="mb-3 flex items-center gap-2">
+                    <h2 className="text-[18px] font-bold text-white">Perlu tindakan</h2>
+                    <span className="font-mono text-xs font-bold text-[#F87171]">
+                      {needActionItems.length}
+                    </span>
+                  </div>
+                  {needActionItems.length === 0 ? (
+                    <p className="py-4 text-xs text-[#8B93A3]">Tidak ada yang perlu dikerjakan.</p>
+                  ) : (
+                    <div className="divide-y divide-[#232A38]">
+                      {needActionItems.slice(0, 6).map((item) => (
+                        <div key={item.id} className="flex items-center justify-between gap-3 py-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-white">{item.title}</p>
+                            <p className="text-[11px] text-[#8B93A3]">{item.subtitle}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={item.onClick}
+                            className="shrink-0 cursor-pointer rounded-full bg-[#FFD60A] px-3.5 py-1.5 text-[11px] font-extrabold text-[#0B0F17]"
+                          >
+                            {item.cta}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section>
+                  <h2 className="mb-3 text-[18px] font-bold text-white">Aktivitas terbaru</h2>
+                  {auditLogs.length === 0 ? (
+                    <p className="py-4 text-xs text-[#8B93A3]">
+                      Belum ada aktivitas baru. Buka Log Aktivitas untuk memuat riwayat.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#232A38]">
+                      {auditLogs.slice(0, 6).map((l) => (
+                        <div key={l.id} className="flex items-center justify-between gap-3 py-3 text-xs">
+                          <span className="truncate text-slate-200">
+                            <strong className="text-[#38BDF8]">{l.action}</strong> · {l.entity} {l.entity_id ?? ""}
+                          </span>
+                          <span className="shrink-0 font-mono text-[11px] text-[#8B93A3]">
+                            {formatTimeJkt(l.created_at)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
           );
         })()}
@@ -1806,8 +1953,8 @@ export default function InternalAdminPage() {
             </div>
           </div>
 
-          {/* Status tabs with counts */}
-          <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-[#232A38] bg-[#121722] p-1.5">
+          {/* Status tabs (flat underline, zero wrapping card) */}
+          <div className="flex flex-wrap items-center gap-6 border-b border-[#232A38]">
             {FOOD_TABS.map((t) => {
               const activeTab = foodTab === t.key;
               const cnt = foodCounts[t.key];
@@ -1816,119 +1963,118 @@ export default function InternalAdminPage() {
                   key={t.key}
                   type="button"
                   onClick={() => setFoodTab(t.key)}
-                  className={`flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-xs font-extrabold transition-colors sm:flex-row sm:gap-2 ${
-                    activeTab
-                      ? "bg-[#FFD60A] text-[#0B0F17]"
-                      : "text-slate-300 hover:bg-white/5"
+                  className={`relative flex cursor-pointer items-center gap-2 pb-3 text-sm font-bold transition-colors ${
+                    activeTab ? "text-white" : "text-[#8B93A3] hover:text-white"
                   }`}
                 >
                   <span>{t.label}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-black ${
-                      activeTab ? "bg-[#0B0F17]/15 text-[#0B0F17]" : "bg-white/10 text-slate-200"
-                    }`}
-                  >
-                    {cnt}
-                  </span>
+                  <span className="font-mono text-xs text-[#8B93A3]">{cnt}</span>
+                  {activeTab && (
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#FFD60A]" />
+                  )}
                 </button>
               );
             })}
           </div>
 
-          {/* Cards for selected status tab */}
+          {/* Flat row list per order (NO cards, NO nested boxes) */}
           {(() => {
             const tabMeta = FOOD_TABS.find((t) => t.key === foodTab)!;
             const visible = flatFoodEntries.filter(({ shop }) => shop.status === foodTab);
             if (visible.length === 0) {
               return (
-                <div className="rounded-2xl border border-dashed border-white/10 bg-[#121722]/50 py-12 text-center text-sm font-medium text-slate-400">
+                <p className="py-12 text-center text-sm text-[#8B93A3]">
                   Tidak ada pesanan di status <strong className="text-white">{tabMeta.label}</strong>.
-                </div>
+                </p>
               );
             }
             return (
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                {visible.map(({ order, shop }) => (
-                  <div
-                    key={`${order.code}-${shop.shopId}`}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-[#232A38] bg-[#121722] p-4"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="font-display text-base font-extrabold text-white">
+              <div className="divide-y divide-[#232A38]">
+                {visible.map(({ order, shop }) => {
+                  const isPaid = order.payment_status === "paid";
+                  const orderAmt = shop.subtotal || order.total_idr;
+                  const cleanNote =
+                    shop.note ||
+                    (order.note && !/^Booking:/i.test(order.note) ? order.note : "");
+                  return (
+                    <div
+                      key={`${order.code}-${shop.shopId}`}
+                      className="flex flex-col justify-between gap-4 py-4 md:flex-row md:items-center"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                          <span className="font-display text-lg font-bold text-white">
+                            {order.station_name ?? "Meja"}
+                          </span>
+                          <span className="text-xs font-semibold text-[#38BDF8]">
                             {shop.shopName}
-                          </p>
-                          <p className="text-xs font-semibold text-[#38BDF8]">
-                            {order.station_name ?? "Meja"} · {order.customer_name || "Pelanggan"}
-                          </p>
+                          </span>
+                          <span className="font-mono text-[11px] text-[#8B93A3]">
+                            {order.code} · {formatWaitingDuration(order.created_at, serverNowMs)}
+                          </span>
                         </div>
-                        <div className="text-right">
-                          <p className="font-mono text-[11px] font-bold text-slate-300">
-                            {order.code}
+                        <p className="text-xs text-slate-200">
+                          {(shop.items ?? [])
+                            .map((it) => `${it.qty ?? 1}× ${it.name}`)
+                            .join(", ") || "Rincian item tidak tercatat."}
+                        </p>
+                        {cleanNote && (
+                          <p className="text-[11px] text-[#FFD60A]">
+                            Catatan: {cleanNote}
                           </p>
-                          <p className="text-[11px] text-amber-300">
-                            {formatWaitingDuration(order.created_at, serverNowMs)}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Item list */}
-                      <div className="space-y-1 rounded-xl bg-[#0B0F17] p-3 text-xs">
-                        {(shop.items ?? []).length === 0 ? (
-                          <p className="text-slate-400">Rincian item tidak tercatat.</p>
-                        ) : (
-                          (shop.items ?? []).map((it, idx) => (
-                            <div key={idx} className="flex justify-between gap-2">
-                              <span className="text-slate-200">
-                                <strong className="font-mono text-[#FFD60A]">{it.qty ?? 1}×</strong>{" "}
-                                {it.name}
-                              </span>
-                              <span className="font-mono text-slate-400">
-                                {formatRupiah((Number(it.price) || 0) * (Number(it.qty) || 1))}
-                              </span>
-                            </div>
-                          ))
                         )}
                       </div>
 
-                      {(shop.note || order.note) && (
-                        <p className="text-[11px] text-slate-400">
-                          Catatan: <span className="text-slate-200">{shop.note || order.note}</span>
-                        </p>
-                      )}
+                      <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                        <div className="text-left md:text-right">
+                          <p className="font-mono text-sm font-bold text-white">
+                            {formatRupiah(orderAmt)}
+                          </p>
+                          <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: isPaid ? "#34D399" : "#F87171" }}
+                            />
+                            <span style={{ color: isPaid ? "#34D399" : "#F87171" }}>
+                              {isPaid ? "Lunas" : "Belum bayar"}
+                            </span>
+                          </p>
+                        </div>
 
-                      <div className="flex items-center justify-between text-xs">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                            order.payment_status === "paid"
-                              ? "bg-emerald-500/15 text-emerald-300"
-                              : "bg-amber-500/15 text-amber-300"
-                          }`}
-                        >
-                          {order.payment_status === "paid"
-                            ? "Lunas"
-                            : `Belum bayar (${order.payment_label ?? "Tunai"})`}
-                        </span>
-                        <span className="font-mono text-sm font-extrabold text-white">
-                          {formatRupiah(shop.subtotal || order.total_idr)}
-                        </span>
+                        {!isPaid && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPayTarget({
+                                kind: "food",
+                                id: order.id,
+                                code: order.code,
+                                title: `${shop.shopName} · ${order.station_name ?? "Meja"} (${order.code})`,
+                                amount: orderAmt,
+                                methodLabel: order.payment_label ?? "tunai",
+                              })
+                            }
+                            className="h-10 cursor-pointer rounded-full bg-[#FFD60A] px-4 text-xs font-extrabold text-[#0B0F17]"
+                          >
+                            Terima pembayaran {formatRupiah(orderAmt)}
+                          </button>
+                        )}
+
+                        {tabMeta.next && tabMeta.cta && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleFoodStatus(order.code, shop.shopId, tabMeta.next!)
+                            }
+                            className="h-10 cursor-pointer rounded-full bg-[#CFE8FF] px-4 text-xs font-extrabold text-[#0B0F17]"
+                          >
+                            {tabMeta.cta}
+                          </button>
+                        )}
                       </div>
                     </div>
-
-                    {tabMeta.next && tabMeta.cta && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleFoodStatus(order.code, shop.shopId, tabMeta.next!)
-                        }
-                        className="h-11 w-full cursor-pointer rounded-xl bg-[#38BDF8] text-sm font-extrabold text-[#0B0F17] transition-all hover:brightness-105 active:scale-[0.99]"
-                      >
-                        {tabMeta.cta} →
-                      </button>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             );
           })()}
@@ -2102,74 +2248,72 @@ export default function InternalAdminPage() {
         </div>
       )}
 
-      {/* 8. PELANGGAN */}
+      {/* 8. PELANGGAN (flat hairline list, no card) */}
       {section === "pelanggan" && (
         <div className="space-y-4">
-          <h1 className="font-display text-2xl font-extrabold">Riwayat Pelanggan</h1>
-          <div className="divide-y divide-white/[0.06] rounded-2xl border border-[#232A38] bg-[#121722] px-4 text-xs">
-            {bookings.slice(0, 40).map((b) => (
-              <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <span>
-                  <strong className="text-white">{b.customer_name}</strong> ·{" "}
-                  <span className="text-slate-400">{b.customer_phone ?? "—"}</span>
-                </span>
-                <span className="font-mono text-[#38BDF8]">
-                  {b.code} ({b.status})
-                </span>
-              </div>
-            ))}
+          <h1 className="font-display text-[28px] font-bold">Riwayat Pelanggan</h1>
+          <div className="divide-y divide-[#232A38] border-t border-[#232A38] text-xs">
+            {bookings.slice(0, 40).map((b) => {
+              const meta = getBookingDisplayStatus(b, serverNowMs);
+              return (
+                <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3.5">
+                  <span>
+                    <strong className="text-white">{b.customer_name}</strong> ·{" "}
+                    <span className="font-mono text-[#8B93A3]">{b.customer_phone ?? "—"}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-2 font-mono">
+                    <span className="text-[#38BDF8]">{b.code}</span>
+                    <span className="inline-flex items-center gap-1 font-sans font-semibold text-slate-300">
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{
+                          backgroundColor:
+                            meta.color === "green"
+                              ? "#34D399"
+                              : meta.color === "blue"
+                                ? "#38BDF8"
+                                : meta.color === "red"
+                                  ? "#F87171"
+                                  : "#FFD60A",
+                        }}
+                      />
+                      {meta.label}
+                    </span>
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* 9. LAPORAN & CSV */}
+      {/* 9. LAPORAN (Recharts, card-less, border-less) */}
       {section === "laporan" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="font-display text-2xl font-extrabold">Omzet &amp; Ekspor CSV</h1>
-            <button
-              type="button"
-              onClick={exportCsv}
-              className="cursor-pointer rounded-xl bg-[#FFD60A] px-5 py-2.5 text-xs font-extrabold text-[#0B0F17]"
-            >
-              Unduh CSV
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-[#232A38] bg-[#121722] p-5">
-              <p className="text-xs text-slate-400">Pendapatan PS (Hari Ini)</p>
-              <p className="mt-1 font-mono text-2xl font-extrabold text-[#38BDF8]">
-                {formatRupiah(stats.psRevenueToday)}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[#232A38] bg-[#121722] p-5">
-              <p className="text-xs text-slate-400">Pendapatan Tal.Food (Hari Ini)</p>
-              <p className="mt-1 font-mono text-2xl font-extrabold text-[#FFD60A]">
-                {formatRupiah(stats.foodRevenueToday)}
-              </p>
-            </div>
-          </div>
-        </div>
+        <AdminReportView
+          bookings={bookings}
+          foodOrders={foodOrders}
+          todayJkt={todayJkt}
+        />
       )}
 
-      {/* 10. LOG AKTIVITAS */}
+      {/* 10. LOG AKTIVITAS (flat hairline list, no card) */}
       {section === "log" && (
         <div className="space-y-4">
-          <h1 className="font-display text-2xl font-extrabold">Log Aktivitas Admin</h1>
-          <div className="divide-y divide-white/[0.06] rounded-2xl border border-[#232A38] bg-[#121722] px-4 text-xs">
+          <h1 className="font-display text-[28px] font-bold">Log Aktivitas</h1>
+          <div className="divide-y divide-[#232A38] border-t border-[#232A38] text-xs">
             {auditLogs.map((l) => (
-              <div key={l.id} className="flex flex-wrap justify-between gap-2 py-3">
+              <div key={l.id} className="flex flex-wrap justify-between gap-2 py-3.5">
                 <span>
                   <strong className="text-[#FFD60A]">{l.actor_role}</strong> · {l.action} ({l.entity}{" "}
                   {l.entity_id ?? ""})
                 </span>
-                <span className="font-mono text-slate-400">
+                <span className="font-mono text-[#8B93A3]">
                   {new Date(l.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}
                 </span>
               </div>
             ))}
             {auditLogs.length === 0 && (
-              <p className="py-8 text-center text-slate-400">Belum ada log tercatat.</p>
+              <p className="py-8 text-center text-[#8B93A3]">Belum ada log tercatat.</p>
             )}
           </div>
         </div>

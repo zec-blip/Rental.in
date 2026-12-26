@@ -41,11 +41,11 @@ export function ZoneFolderCard({
     <button
       type="button"
       onClick={onClick}
-      className={`group relative h-[135px] w-[215px] shrink-0 cursor-pointer text-left transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 ${
-        active ? "ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#0B0F17] rounded-[18px]" : ""
+      className={`group relative h-[135px] w-[215px] shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left outline-none ring-0 transition-transform duration-150 ${
+        active ? "-translate-y-1" : "hover:-translate-y-0.5 active:translate-y-0"
       }`}
     >
-      {/* Exact SVG curved-tab folder with back peeking layer */}
+      {/* Exact SVG curved-tab folder with back peeking layer (ZERO border/outline/ring) */}
       <svg
         viewBox="0 0 215 135"
         className="absolute inset-0 h-full w-full"
@@ -60,18 +60,24 @@ export function ZoneFolderCard({
         {/* Main front folder body with smooth S-curve tab */}
         <path
           d="M2 24 C2 15.2 9.2 8 18 8 H72 C82 8 86 22 98 22 H197 C205.8 22 213 29.2 213 38 V117 C213 126.9 204.9 135 195 135 H20 C10.1 135 2 126.9 2 117 Z"
-          fill={palette.body}
-          stroke="#232A38"
-          strokeWidth="1"
+          fill={active ? palette.tab : palette.body}
         />
       </svg>
 
       {/* Content overlay */}
       <div className="relative z-10 flex h-full flex-col justify-between px-4 pt-8 pb-3.5">
         <div className="flex items-start justify-between gap-2">
-          <span className="font-mono text-[13px] font-bold leading-snug text-white">
-            {zone}
-          </span>
+          <div>
+            <span className="font-mono text-[13px] font-bold leading-snug text-white group-focus-visible:underline">
+              {zone}
+            </span>
+            {active && (
+              <span
+                className="mt-1 block h-0.5 w-8 rounded-full"
+                style={{ backgroundColor: palette.accent }}
+              />
+            )}
+          </div>
           <span
             aria-hidden="true"
             className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-xs font-bold text-slate-300"
@@ -353,6 +359,71 @@ export function CancelReasonModal({
             className="h-10 cursor-pointer rounded-full bg-[#F87171] px-5 text-xs font-extrabold text-[#0B0F17] disabled:opacity-40"
           >
             {busy ? "Membatalkan..." : "Konfirmasi Batal"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmPaymentModal({
+  open,
+  title,
+  amountIdr,
+  methodLabel,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  title: string;
+  amountIdr: number;
+  methodLabel?: string;
+  busy?: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  if (!open) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+      className="fixed inset-0 z-[210] flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm space-y-4 rounded-[18px] bg-[#121722] p-6 shadow-2xl"
+      >
+        <div>
+          <h3 className="text-base font-extrabold text-white">Konfirmasi Pembayaran</h3>
+          <p className="mt-1 text-xs text-[#8B93A3]">{title}</p>
+        </div>
+
+        <p className="text-sm font-semibold leading-relaxed text-white">
+          Sudah terima uang{" "}
+          <span className="font-mono font-extrabold text-[#FFD60A]">
+            {formatRupiah(amountIdr)}
+          </span>{" "}
+          {methodLabel ? methodLabel.toLowerCase() : "tunai"}?
+        </p>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-10 cursor-pointer rounded-full bg-white/10 px-5 text-xs font-bold text-slate-200 hover:bg-white/15"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className="h-10 cursor-pointer rounded-full bg-[#34D399] px-5 text-xs font-extrabold text-[#0B0F17] disabled:opacity-50"
+          >
+            {busy ? "Menyimpan..." : "Ya, sudah dibayar"}
           </button>
         </div>
       </div>

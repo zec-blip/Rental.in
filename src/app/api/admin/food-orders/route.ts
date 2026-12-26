@@ -9,7 +9,9 @@ const ORDER_FLOW = ["diterima", "disiapkan", "diantar", "sampai"] as const;
 const UpdateFoodStatusSchema = z.object({
   orderId: z.string().min(2),
   shopId: z.string().min(1).optional(),
-  status: z.enum([...ORDER_FLOW, "cancelled"]),
+  action: z.enum(["status", "mark_paid"]).default("status"),
+  status: z.enum([...ORDER_FLOW, "cancelled"]).optional(),
+  paymentMethod: z.string().trim().max(40).optional(),
   reason: z.string().trim().max(200).optional(),
 });
 
@@ -27,6 +29,43 @@ export async function PATCH(request: NextRequest) {
   const parsed = UpdateFoodStatusSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Data status tidak valid." }, { status: 400 });
+  }
+
+  if (parsed.data.action === "mark_paid") {
+    const nowIso = new Date().toISOString();
+    const { error: payErr } = await admin
+      .from("food_orders")
+      .update({
+        payment_status: "paid",
+        payment_method: parsed.data.paymentMethod ?? "tunai",
+        paid_at: nowIso,
+        paid_by: auth.session.displayName || auth.session.userId,
+      })
+      .eq("id", order.id);
+
+    if (payErr) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            payErr.code === "PGRST204" || /column .* does not exist/i.test(payErr.message)
+              ? "Kolom pembayaran belum tersedia di database. Jalankan migrasi 0013_food_orders_payment.sql dulu."
+              : `Gagal menyimpan pembayaran (${payErr.code}): ${payErr.message}`,
+        },
+        { status: 400 }
+      );
+    }
+
+    await logAdminAction(auth.session, "FOOD_MARK_PAID", "food_orders", parsed.data.orderId, {
+      method: parsed.data.paymentMethod ?? "tunai",
+      paidAt: nowIso,
+      paidBy: auth.session.displayName || auth.session.userId,
+    });
+    return NextResponse.json({ ok: true, paid: true });
+  }
+
+  if (!parsed.data.status) {
+    return NextResponse.json({ ok: false, error: "Status wajib diisi." }, { status: 400 });
   }
 
   if (parsed.data.status === "cancelled" && !parsed.data.reason) {
