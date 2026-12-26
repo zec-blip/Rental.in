@@ -8,25 +8,27 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 const ActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("staff_request"),
-    bookingCode: z.string().trim().min(4).max(12),
-    requestType: z.string().trim().min(2).max(60),
+    bookingCode: z.string().trim().min(4).max(24),
+    requestType: z.enum(["stik_tambahan", "ganti_game", "kendala_teknis", "panggil_staf"]),
     note: z.string().trim().max(200).optional(),
   }),
   z.object({
     action: z.literal("match_record"),
-    bookingCode: z.string().trim().min(4).max(12),
+    bookingCode: z.string().trim().min(4).max(24),
     gameTitle: z.string().trim().min(1).max(80),
-    playerA: z.string().trim().min(1).max(32),
+    playerA: z.string().trim().min(1).max(16),
     scoreA: z.number().int().min(0).max(999),
-    playerB: z.string().trim().min(1).max(32),
+    playerB: z.string().trim().min(1).max(16),
     scoreB: z.number().int().min(0).max(999),
   }),
 ]);
 
-async function resolveCheckedInBooking(code: string) {
+async function resolveBookingAccess(code: string) {
   const supabase = await getSupabaseServerClient();
   const admin = getSupabaseAdminClient();
-  if (!supabase || !admin) return { error: "Server Supabase belum lengkap.", status: 500 as const };
+  if (!supabase || !admin) {
+    return { error: "Server Supabase belum lengkap.", status: 500 as const };
+  }
 
   const {
     data: { user },
@@ -59,7 +61,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Kode wajib diisi." }, { status: 400 });
   }
 
-  const resolved = await resolveCheckedInBooking(code);
+  const resolved = await resolveBookingAccess(code);
   if ("error" in resolved) {
     return NextResponse.json({ ok: false, error: resolved.error }, { status: resolved.status });
   }
@@ -71,13 +73,13 @@ export async function GET(request: NextRequest) {
       .select("*")
       .eq("booking_id", booking.id)
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(15),
     admin
       .from("match_records")
       .select("*")
       .eq("booking_id", booking.id)
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(30),
   ]);
 
   return NextResponse.json({
@@ -104,7 +106,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const resolved = await resolveCheckedInBooking(parsed.data.bookingCode);
+  const resolved = await resolveBookingAccess(parsed.data.bookingCode);
   if ("error" in resolved) {
     return NextResponse.json({ ok: false, error: resolved.error }, { status: resolved.status });
   }
@@ -118,6 +120,22 @@ export async function POST(request: NextRequest) {
   }
 
   if (parsed.data.action === "staff_request") {
+    // Prevent duplicate rapid spam of the same open request type
+    const { data: openExisting } = await admin
+      .from("staff_requests")
+      .select("id, status")
+      .eq("booking_id", booking.id)
+      .eq("request_type", parsed.data.requestType)
+      .in("status", ["pending", "in_progress"])
+      .limit(1);
+
+    if (openExisting && openExisting.length > 0) {
+      return NextResponse.json(
+        { ok: false, error: "Permintaan yang sama sedang diproses staf." },
+        { status: 409 }
+      );
+    }
+
     const { data, error } = await admin
       .from("staff_requests")
       .insert({
@@ -154,3 +172,30 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ ok: true, match: data });
 }
 
+export async function DELETE(request: NextRequest) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ ok: false, error: "Mode demo lokal." }, { status: 501 });
+  }
+  const code = request.nextUrl.searchParams.get("code")?.trim();
+  const matchId = request.nextUrl.searchParams.get("matchId")?.trim();
+  if (!code || !matchId) {
+    return NextResponse.json({ ok: false, error: "Parameter tidak lengkap." }, { status: 400 });
+  }
+
+  const resolved = await resolveBookingAccess(code);
+  if ("error" in resolved) {
+    return NextResponse.json({ ok: false, error: resolved.error }, { status: resolved.status });
+  }
+
+  const { admin, booking } = resolved;
+  const { error } = await admin
+    .from("match_records")
+    .delete()
+    .eq("id", matchId)
+    .eq("booking_id", booking.id);
+
+  if (error) {
+    return NextResponse.json({ ok: false, error: "Gagal membatalkan catatan skor." }, { status: 400 });
+  }
+  return NextResponse.json({ ok: true });
+}

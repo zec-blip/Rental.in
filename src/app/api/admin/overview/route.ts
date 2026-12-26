@@ -45,12 +45,13 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   const todayJkt = getTodayJkt(now);
 
-  const [{ data: stations }, { data: bookings }, { data: foodOrders }, { data: games }] =
+  const [{ data: stations }, { data: bookings }, { data: foodOrders }, { data: games }, { data: staffReqs }] =
     await Promise.all([
       admin.from("stations").select("*"),
       admin.from("bookings").select("*").order("created_at", { ascending: false }).limit(200),
       admin.from("food_orders").select("*").order("created_at", { ascending: false }).limit(100),
       admin.from("games").select("*").order("title"),
+      admin.from("staff_requests").select("*").order("created_at", { ascending: false }).limit(50),
     ]);
 
   const stationList = (stations ?? []).slice().sort((a, b) =>
@@ -179,6 +180,11 @@ export async function GET(request: NextRequest) {
     auditLogs = data ?? [];
   }
 
+  const staffRequests = (staffReqs ?? []).map((r) => ({
+    ...r,
+    station_name: stationMap.get(String(r.station_id ?? "")) ?? "Meja",
+  }));
+
   return NextResponse.json({
     ok: true,
     serverNow: now.toISOString(),
@@ -195,6 +201,7 @@ export async function GET(request: NextRequest) {
     stations: stationList,
     bookings: bookingList,
     foodOrders: normalizedFood,
+    staffRequests,
     games: games ?? [],
     auditLogs,
   });

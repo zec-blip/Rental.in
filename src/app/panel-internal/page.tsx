@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminShell, type AdminSection } from "@/components/admin/AdminShell";
 import { AdminQrScanner } from "@/components/admin/AdminQrScanner";
+import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   IconCrown,
   IconDice,
@@ -89,6 +90,45 @@ interface AdminAuditLog {
   created_at: string;
 }
 
+interface AdminStaffRequest {
+  id: string;
+  booking_id: string;
+  station_id: string;
+  station_name?: string;
+  request_type: string;
+  note?: string | null;
+  status: string;
+  created_at: string;
+}
+
+const STAFF_LABEL_MAP: Record<string, string> = {
+  stik_tambahan: "Stik tambahan",
+  ganti_game: "Ganti game",
+  kendala_teknis: "Masalah TV/suara",
+  panggil_staf: "Panggil staf",
+};
+
+function playAdminAlertChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(784, ctx.currentTime);
+    osc.frequency.setValueAtTime(1046, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.38);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.4);
+  } catch {
+    // ignore autoplay restriction
+  }
+}
+
 const FOOD_TABS = [
   { key: "diterima", label: "Diterima", next: "disiapkan", cta: "Mulai siapkan" },
   { key: "disiapkan", label: "Disiapkan", next: "diantar", cta: "Antar" },
@@ -148,8 +188,16 @@ export default function InternalAdminPage() {
   const [stations, setStations] = useState<AdminStation[]>([]);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [foodOrders, setFoodOrders] = useState<AdminFoodOrder[]>([]);
+  const [staffRequests, setStaffRequests] = useState<AdminStaffRequest[]>([]);
   const [games, setGames] = useState<{ id: string; title: string; genre?: string }[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
+  const [realtimeDisconnected, setRealtimeDisconnected] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const prevAlertCountsRef = useRef<{ food: number; staff: number; ready: boolean }>({
+    food: 0,
+    staff: 0,
+    ready: false,
+  });
   const [bookingQuery, setBookingQuery] = useState("");
   const [bookingStatusFilter, setBookingStatusFilter] = useState("all");
   const [actionMsg, setActionMsg] = useState<string | null>(null);
@@ -191,15 +239,35 @@ export default function InternalAdminPage() {
       setServerNowMs(json.serverNow ? Date.parse(json.serverNow) : Date.now());
       setTodayJkt(json.todayJkt ?? "");
       setStats(json.stats);
+      const nextFood: AdminFoodOrder[] = json.foodOrders ?? [];
+      const nextStaff: AdminStaffRequest[] = json.staffRequests ?? [];
+      const newFoodCount = nextFood.filter((f) => f.status === "diterima").length;
+      const newStaffCount = nextStaff.filter((r) => r.status === "pending").length;
+      if (
+        prevAlertCountsRef.current.ready &&
+        soundEnabled &&
+        (newFoodCount > prevAlertCountsRef.current.food ||
+          newStaffCount > prevAlertCountsRef.current.staff)
+      ) {
+        playAdminAlertChime();
+        setActionMsg(
+          newStaffCount > prevAlertCountsRef.current.staff
+            ? "Ada panggilan staf baru."
+            : "Ada pesanan Tal.Food baru."
+        );
+      }
+      prevAlertCountsRef.current = { food: newFoodCount, staff: newStaffCount, ready: true };
+
       setStations(json.stations ?? []);
       setBookings(json.bookings ?? []);
-      setFoodOrders(json.foodOrders ?? []);
+      setFoodOrders(nextFood);
+      setStaffRequests(nextStaff);
       setGames(json.games ?? []);
       if (scope === "logs") setAuditLogs(json.auditLogs ?? []);
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [soundEnabled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -221,11 +289,57 @@ export default function InternalAdminPage() {
     };
   }, [loadData]);
 
-  // Auto-refresh clock tick every 30s so remaining time stays accurate
+  // Auto-refresh clock tick every 30s + Supabase Realtime + 10s fallback
+  const loadDataRef = useRef(loadData);
+  useEffect(() => {
+    loadDataRef.current = loadData;
+  }, [loadData]);
+
   useEffect(() => {
     if (!isAuthenticated) return;
-    const id = window.setInterval(() => setServerNowMs(Date.now()), 30000);
-    return () => window.clearInterval(id);
+    const tickId = window.setInterval(() => setServerNowMs(Date.now()), 30000);
+    const pollId = window.setInterval(() => void loadDataRef.current("dashboard"), 10000);
+
+    if (!isSupabaseConfigured()) {
+      return () => {
+        window.clearInterval(tickId);
+        window.clearInterval(pollId);
+      };
+    }
+
+    const sb = getSupabaseBrowserClient();
+    if (!sb) {
+      return () => {
+        window.clearInterval(tickId);
+        window.clearInterval(pollId);
+      };
+    }
+
+    const channel = sb
+      .channel("admin-realtime-sync")
+      .on("postgres_changes", { event: "*", schema: "public", table: "bookings" }, () =>
+        void loadDataRef.current("dashboard")
+      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "food_orders" }, () =>
+        void loadDataRef.current("dashboard")
+      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "staff_requests" }, () =>
+        void loadDataRef.current("dashboard")
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          setRealtimeDisconnected(false);
+          void loadDataRef.current("dashboard");
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setRealtimeDisconnected(true);
+        }
+      });
+
+    return () => {
+      window.clearInterval(tickId);
+      window.clearInterval(pollId);
+      void sb.removeChannel(channel);
+    };
   }, [isAuthenticated]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -486,6 +600,25 @@ export default function InternalAdminPage() {
     return c;
   }, [flatFoodEntries]);
 
+  const handleStaffRequestStatus = useCallback(
+    async (id: string, status: "in_progress" | "done") => {
+      setActionMsg(null);
+      const res = await fetch("/api/admin/staff-requests", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        setActionMsg(json.error ?? "Gagal memperbarui panggilan staf.");
+        return;
+      }
+      setActionMsg(status === "done" ? "Panggilan staf selesai." : "Panggilan staf sedang diproses.");
+      await loadData("dashboard");
+    },
+    [loadData]
+  );
+
   // Dashboard operational lists
   const needActionItems = useMemo(() => {
     const list: {
@@ -499,6 +632,21 @@ export default function InternalAdminPage() {
     }[] = [];
 
     const activeDay = todayJkt || getDateJkt(serverNowMs);
+
+    // 0. Panggilan staf dari meja pelanggan
+    for (const r of staffRequests) {
+      if (r.status === "done" || r.status === "completed") continue;
+      const isProcessing = r.status === "in_progress";
+      list.push({
+        id: `staff-${r.id}`,
+        tag: isProcessing ? "Diproses" : "Panggil staf",
+        tagClass: isProcessing ? "bg-[#38BDF8]/20 text-[#7FE3FF]" : "bg-amber-500/20 text-[#FFD60A]",
+        title: `${STAFF_LABEL_MAP[r.request_type] ?? r.request_type} · ${r.station_name ?? "Meja"}`,
+        subtitle: `${r.note ? `"${r.note}" · ` : ""}${formatWaitingDuration(r.created_at, serverNowMs)}`,
+        cta: isProcessing ? "Selesai" : "Proses",
+        onClick: () => void handleStaffRequestStatus(r.id, isProcessing ? "done" : "in_progress"),
+      });
+    }
 
     // 1. Waktu hampir habis (≤ 15 menit)
     for (const st of stationStates) {
@@ -574,7 +722,17 @@ export default function InternalAdminPage() {
     }
 
     return list;
-  }, [stationStates, flatFoodEntries, bookings, serverNowMs, todayJkt, handleBookingAction, handleFoodStatus]);
+  }, [
+    staffRequests,
+    stationStates,
+    flatFoodEntries,
+    bookings,
+    serverNowMs,
+    todayJkt,
+    handleStaffRequestStatus,
+    handleBookingAction,
+    handleFoodStatus,
+  ]);
 
   const playingNow = useMemo(
     () => stationStates.filter((s) => s.kind === "dimainkan" || s.kind === "hampir_habis"),
@@ -970,6 +1128,13 @@ export default function InternalAdminPage() {
           : undefined
       }
     >
+      {/* Offline notice (shown ONLY when disconnected — no "Live" dot) */}
+      {realtimeDisconnected && (
+        <div className="mb-4 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs font-bold text-amber-200">
+          Koneksi realtime terputus — menyambung ulang... (cek berkala aktif)
+        </div>
+      )}
+
       {/* Action Feedback Toast */}
       {actionMsg && (
         <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3.5 py-2.5 text-xs font-bold text-[#CFE8FF]">
@@ -1100,14 +1265,23 @@ export default function InternalAdminPage() {
                 Waktu server: {formatTimeJkt(serverNowMs)} WIB · {todayJkt || "Hari ini"}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void loadData("dashboard")}
-              className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
-            >
-              <IconRefresh size={14} className={refreshing ? "animate-spin" : ""} />
-              <span>Segarkan</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSoundEnabled((v) => !v)}
+                className="cursor-pointer rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
+              >
+                {soundEnabled ? "Bunyi: Nyala" : "Bunyi: Mati"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void loadData("dashboard")}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
+              >
+                <IconRefresh size={14} className={refreshing ? "animate-spin" : ""} />
+                <span>Segarkan</span>
+              </button>
+            </div>
           </div>
 
           {/* Compact clickable stats strip */}
@@ -1393,14 +1567,23 @@ export default function InternalAdminPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="font-display text-2xl font-extrabold">Pesanan Tal.Food</h1>
-            <button
-              type="button"
-              onClick={() => void loadData("dashboard")}
-              className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
-            >
-              <IconRefresh size={14} className={refreshing ? "animate-spin" : ""} />
-              <span>Segarkan</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSoundEnabled((v) => !v)}
+                className="cursor-pointer rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
+              >
+                {soundEnabled ? "Bunyi: Nyala" : "Bunyi: Mati"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void loadData("dashboard")}
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
+              >
+                <IconRefresh size={14} className={refreshing ? "animate-spin" : ""} />
+                <span>Segarkan</span>
+              </button>
+            </div>
           </div>
 
           {/* Status tabs with counts */}

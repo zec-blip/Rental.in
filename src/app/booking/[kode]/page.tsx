@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { BookingReceiptSkeleton } from "@/components/booking/BookingReceiptSkeleton";
+import { RealBookingQr } from "@/components/booking/RealBookingQr";
 import { SessionCompanionPanel } from "@/components/booking/SessionCompanionPanel";
+import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import FadeContent from "@/components/ui/FadeContent";
 import { Kosi } from "@/components/ui/Kosi";
 import SlideCommit from "@/components/ui/SlideCommit";
@@ -92,40 +94,6 @@ const PAYMENT_METHODS: PaymentMethod[] = [
   },
 ];
 
-function DeterministicQrSvg({ code }: { code: string }) {
-  const cells: boolean[] = [];
-  for (let i = 0; i < 81; i++) {
-    const ch = code.charCodeAt(i % Math.max(1, code.length)) || 65;
-    cells.push((ch + i * 7) % 3 === 0);
-  }
-  return (
-    <svg
-      width="104"
-      height="104"
-      viewBox="0 0 90 90"
-      className="rounded-xl bg-white p-1.5"
-      aria-label={`QR Tiket ${code}`}
-    >
-      {cells.map((filled, idx) => {
-        if (!filled) return null;
-        const x = (idx % 9) * 10;
-        const y = Math.floor(idx / 9) * 10;
-        return (
-          <rect
-            key={idx}
-            x={x}
-            y={y}
-            width="9"
-            height="9"
-            fill="#0B0F17"
-            rx="1.5"
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
 function formatDurationId(totalMinutes: number): string {
   const h = Math.floor(totalMinutes / 60);
   const m = totalMinutes % 60;
@@ -157,6 +125,7 @@ function BookingTicketContent() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [remainingPaySec, setRemainingPaySec] = useState(300);
   const [agreedNoRefund, setAgreedNoRefund] = useState(false);
+  const [realtimeDisconnected, setRealtimeDisconnected] = useState(false);
   const expireTriggeredRef = useRef(false);
 
   const booking = bookings.find((b) => b.code === code) ?? fetchedBooking;
@@ -187,6 +156,50 @@ function BookingTicketContent() {
       active = false;
     };
   }, [isDemoLocal, code]);
+
+  // Two-way Realtime sync for this booking (no "Live" label, show banner only if disconnected)
+  useEffect(() => {
+    if (isDemoLocal || !code || !isSupabaseConfigured()) return;
+
+    const refetchBooking = () => {
+      fetch(`/api/bookings?code=${encodeURIComponent(code)}`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: { ok?: boolean; booking?: (typeof bookings)[number] } | null) => {
+          if (json?.ok && json.booking) {
+            setFetchedBooking(json.booking);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const pollId = window.setInterval(refetchBooking, 10000);
+    const sb = getSupabaseBrowserClient();
+    if (!sb) return () => window.clearInterval(pollId);
+
+    const channel = sb
+      .channel(`booking-ticket-${code}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bookings", filter: `code=eq.${code}` },
+        () => {
+          refetchBooking();
+          void refreshVenueData();
+        }
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          setRealtimeDisconnected(false);
+          refetchBooking();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setRealtimeDisconnected(true);
+        }
+      });
+
+    return () => {
+      window.clearInterval(pollId);
+      void sb.removeChannel(channel);
+    };
+  }, [isDemoLocal, code, refreshVenueData]);
 
   useEffect(() => {
     if (!booking?.expires_at || paid) return;
@@ -669,18 +682,18 @@ function BookingTicketContent() {
                 </div>
               </div>
 
-              {/* QR Check-in (tanpa card) */}
+              {/* QR Check-in asli (hitam di putih, minimal 240x240px, hilang setelah check-in) */}
               <div className="h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
-              <div className="flex items-center justify-between gap-4 pt-1">
-                <div className="space-y-1 text-xs">
-                  <p className="font-bold text-white">Siap Check-in di Kasir</p>
-                  <p className="leading-relaxed text-slate-400">
-                    Tunjukkan kode booking atau QR ini kepada petugas saat tiba
-                    di lokasi.
-                  </p>
-                </div>
-                <DeterministicQrSvg code={booking.code} />
-              </div>
+              {realtimeDisconnected && (
+                <p className="rounded-lg bg-amber-500/15 px-3 py-2 text-center text-xs font-semibold text-amber-200">
+                  Koneksi terputus — menyambung ulang...
+                </p>
+              )}
+              <RealBookingQr
+                bookingCode={booking.code}
+                isCheckedIn={booking.status === "checked_in"}
+                checkedInAtIso={booking.paid_at ?? booking.start_at}
+              />
 
               <SessionCompanionPanel
                 booking={booking}

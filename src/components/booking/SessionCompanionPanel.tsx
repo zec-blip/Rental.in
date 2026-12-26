@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useVenue, useVenueClock } from "@/lib/realtime/VenueProvider";
 import type { StationBookingSlot } from "@/types/rentalin";
 
@@ -23,12 +24,48 @@ interface MatchRecordItem {
   created_at: string;
 }
 
-const STAFF_QUICK_ACTIONS = [
-  { key: "stik_tambahan", label: "Minta Stik Tambahan" },
-  { key: "ganti_game", label: "Bantu Ganti Game" },
-  { key: "kendala_teknis", label: "Kendala TV / Audio" },
-  { key: "panggil_staf", label: "Panggil Staf ke Meja" },
-];
+const STAFF_ACTIONS = [
+  {
+    key: "stik_tambahan",
+    label: "Stik tambahan",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 11h4M8 9v4M15 12h.01M18 10h.01" />
+        <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5Z" />
+      </svg>
+    ),
+  },
+  {
+    key: "ganti_game",
+    label: "Ganti game",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="2.5" />
+      </svg>
+    ),
+  },
+  {
+    key: "kendala_teknis",
+    label: "Masalah TV/suara",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="14" rx="2" />
+        <path d="M8 21h8M12 18v3" />
+      </svg>
+    ),
+  },
+  {
+    key: "panggil_staf",
+    label: "Panggil staf",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </svg>
+    ),
+  },
+] as const;
 
 function formatCountdown(ms: number) {
   if (ms <= 0) return "00:00:00";
@@ -39,6 +76,17 @@ function formatCountdown(ms: number) {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+function getRequestStatusMeta(status: string): { label: string; cls: string } {
+  const s = status.toLowerCase();
+  if (s === "done" || s === "completed" || s === "selesai") {
+    return { label: "Selesai", cls: "text-emerald-400" };
+  }
+  if (s === "in_progress" || s === "processing" || s === "diproses") {
+    return { label: "Diproses", cls: "text-[#FFD60A]" };
+  }
+  return { label: "Terkirim", cls: "text-[#38BDF8]" };
+}
+
 export function SessionCompanionPanel({
   booking,
   stationName,
@@ -47,28 +95,45 @@ export function SessionCompanionPanel({
   stationName: string;
 }) {
   const nowMs = useVenueClock();
-  const { refreshVenueData } = useVenue();
+  const { games } = useVenue();
 
   const [requests, setRequests] = useState<StaffRequestItem[]>([]);
   const [matches, setMatches] = useState<MatchRecordItem[]>([]);
-  const [busyExtend, setBusyExtend] = useState<30 | 60 | null>(null);
-  const [busyStaff, setBusyStaff] = useState<string | null>(null);
-  const [staffNote, setStaffNote] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [disconnected, setDisconnected] = useState(false);
 
-  // Match score form
-  const [gameTitle, setGameTitle] = useState("EA SPORTS FC 25");
-  const [playerA, setPlayerA] = useState("Player 1");
-  const [scoreA, setScoreA] = useState("0");
-  const [playerB, setPlayerB] = useState("Player 2");
-  const [scoreB, setScoreB] = useState("0");
+  // Staff call state (never reset on realtime update)
+  const [selectedStaffKey, setSelectedStaffKey] = useState<string | null>(null);
+  const [staffNote, setStaffNote] = useState("");
+  const [busyStaff, setBusyStaff] = useState(false);
+  const [staffFeedback, setStaffFeedback] = useState<string | null>(null);
+
+  // Scoreboard state (never reset on realtime update)
+  const defaultGame = useMemo(() => {
+    const matched = games.find((g) => g.id === booking.game_id);
+    return matched?.title ?? games[0]?.title ?? "EA SPORTS FC 25";
+  }, [games, booking.game_id]);
+
+  const [gameTitle, setGameTitle] = useState<string>("");
+  const [playerA, setPlayerA] = useState("Pemain 1");
+  const [playerB, setPlayerB] = useState("Pemain 2");
+  const [scoreA, setScoreA] = useState(0);
+  const [scoreB, setScoreB] = useState(0);
   const [busyMatch, setBusyMatch] = useState(false);
-  const [copiedRecap, setCopiedRecap] = useState(false);
+  const [busyUndo, setBusyUndo] = useState(false);
+  const [matchFeedback, setMatchFeedback] = useState<string | null>(null);
+
+  const effectiveGameTitle = gameTitle || defaultGame;
+  const gameOptions = useMemo(() => {
+    const titles = games.map((g) => g.title);
+    if (!titles.includes(effectiveGameTitle)) titles.unshift(effectiveGameTitle);
+    return Array.from(new Set(titles));
+  }, [games, effectiveGameTitle]);
 
   const loadCompanion = useCallback(async () => {
     try {
       const res = await fetch(
-        `/api/session-companion?code=${encodeURIComponent(booking.code)}`
+        `/api/session-companion?code=${encodeURIComponent(booking.code)}`,
+        { cache: "no-store" }
       );
       if (!res.ok) return;
       const data = await res.json();
@@ -81,63 +146,93 @@ export function SessionCompanionPanel({
     }
   }, [booking.code]);
 
+  const loadRef = useRef(loadCompanion);
+  useEffect(() => {
+    loadRef.current = loadCompanion;
+  }, [loadCompanion]);
+
+  // Initial load + Supabase Realtime + 10s fallback polling (no "Live" indicator!)
   useEffect(() => {
     if (booking.status !== "checked_in") return;
-    let active = true;
-    fetch(`/api/session-companion?code=${encodeURIComponent(booking.code)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.ok) {
-          setRequests(data.requests ?? []);
-          setMatches(data.matches ?? []);
+    void loadRef.current();
+
+    const pollId = window.setInterval(() => {
+      void loadRef.current();
+    }, 10000);
+
+    if (!isSupabaseConfigured()) {
+      return () => window.clearInterval(pollId);
+    }
+
+    const sb = getSupabaseBrowserClient();
+    if (!sb) {
+      return () => window.clearInterval(pollId);
+    }
+
+    const channel = sb
+      .channel(`session-companion-${booking.code}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "staff_requests" },
+        () => void loadRef.current()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "match_records" },
+        () => void loadRef.current()
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          setDisconnected(false);
+          void loadRef.current();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setDisconnected(true);
         }
-      })
-      .catch(() => {});
+      });
+
     return () => {
-      active = false;
+      window.clearInterval(pollId);
+      void sb.removeChannel(channel);
     };
   }, [booking.status, booking.code]);
 
-  // Strictly gated: only appears after admin check-in ACC
+  // Tally wins & draws from match history
+  const standings = useMemo(() => {
+    let winsA = 0;
+    let winsB = 0;
+    let draws = 0;
+    const nameA = (playerA.trim() || "Pemain 1").toLowerCase();
+    const nameB = (playerB.trim() || "Pemain 2").toLowerCase();
+    for (const m of matches) {
+      if (m.score_a === m.score_b) {
+        draws += 1;
+      } else if (m.score_a > m.score_b) {
+        if (m.player_a.toLowerCase() === nameB) winsB += 1;
+        else winsA += 1;
+      } else {
+        if (m.player_b.toLowerCase() === nameA) winsA += 1;
+        else winsB += 1;
+      }
+    }
+    return { winsA, winsB, draws };
+  }, [matches, playerA, playerB]);
+
+  // Strictly gated: only appears after admin check-in
   if (booking.status !== "checked_in") {
     return null;
   }
 
+  const startMs = new Date(booking.start_at).getTime();
   const endMs = new Date(booking.end_at).getTime();
+  const totalMs = Math.max(1, endMs - startMs);
   const remainingMs = Math.max(0, endMs - nowMs);
-  const isAlmostDone = remainingMs > 0 && remainingMs <= 10 * 60 * 1000;
+  const progressPct = Math.min(100, Math.max(0, ((totalMs - remainingMs) / totalMs) * 100));
+  const isLastTenMin = remainingMs > 0 && remainingMs <= 10 * 60 * 1000;
 
-  async function handleExtend(extraMinutes: 30 | 60) {
-    setBusyExtend(extraMinutes);
-    setFeedback(null);
-    try {
-      const res = await fetch("/api/bookings/extend", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bookingCode: booking.code,
-          extraMinutes,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setFeedback(data.error ?? "Gagal memperpanjang sesi.");
-        return;
-      }
-      setFeedback(
-        `Berhasil tambah +${extraMinutes} menit! Tambahan biaya Rp ${Number(data.extraAmount ?? 0).toLocaleString("id-ID")} (bayar di kasir saat selesai).`
-      );
-      await refreshVenueData();
-    } catch {
-      setFeedback("Koneksi bermasalah saat memperpanjang waktu.");
-    } finally {
-      setBusyExtend(null);
-    }
-  }
-
-  async function handleStaffRequest(requestType: string) {
-    setBusyStaff(requestType);
-    setFeedback(null);
+  async function handleSendStaffRequest() {
+    if (!selectedStaffKey || busyStaff) return;
+    setBusyStaff(true);
+    setStaffFeedback(null);
     try {
       const res = await fetch("/api/session-companion", {
         method: "POST",
@@ -145,29 +240,30 @@ export function SessionCompanionPanel({
         body: JSON.stringify({
           action: "staff_request",
           bookingCode: booking.code,
-          requestType,
+          requestType: selectedStaffKey,
           note: staffNote.trim() || undefined,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        setFeedback(data.error ?? "Gagal mengirim permintaan ke staf.");
+        setStaffFeedback(data.error ?? "Gagal mengirim permintaan.");
         return;
       }
       setStaffNote("");
-      setFeedback("Permintaan terkirim! Staf segera menuju mejamu.");
+      setSelectedStaffKey(null);
+      setStaffFeedback("Permintaan terkirim.");
       await loadCompanion();
     } catch {
-      setFeedback("Gagal menghubungi server.");
+      setStaffFeedback("Gagal menghubungi server.");
     } finally {
-      setBusyStaff(null);
+      setBusyStaff(false);
     }
   }
 
-  async function handleAddMatch(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleFinishMatch() {
+    if (busyMatch) return;
     setBusyMatch(true);
-    setFeedback(null);
+    setMatchFeedback(null);
     try {
       const res = await fetch("/api/session-companion", {
         method: "POST",
@@ -175,252 +271,318 @@ export function SessionCompanionPanel({
         body: JSON.stringify({
           action: "match_record",
           bookingCode: booking.code,
-          gameTitle: gameTitle.trim() || "Mabar",
-          playerA: playerA.trim() || "P1",
-          scoreA: Number(scoreA) || 0,
-          playerB: playerB.trim() || "P2",
-          scoreB: Number(scoreB) || 0,
+          gameTitle: effectiveGameTitle,
+          playerA: (playerA.trim() || "Pemain 1").slice(0, 16),
+          scoreA,
+          playerB: (playerB.trim() || "Pemain 2").slice(0, 16),
+          scoreB,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        setFeedback(data.error ?? "Gagal menyimpan skor mabar.");
+        setMatchFeedback(data.error ?? "Gagal menyimpan hasil.");
         return;
       }
-      setScoreA("0");
-      setScoreB("0");
+      setScoreA(0);
+      setScoreB(0);
+      setMatchFeedback("Hasil pertandingan tersimpan.");
       await loadCompanion();
     } catch {
-      setFeedback("Gagal menyimpan skor.");
+      setMatchFeedback("Gagal menyimpan hasil.");
     } finally {
       setBusyMatch(false);
     }
   }
 
-  function handleCopyRecap() {
-    if (matches.length === 0) return;
-    const lines = matches.map(
-      (m, idx) =>
-        `${idx + 1}. [${m.game_title}] ${m.player_a} ${m.score_a} - ${m.score_b} ${m.player_b}`
-    );
-    const text = `Rekap Mabar Rental.in (${stationName} · ${booking.code}):\n${lines.join("\n")}`;
-    navigator.clipboard?.writeText(text);
-    setCopiedRecap(true);
-    setTimeout(() => setCopiedRecap(false), 2000);
+  async function handleUndoLastMatch() {
+    const latest = matches[0];
+    if (!latest || busyUndo) return;
+    setBusyUndo(true);
+    setMatchFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/session-companion?code=${encodeURIComponent(booking.code)}&matchId=${encodeURIComponent(latest.id)}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        setMatchFeedback("Gagal mengurungkan catatan.");
+        return;
+      }
+      await loadCompanion();
+    } finally {
+      setBusyUndo(false);
+    }
   }
 
+  const openTypes = new Set(
+    requests
+      .filter((r) => r.status !== "done" && r.status !== "completed" && r.status !== "selesai")
+      .map((r) => r.request_type)
+  );
+
   return (
-    <div className="mt-5 space-y-4 rounded-2xl border border-emerald-400/25 bg-[#0F1623] p-4 sm:p-5">
-      {/* Live session header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-              Sesi Meja Aktif
-            </span>
-            <span className="font-mono text-[11px] text-slate-400">
-              {stationName}
-            </span>
-          </div>
-          <h3 className="font-display mt-1 text-lg font-bold text-white">
-            Pendamping Sesi Meja
-          </h3>
-        </div>
-
-        <div className="text-right">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Sisa Waktu Main
-          </p>
-          <p
-            className={`font-mono text-xl font-extrabold ${
-              isAlmostDone ? "text-amber-300" : "text-[#CFE9FF]"
-            }`}
-          >
-            {formatCountdown(remainingMs)}
-          </p>
-        </div>
-      </div>
-
-      {feedback && (
-        <div className="rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3.5 py-2.5 text-xs font-medium text-[#CFE9FF]">
-          {feedback}
-        </div>
+    <div className="mt-6 border-t border-white/15 pt-5 text-left">
+      {/* Only shown if connection drops */}
+      {disconnected && (
+        <p className="mb-4 rounded-lg bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200">
+          Koneksi terputus — menyambung ulang...
+        </p>
       )}
 
-      {/* Extend Time + Tal.Food Shortcut */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-white/10 bg-[#141925] p-3.5">
-          <p className="text-xs font-bold text-white">Perpanjang Waktu Main</p>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            Tambah durasi langsung tanpa perlu pindah meja.
-          </p>
-          <div className="mt-2.5 flex gap-2">
-            <button
-              type="button"
-              disabled={busyExtend !== null}
-              onClick={() => handleExtend(30)}
-              className="flex-1 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 py-2 text-xs font-extrabold text-[#7FE3FF] hover:bg-[#38BDF8]/25 disabled:opacity-50"
-            >
-              {busyExtend === 30 ? "Memproses..." : "+30 Menit"}
-            </button>
-            <button
-              type="button"
-              disabled={busyExtend !== null}
-              onClick={() => handleExtend(60)}
-              className="flex-1 rounded-xl bg-[#CFE9FF] py-2 text-xs font-extrabold text-[#0B0F17] disabled:opacity-50"
-            >
-              {busyExtend === 60 ? "Memproses..." : "+1 Jam"}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#141925] p-3.5">
-          <div>
-            <p className="text-xs font-bold text-white">
-              Laper atau Haus Saat Main?
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-400">
-              Pesan snack & minuman langsung ke {stationName}.
-            </p>
-          </div>
-          <Link
-            href={`/makanan?booking=${encodeURIComponent(booking.code)}`}
-            className="mt-2.5 inline-flex items-center justify-center gap-2 rounded-xl bg-[#FDE047] px-4 py-2 text-xs font-extrabold text-[#0B0F17] transition-transform hover:scale-[1.01]"
-          >
-            <span>Pesan Tal.Food ke Meja →</span>
-          </Link>
+      {/* 1. Station Name + Large Countdown + Progress Bar */}
+      <div className="pb-5">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          {stationName}
+        </p>
+        <p
+          className={`mt-1 font-mono text-4xl font-extrabold tabular-nums tracking-tight ${
+            isLastTenMin ? "text-[#FFD60A]" : "text-white"
+          }`}
+        >
+          {formatCountdown(remainingMs)}
+        </p>
+        <p className="mt-0.5 text-xs text-slate-400">
+          {isLastTenMin ? "10 menit terakhir — bersiap menyelesaikan sesi" : "Sisa waktu bermain"}
+        </p>
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className={`h-full rounded-full transition-all duration-500 ${
+              isLastTenMin ? "bg-[#FFD60A]" : "bg-[#38BDF8]"
+            }`}
+            style={{ width: `${progressPct}%` }}
+          />
         </div>
       </div>
 
-      {/* Quick Staff Call */}
-      <div className="rounded-xl border border-white/10 bg-[#141925] p-3.5">
-        <p className="text-xs font-bold text-white">Panggil Staf Cepat</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {STAFF_QUICK_ACTIONS.map((act) => (
-            <button
-              key={act.key}
-              type="button"
-              disabled={busyStaff !== null}
-              onClick={() => handleStaffRequest(act.key)}
-              className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-slate-200 hover:border-[#38BDF8]/40 hover:bg-[#38BDF8]/10 disabled:opacity-50"
-            >
-              {busyStaff === act.key ? "Mengirim..." : act.label}
-            </button>
-          ))}
-        </div>
-        <input
-          type="text"
-          value={staffNote}
-          onChange={(e) => setStaffNote(e.target.value)}
-          placeholder="Catatan opsional untuk staf (misal: stik kiri agak drift)"
-          className="mt-2.5 w-full rounded-xl border border-white/10 bg-[#0B0E16] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#38BDF8]/50 focus:outline-none"
-        />
-        {requests.length > 0 && (
-          <div className="mt-2.5 space-y-1 border-t border-white/10 pt-2">
-            {requests.slice(0, 3).map((r) => (
-              <div
-                key={r.id}
-                className="flex items-center justify-between text-[11px] text-slate-400"
-              >
-                <span>
-                  {STAFF_QUICK_ACTIONS.find((a) => a.key === r.request_type)
-                    ?.label ?? r.request_type}
-                  {r.note ? ` · "${r.note}"` : ""}
-                </span>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#7FE3FF]">
-                  {r.status === "done" ? "Selesai" : "Menunggu"}
-                </span>
+      {/* 2. Food shortcut row */}
+      <div className="border-t border-white/10 py-4">
+        <Link
+          href={`/makanan?booking=${encodeURIComponent(booking.code)}`}
+          className="flex min-h-[44px] items-center justify-between text-sm font-extrabold text-[#FFD60A] transition-opacity hover:opacity-85"
+        >
+          <span>Pesan makanan ke meja ini</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+
+      {/* 3. Panggil staf (4 icon rows, tap -> optional note -> send) */}
+      <div className="border-t border-white/10 py-5">
+        <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
+          Panggil staf
+        </p>
+
+        <div className="divide-y divide-white/[0.08]">
+          {STAFF_ACTIONS.map((act) => {
+            const isSelected = selectedStaffKey === act.key;
+            const isAlreadyOpen = openTypes.has(act.key);
+            return (
+              <div key={act.key}>
+                <button
+                  type="button"
+                  disabled={isAlreadyOpen}
+                  onClick={() => {
+                    setStaffFeedback(null);
+                    setSelectedStaffKey(isSelected ? null : act.key);
+                  }}
+                  className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left text-sm font-bold text-white transition-colors hover:text-[#38BDF8] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="text-slate-400">{act.icon}</span>
+                    <span>{act.label}</span>
+                  </span>
+                  <span className="text-xs font-semibold text-slate-400">
+                    {isAlreadyOpen ? "Sedang diproses" : isSelected ? "Tutup" : "Pilih"}
+                  </span>
+                </button>
+
+                {isSelected && !isAlreadyOpen && (
+                  <div className="flex flex-col gap-2 pb-3 pt-1 sm:flex-row">
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={staffNote}
+                      onChange={(e) => setStaffNote(e.target.value)}
+                      placeholder="Catatan opsional (misal: stik kiri agak drift)"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-[#0B0F17] px-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-[#38BDF8]"
+                    />
+                    <button
+                      type="button"
+                      disabled={busyStaff}
+                      onClick={() => void handleSendStaffRequest()}
+                      className="h-11 shrink-0 cursor-pointer rounded-xl bg-[#38BDF8] px-5 text-xs font-extrabold text-[#0B0F17] disabled:opacity-50"
+                    >
+                      {busyStaff ? "Mengirim..." : "Kirim"}
+                    </button>
+                  </div>
+                )}
               </div>
-            ))}
+            );
+          })}
+        </div>
+
+        {staffFeedback && (
+          <p className="mt-2 text-xs font-semibold text-[#7FE3FF]">{staffFeedback}</p>
+        )}
+
+        {requests.length > 0 && (
+          <div className="mt-3 divide-y divide-white/[0.06] border-t border-white/10 pt-2">
+            {requests.slice(0, 5).map((r) => {
+              const meta = getRequestStatusMeta(r.status);
+              const label =
+                STAFF_ACTIONS.find((a) => a.key === r.request_type)?.label ?? r.request_type;
+              return (
+                <div key={r.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+                  <span className="min-w-0 truncate text-slate-300">
+                    {label}
+                    {r.note ? ` · ${r.note}` : ""}
+                  </span>
+                  <span className={`shrink-0 font-bold ${meta.cls}`}>{meta.label}</span>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* Kartu Skor Mabar */}
-      <div className="rounded-xl border border-white/10 bg-[#141925] p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold text-white">Kartu Skor Mabar</p>
-          {matches.length > 0 && (
-            <button
-              type="button"
-              onClick={handleCopyRecap}
-              className="text-[11px] font-bold text-[#7FE3FF] hover:underline"
-            >
-              {copiedRecap ? "Tersalin ✓" : "Salin Rekap Skor"}
-            </button>
-          )}
+      {/* 4. Skor Mabar (Scoreboard style, no card nesting) */}
+      <div className="border-t border-white/10 pt-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+            Skor mabar
+          </p>
+          <select
+            aria-label="Pilih game"
+            value={effectiveGameTitle}
+            onChange={(e) => setGameTitle(e.target.value)}
+            className="h-9 max-w-[200px] rounded-lg border border-white/15 bg-[#0B0F17] px-2.5 text-xs font-bold text-white outline-none focus:border-[#38BDF8]"
+          >
+            {gameOptions.map((title) => (
+              <option key={title} value={title}>
+                {title}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <form onSubmit={handleAddMatch} className="mt-2.5 space-y-2">
-          <input
-            type="text"
-            value={gameTitle}
-            onChange={(e) => setGameTitle(e.target.value)}
-            placeholder="Nama Game (misal: FC 25 / Tekken 8)"
-            className="w-full rounded-xl border border-white/10 bg-[#0B0E16] px-3 py-1.5 text-xs text-white focus:border-[#38BDF8]/50 focus:outline-none"
-          />
-          <div className="grid grid-cols-5 gap-2">
+        {/* Scoreboard Grid */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2 text-center">
+          {/* Player A */}
+          <div className="space-y-2">
             <input
               type="text"
+              maxLength={16}
               value={playerA}
               onChange={(e) => setPlayerA(e.target.value)}
-              placeholder="Pemain A"
-              className="col-span-2 rounded-xl border border-white/10 bg-[#0B0E16] px-2.5 py-1.5 text-xs text-white focus:outline-none"
+              aria-label="Nama pemain kiri"
+              className="w-full bg-transparent text-center text-sm font-extrabold text-white outline-none border-b border-white/15 pb-1 focus:border-[#38BDF8]"
             />
-            <div className="col-span-1 flex items-center gap-1">
-              <input
-                type="number"
-                min={0}
-                value={scoreA}
-                onChange={(e) => setScoreA(e.target.value)}
-                className="w-full rounded-lg border border-white/10 bg-[#0B0E16] px-1.5 py-1.5 text-center font-mono text-xs text-white focus:outline-none"
-              />
-              <span className="text-xs text-slate-400">-</span>
-              <input
-                type="number"
-                min={0}
-                value={scoreB}
-                onChange={(e) => setScoreB(e.target.value)}
-                className="w-full rounded-lg border border-white/10 bg-[#0B0E16] px-1.5 py-1.5 text-center font-mono text-xs text-white focus:outline-none"
-              />
+            <p className="font-mono text-5xl font-extrabold tabular-nums text-white">
+              {scoreA}
+            </p>
+            <div className="flex justify-center gap-2 pt-1">
+              <button
+                type="button"
+                aria-label="Kurangi skor kiri"
+                onClick={() => setScoreA((v) => Math.max(0, v - 1))}
+                className="h-11 w-11 cursor-pointer rounded-xl bg-white/10 text-xl font-bold text-white active:scale-95"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                aria-label="Tambah skor kiri"
+                onClick={() => setScoreA((v) => v + 1)}
+                className="h-11 w-11 cursor-pointer rounded-xl bg-[#38BDF8] text-xl font-extrabold text-[#0B0F17] active:scale-95"
+              >
+                +
+              </button>
             </div>
+          </div>
+
+          <span className="font-mono text-2xl font-bold text-slate-600">:</span>
+
+          {/* Player B */}
+          <div className="space-y-2">
             <input
               type="text"
+              maxLength={16}
               value={playerB}
               onChange={(e) => setPlayerB(e.target.value)}
-              placeholder="Pemain B"
-              className="col-span-2 rounded-xl border border-white/10 bg-[#0B0E16] px-2.5 py-1.5 text-xs text-white focus:outline-none"
+              aria-label="Nama pemain kanan"
+              className="w-full bg-transparent text-center text-sm font-extrabold text-white outline-none border-b border-white/15 pb-1 focus:border-[#FFD60A]"
             />
-          </div>
-          <button
-            type="submit"
-            disabled={busyMatch}
-            className="w-full rounded-xl border border-white/15 bg-white/10 py-1.5 text-xs font-bold text-white hover:bg-white/15 disabled:opacity-50"
-          >
-            {busyMatch ? "Menyimpan..." : "+ Catat Skor Pertandingan"}
-          </button>
-        </form>
-
-        {matches.length > 0 && (
-          <div className="mt-3 space-y-1.5 border-t border-white/10 pt-2.5">
-            {matches.map((m) => (
-              <div
-                key={m.id}
-                className="flex items-center justify-between rounded-lg bg-[#0B0E16] px-3 py-1.5 text-xs"
+            <p className="font-mono text-5xl font-extrabold tabular-nums text-white">
+              {scoreB}
+            </p>
+            <div className="flex justify-center gap-2 pt-1">
+              <button
+                type="button"
+                aria-label="Kurangi skor kanan"
+                onClick={() => setScoreB((v) => Math.max(0, v - 1))}
+                className="h-11 w-11 cursor-pointer rounded-xl bg-white/10 text-xl font-bold text-white active:scale-95"
               >
-                <span className="truncate text-[11px] text-slate-400">
-                  {m.game_title}
-                </span>
-                <span className="font-mono font-bold text-white">
-                  {m.player_a} {m.score_a} - {m.score_b} {m.player_b}
-                </span>
-              </div>
-            ))}
+                −
+              </button>
+              <button
+                type="button"
+                aria-label="Tambah skor kanan"
+                onClick={() => setScoreB((v) => v + 1)}
+                className="h-11 w-11 cursor-pointer rounded-xl bg-[#FFD60A] text-xl font-extrabold text-[#0B0F17] active:scale-95"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={busyMatch}
+          onClick={() => void handleFinishMatch()}
+          className="mt-4 h-11 w-full cursor-pointer rounded-xl bg-white/12 text-sm font-extrabold text-white transition-colors hover:bg-white/20 disabled:opacity-50"
+        >
+          {busyMatch ? "Menyimpan..." : "Selesai pertandingan"}
+        </button>
+
+        {matchFeedback && (
+          <p className="mt-2 text-center text-xs font-semibold text-emerald-400">
+            {matchFeedback}
+          </p>
+        )}
+
+        {/* Standings & History */}
+        {matches.length > 0 && (
+          <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-300">
+                {playerA || "Pemain 1"} <strong className="font-mono text-[#38BDF8]">{standings.winsA}</strong>
+                {" · "}Seri <strong className="font-mono text-white">{standings.draws}</strong>
+                {" · "}
+                {playerB || "Pemain 2"} <strong className="font-mono text-[#FFD60A]">{standings.winsB}</strong>
+              </span>
+              <button
+                type="button"
+                disabled={busyUndo}
+                onClick={() => void handleUndoLastMatch()}
+                className="cursor-pointer text-xs font-bold text-rose-300 hover:underline disabled:opacity-50"
+              >
+                {busyUndo ? "..." : "Urungkan"}
+              </button>
+            </div>
+
+            <div className="divide-y divide-white/[0.06] text-xs">
+              {matches.map((m) => (
+                <div key={m.id} className="flex items-center justify-between gap-2 py-2">
+                  <span className="truncate text-slate-400">{m.game_title}</span>
+                  <span className="shrink-0 font-mono font-bold text-white">
+                    {m.player_a} {m.score_a} – {m.score_b} {m.player_b}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
     </div>
   );
 }
-
