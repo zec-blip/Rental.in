@@ -126,46 +126,81 @@ function FoodBundleIllustration() {
   );
 }
 
+function shortMenuTitle(name: string): string {
+  const cleaned = name
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace("Indomie Goreng Telor + Kornet", "Indomie Telor")
+    .replace("Kentang Goreng + Saus Keju", "Kentang Keju")
+    .replace("Roti Bakar Coklat Keju", "Roti Bakar")
+    .replace("Nasi Goreng Kampung Bu Is", "Nasi Goreng")
+    .replace("Bakmi Ayam Pangsit Rebus", "Bakmi Ayam")
+    .replace("Dimsum Siomay Kukus", "Dimsum Kukus")
+    .replace("Es Kopi Susu Gula Aren", "Es Kopi Susu")
+    .replace("Iced Matcha Latte", "Matcha Latte")
+    .replace("Paket Geprek + Nasi + Es Teh", "Paket Geprek")
+    .replace("Rice Bowl Chicken Katsu", "Chicken Katsu")
+    .replace("Es Teh Manis Jumbo", "Es Teh Jumbo")
+    .replace("Martabak Mini Keju Kacang", "Martabak Mini")
+    .replace("Air Mineral Dingin 600ml", "Air Mineral");
+  return cleaned.trim();
+}
+
 function BentoMenuCard({
   item,
   qty,
-  tallClass,
+  gridClass,
+  onOpenDetail,
   onAdd,
   onDec,
 }: {
   item: FoodItem;
   qty: number;
-  tallClass: string;
+  gridClass: string;
+  onOpenDetail: () => void;
   onAdd: () => void;
   onDec: () => void;
 }) {
   return (
     <article
-      className={`group relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-[#232A38] bg-[#121722] p-4 sm:p-5 ${tallClass}`}
+      onClick={onOpenDetail}
+      className={`group relative cursor-pointer overflow-hidden rounded-[18px] bg-[#1C2A3F] p-4 ${gridClass}`}
     >
-      {/* Top-Left Title + Price + Corner + Button */}
-      <div className="relative z-10 flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="font-display text-lg leading-tight font-extrabold text-white sm:text-xl">
-            {item.name}
-          </h3>
-          <p className="font-mono mt-1 text-sm font-extrabold text-[#FFD60A]">
-            {formatRupiah(item.price)}
-          </p>
-        </div>
+      {/* Top-Left Short Bold Name + Small Yellow Price */}
+      <div className="relative z-10 max-w-[92%]">
+        <h3 className="font-display line-clamp-2 text-[17px] leading-[1.15] font-extrabold text-white sm:text-xl">
+          {shortMenuTitle(item.name)}
+        </h3>
+        <p className="font-mono mt-1 text-xs font-extrabold text-[#FFD60A]">
+          {formatRupiah(item.price)}
+        </p>
+      </div>
 
+      {/* Large Food Image Anchored to Bottom (no mask, no border) */}
+      <img
+        src={item.imageUrl}
+        alt={item.name}
+        loading="lazy"
+        decoding="async"
+        className="pointer-events-none absolute bottom-0 left-1/2 h-[60%] w-[98%] -translate-x-1/2 object-cover object-center transition-transform duration-300 group-hover:scale-105"
+      />
+
+      {/* Small Circular + / Stepper Button in Bottom-Right Corner */}
+      <div
+        className="absolute right-3 bottom-3 z-20"
+        onClick={(e) => e.stopPropagation()}
+      >
         {qty === 0 ? (
           <button
             type="button"
             onClick={onAdd}
             aria-label={`Tambah ${item.name}`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-extrabold text-[#0B0F17] transition-transform active:scale-90"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-base font-extrabold text-[#0B0F17] shadow-md transition-transform active:scale-90"
             style={{ backgroundColor: "#CFE8FF" }}
           >
             +
           </button>
         ) : (
-          <div className="flex shrink-0 items-center gap-1 rounded-full bg-[#0B0F17]/90 px-1.5 py-1">
+          <div className="flex items-center gap-1 rounded-full bg-[#0B0F17]/90 px-1.5 py-0.5 shadow-md">
             <button
               type="button"
               onClick={onDec}
@@ -187,21 +222,6 @@ function BentoMenuCard({
           </div>
         )}
       </div>
-
-      {/* Bottom/Right Anchored Food Image (cutout feel, slightly cropped at bottom edge) */}
-      <img
-        src={item.imageUrl}
-        alt={item.name}
-        loading="lazy"
-        decoding="async"
-        className="pointer-events-none absolute -right-4 -bottom-5 h-[62%] w-[78%] rounded-tl-full object-cover shadow-2xl transition-transform duration-500 group-hover:scale-105"
-        style={{
-          maskImage:
-            "radial-gradient(ellipse 92% 90% at 62% 62%, black 60%, transparent 100%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 92% 90% at 62% 62%, black 60%, transparent 100%)",
-        }}
-      />
     </article>
   );
 }
@@ -215,6 +235,7 @@ function TalFoodContent() {
   const { stations, bookings, currentUser } = useVenue();
 
   const [selectedShop, setSelectedShop] = useState<FoodShop | null>(null);
+  const [detailItem, setDetailItem] = useState<FoodItem | null>(null);
   const [filterKey, setFilterKey] = useState<MenuFilterKey>("semua");
   const [query, setSearch] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -739,56 +760,129 @@ function TalFoodContent() {
               bentoChunks.map((chunk, chunkIdx) => (
                 <div
                   key={chunkIdx}
-                  className="grid gap-4"
-                  style={{ gridTemplateColumns: "1.18fr 1fr" }}
+                  className="grid h-[440px] gap-3 sm:h-[510px]"
+                  style={{
+                    gridTemplateColumns: "minmax(0, 57fr) minmax(0, 43fr)",
+                    gridTemplateRows: "repeat(6, minmax(0, 1fr))",
+                  }}
                 >
-                  {/* Kolom Kiri: 2 kartu sama tinggi */}
-                  <div className="flex flex-col gap-4">
-                    {chunk[0] && (
-                      <BentoMenuCard
-                        item={chunk[0]}
-                        qty={cart[chunk[0].id] ?? 0}
-                        tallClass="h-[235px] sm:h-[260px]"
-                        onAdd={() => updateQty(chunk[0].id, 1)}
-                        onDec={() => updateQty(chunk[0].id, -1)}
-                      />
-                    )}
-                    {chunk[1] && (
-                      <BentoMenuCard
-                        item={chunk[1]}
-                        qty={cart[chunk[1].id] ?? 0}
-                        tallClass="h-[235px] sm:h-[260px]"
-                        onAdd={() => updateQty(chunk[1].id, 1)}
-                        onDec={() => updateQty(chunk[1].id, -1)}
-                      />
-                    )}
-                  </div>
-
-                  {/* Kolom Kanan: 1 pendek + 1 tinggi */}
-                  <div className="flex flex-col gap-4">
-                    {chunk[2] && (
-                      <BentoMenuCard
-                        item={chunk[2]}
-                        qty={cart[chunk[2].id] ?? 0}
-                        tallClass="h-[190px] sm:h-[210px]"
-                        onAdd={() => updateQty(chunk[2].id, 1)}
-                        onDec={() => updateQty(chunk[2].id, -1)}
-                      />
-                    )}
-                    {chunk[3] && (
-                      <BentoMenuCard
-                        item={chunk[3]}
-                        qty={cart[chunk[3].id] ?? 0}
-                        tallClass="h-[280px] sm:h-[310px]"
-                        onAdd={() => updateQty(chunk[3].id, 1)}
-                        onDec={() => updateQty(chunk[3].id, -1)}
-                      />
-                    )}
-                  </div>
+                  {chunk[0] && (
+                    <BentoMenuCard
+                      item={chunk[0]}
+                      qty={cart[chunk[0].id] ?? 0}
+                      gridClass="col-start-1 row-start-1 row-span-3"
+                      onOpenDetail={() => setDetailItem(chunk[0])}
+                      onAdd={() => updateQty(chunk[0].id, 1)}
+                      onDec={() => updateQty(chunk[0].id, -1)}
+                    />
+                  )}
+                  {chunk[1] && (
+                    <BentoMenuCard
+                      item={chunk[1]}
+                      qty={cart[chunk[1].id] ?? 0}
+                      gridClass="col-start-1 row-start-4 row-span-3"
+                      onOpenDetail={() => setDetailItem(chunk[1])}
+                      onAdd={() => updateQty(chunk[1].id, 1)}
+                      onDec={() => updateQty(chunk[1].id, -1)}
+                    />
+                  )}
+                  {chunk[2] && (
+                    <BentoMenuCard
+                      item={chunk[2]}
+                      qty={cart[chunk[2].id] ?? 0}
+                      gridClass="col-start-2 row-start-1 row-span-2"
+                      onOpenDetail={() => setDetailItem(chunk[2])}
+                      onAdd={() => updateQty(chunk[2].id, 1)}
+                      onDec={() => updateQty(chunk[2].id, -1)}
+                    />
+                  )}
+                  {chunk[3] && (
+                    <BentoMenuCard
+                      item={chunk[3]}
+                      qty={cart[chunk[3].id] ?? 0}
+                      gridClass="col-start-2 row-start-3 row-span-4"
+                      onOpenDetail={() => setDetailItem(chunk[3])}
+                      onAdd={() => updateQty(chunk[3].id, 1)}
+                      onDec={() => updateQty(chunk[3].id, -1)}
+                    />
+                  )}
                 </div>
               ))
             )}
           </motion.section>
+        )}
+      </AnimatePresence>
+
+      {/* Detail Menu Popup */}
+      <AnimatePresence>
+        {detailItem && (
+          <motion.div
+            key="detail-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setDetailItem(null)}
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              key="detail-card"
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm overflow-hidden rounded-[22px] bg-[#1C2A3F] text-white shadow-2xl"
+            >
+              <div className="relative h-52 w-full bg-[#121722]">
+                <img
+                  src={detailItem.imageUrl}
+                  alt={detailItem.name}
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setDetailItem(null)}
+                  aria-label="Tutup detail menu"
+                  className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-xs font-bold text-white"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="space-y-3 p-5">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                    {detailItem.category}
+                  </span>
+                  {detailItem.badge && (
+                    <span className="text-[11px] font-bold text-[#FFD60A]">
+                      · {detailItem.badge}
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-display text-xl font-extrabold text-white">
+                  {detailItem.name}
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-300">
+                  {detailItem.description}
+                </p>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="font-mono text-lg font-extrabold text-[#FFD60A]">
+                    {formatRupiah(detailItem.price)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateQty(detailItem.id, 1);
+                      setDetailItem(null);
+                    }}
+                    className="rounded-full px-5 py-2 text-xs font-extrabold text-[#0B0F17]"
+                    style={{ backgroundColor: "#CFE8FF" }}
+                  >
+                    + Tambah ke Keranjang
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 
