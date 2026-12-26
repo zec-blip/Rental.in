@@ -111,9 +111,11 @@ export function normalizeFoodStatus(raw: unknown): NormalizedFoodStatus {
  * Map UI Indonesian food status to values accepted by Postgres
  * constraint `food_orders_status_check` (pending, preparing, delivered, cancelled).
  */
-export function toDbFoodStatus(uiStatus: NormalizedFoodStatus): "pending" | "preparing" | "delivered" | "cancelled" {
+export function toDbFoodStatus(
+  uiStatus: NormalizedFoodStatus
+): "pending" | "preparing" | "diantar" | "delivered" | "cancelled" {
   if (uiStatus === "disiapkan") return "preparing";
-  if (uiStatus === "diantar") return "preparing";
+  if (uiStatus === "diantar") return "diantar";
   if (uiStatus === "sampai") return "delivered";
   if (uiStatus === "cancelled") return "cancelled";
   return "pending";
