@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Kosi } from "@/components/ui/Kosi";
 import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
 import { AdminMobileTabBar } from "@/components/admin/AdminMobileTabBar";
-import { adminJellyKeyframes, adminRowVariants, adminSpring } from "@/lib/admin/motion";
+import {
+  AdminNotificationBannerStack,
+  AdminNotificationDrawer,
+  type AdminNotificationItem,
+} from "@/components/admin/AdminNotificationDrawer";
+import { adminJellyKeyframes, adminSpring, bouncy, smooth } from "@/lib/admin/motion";
 import {
   IconCalendar,
   IconChart,
@@ -100,7 +105,53 @@ export function AdminShell({
   const [notifOpen, setNotifOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [spinningStarId, setSpinningStarId] = useState<string | null>(null);
+  const [testNotifs, setTestNotifs] = useState<AdminNotificationItem[]>([]);
+  const [banners, setBanners] = useState<AdminNotificationItem[]>([]);
+  const [bellRingKey, setBellRingKey] = useState(0);
+  const prevNotifIdsRef = useRef<Set<string>>(new Set());
   const searchRef = useRef<HTMLInputElement>(null);
+
+  const allNotifications: AdminNotificationItem[] = [
+    ...testNotifs,
+    ...notifications.map((n) => ({ ...n, needsAction: true })),
+  ];
+
+  // Detect new notifications -> bell swing + iOS banner toast (4s auto dismiss)
+  useEffect(() => {
+    const prev = prevNotifIdsRef.current;
+    const added = allNotifications.filter((n) => !prev.has(n.id));
+    if (prev.size > 0 && added.length > 0) {
+      setBellRingKey((k) => k + 1);
+      setBanners((curr) => [...added, ...curr].slice(0, 3));
+      for (const a of added) {
+        window.setTimeout(() => {
+          setBanners((curr) => curr.filter((x) => x.id !== a.id));
+        }, 4000);
+      }
+    }
+    prevNotifIdsRef.current = new Set(allNotifications.map((n) => n.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allNotifications.length]);
+
+  const handleTriggerTestNotif = () => {
+    const id = `test-${Date.now()}`;
+    const item: AdminNotificationItem = {
+      id,
+      tag: "Pesanan baru",
+      title: "Warung Bu Is · VIP Room A",
+      subtitle: "Indomie Goreng + Es Teh Manis · Rp 23.000",
+      cta: "Mulai siapkan",
+      createdAtMs: Date.now(),
+      needsAction: true,
+      onClick: () => onSelect("pesanan"),
+    };
+    setTestNotifs((prev) => [item, ...prev]);
+    setBellRingKey((k) => k + 1);
+    setBanners((curr) => [item, ...curr].slice(0, 3));
+    window.setTimeout(() => {
+      setBanners((curr) => curr.filter((x) => x.id !== id));
+    }, 4000);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -120,7 +171,7 @@ export function AdminShell({
     setMoreOpen(false);
   };
 
-  const notifCount = badges?.dashboard ?? 0;
+  const notifCount = allNotifications.length;
 
   return (
     <div
@@ -129,9 +180,19 @@ export function AdminShell({
         backgroundColor: "#0B0F17",
       }}
     >
-      {/* PC Left Sidebar (220px, clean, NO group titles) */}
+      {/* iOS Stacked Notification Banners */}
+      <AdminNotificationBannerStack
+        banners={banners}
+        onDismiss={(id) => setBanners((curr) => curr.filter((x) => x.id !== id))}
+        onOpen={(item) => {
+          setBanners((curr) => curr.filter((x) => x.id !== item.id));
+          setNotifOpen(true);
+        }}
+      />
+
+      {/* PC Left Sidebar (z-[40] so Notification drawer z-[35] slides from BEHIND sidebar) */}
       <aside
-        className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-[#232A38] bg-[#0B0F17] transition-all duration-150 md:flex ${
+        className={`sticky top-0 z-[40] hidden h-dvh shrink-0 flex-col border-r border-[#232A38] bg-[#0B0F17] transition-all duration-150 md:flex ${
           collapsed ? "w-[72px] p-3" : "w-[220px] p-4"
         }`}
       >
@@ -215,9 +276,10 @@ export function AdminShell({
             }`}
           >
             <motion.span
-              key={notifOpen ? "bell-on" : "bell-off"}
-              animate={notifOpen ? adminJellyKeyframes : { scaleX: 1, scaleY: 1 }}
-              className="flex shrink-0 items-center justify-center"
+              key={bellRingKey}
+              animate={bellRingKey > 0 ? { rotate: [0, 14, -10, 6, 0] } : { rotate: 0 }}
+              transition={{ duration: 0.45, ease: "easeInOut" }}
+              className="flex shrink-0 origin-top items-center justify-center"
             >
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={notifOpen ? "#38BDF8" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -228,9 +290,15 @@ export function AdminShell({
               <>
                 <span className="flex-1 truncate">Notifikasi</span>
                 {notifCount > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F87171] px-1.5 font-mono text-[10px] font-extrabold text-[#0B0F17]">
+                  <motion.span
+                    key={notifCount}
+                    initial={{ scale: 0.65, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={bouncy}
+                    className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F87171] px-1.5 font-mono text-[10px] font-extrabold text-[#0B0F17]"
+                  >
                     {notifCount}
-                  </span>
+                  </motion.span>
                 )}
               </>
             )}
@@ -329,8 +397,12 @@ export function AdminShell({
         </div>
       </aside>
 
-      {/* Right Column: Topbar (72px) + Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Right Column: Topbar (72px) + Main Content (scales to 0.96 on mobile when sheet open) */}
+      <motion.div
+        animate={{ scale: notifOpen ? 0.96 : 1 }}
+        transition={smooth}
+        className="flex min-w-0 flex-1 origin-top flex-col md:!scale-100"
+      >
         {/* PC Topbar (72px) */}
         <header className="sticky top-0 z-30 hidden h-[72px] shrink-0 items-center justify-between border-b border-[#232A38] bg-[#0B0F17]/95 px-6 backdrop-blur-md md:flex">
           <div className="relative w-[250px]">
@@ -417,106 +489,16 @@ export function AdminShell({
             </aside>
           )}
         </div>
-      </div>
+      </motion.div>
 
-      {/* PC Notification Drawer (smooth spring slide + staggered items) */}
-      <AnimatePresence>
-        {notifOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-[90] flex justify-start bg-black/45 backdrop-blur-[2px]"
-            onClick={() => setNotifOpen(false)}
-          >
-            <motion.aside
-              initial={{ x: -32, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -28, opacity: 0 }}
-              transition={adminSpring.sheet}
-              onClick={(e) => e.stopPropagation()}
-              className={`mt-0 flex h-dvh w-[340px] max-w-[90vw] flex-col border-r border-[#232A38] bg-[#121722] p-5 shadow-2xl ${
-                collapsed ? "ml-[72px]" : "ml-[220px]"
-              }`}
-            >
-              <div className="mb-4 flex items-center justify-between border-b border-[#232A38] pb-3">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display text-base font-extrabold text-white">
-                    Notifikasi
-                  </h2>
-                  {notifications.length > 0 && (
-                    <motion.span
-                      initial={{ scale: 0.6, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={adminSpring.pop}
-                      className="rounded-full bg-[#F87171] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#0B0F17]"
-                    >
-                      {notifications.length}
-                    </motion.span>
-                  )}
-                </div>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.94, transition: adminSpring.press }}
-                  onClick={() => setNotifOpen(false)}
-                  className="cursor-pointer rounded-lg bg-[#171E2C] px-2.5 py-1 text-xs font-bold text-[#8B93A3] hover:text-white"
-                >
-                  Tutup
-                </motion.button>
-              </div>
-
-              <div className="no-scrollbar flex-1 space-y-2 overflow-y-auto">
-                {notifications.length === 0 ? (
-                  <motion.p
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={adminSpring.pop}
-                    className="py-10 text-center text-xs text-[#8B93A3]"
-                  >
-                    Tidak ada notifikasi baru.
-                  </motion.p>
-                ) : (
-                  notifications.map((n, idx) => (
-                    <motion.div
-                      key={n.id}
-                      custom={idx}
-                      variants={adminRowVariants}
-                      initial="initial"
-                      animate="animate"
-                      exit="exit"
-                      className="space-y-2 border-b border-[#232A38] pt-1 pb-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFD60A]">
-                            {n.tag}
-                          </p>
-                          <p className="mt-0.5 text-[13px] font-bold text-white">
-                            {n.title}
-                          </p>
-                          <p className="text-[11px] text-[#8B93A3]">{n.subtitle}</p>
-                        </div>
-                      </div>
-                      <motion.button
-                        type="button"
-                        whileTap={{ scale: 0.95, transition: adminSpring.press }}
-                        onClick={() => {
-                          setNotifOpen(false);
-                          n.onClick();
-                        }}
-                        className="cursor-pointer rounded-full bg-[#CFE8FF] px-3 py-1.5 text-[11px] font-extrabold text-[#0B0F17]"
-                      >
-                        {n.cta}
-                      </motion.button>
-                    </motion.div>
-                  ))
-                )}
-              </div>
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Dedicated Animated Notification Panel (PC drawer behind sidebar + HP bottom sheet) */}
+      <AdminNotificationDrawer
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        items={allNotifications}
+        sidebarCollapsed={collapsed}
+        onTriggerTest={handleTriggerTestNotif}
+      />
 
       {/* Mobile iOS HIG Tab Bar + Draggable "Lainnya" Settings Sheet */}
       <AdminMobileTabBar

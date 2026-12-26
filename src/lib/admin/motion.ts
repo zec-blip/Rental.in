@@ -87,3 +87,22 @@ export const slide = {
   stiffness: 380,
   damping: 32,
 };
+
+// Notification panel Framer Motion presets
+export const snappy = {
+  type: "spring" as const,
+  duration: 0.3,
+  bounce: 0.15,
+};
+
+export const smooth = {
+  type: "spring" as const,
+  duration: 0.45,
+  bounce: 0,
+};
+
+export const bouncy = {
+  type: "spring" as const,
+  duration: 0.5,
+  bounce: 0.25,
+};
