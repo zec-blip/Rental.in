@@ -169,8 +169,12 @@ function SwipeableNotifRow({
       }
       className="relative overflow-hidden border-b border-[#232A38]"
     >
-      {/* Revealed swipe-left action buttons */}
-      <div className="absolute inset-y-0 right-0 flex w-[132px] items-stretch">
+      {/* Mobile-only revealed swipe-left action buttons (hidden when not swiped) */}
+      <div
+        className={`absolute inset-y-0 right-0 flex w-[132px] items-stretch md:hidden ${
+          swiped ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
         <button
           type="button"
           onClick={() => {
@@ -190,7 +194,7 @@ function SwipeableNotifRow({
         </button>
       </div>
 
-      {/* Main row content */}
+      {/* Main row content (100% opaque solid bg #121722, hover solid #171E2C, zero bleed-through!) */}
       <motion.div
         drag={reduced ? false : "x"}
         dragConstraints={{ left: -132, right: 0 }}
@@ -206,7 +210,7 @@ function SwipeableNotifRow({
           }
           onMarkRead(item.id);
         }}
-        className="relative z-10 flex cursor-pointer items-start gap-3 bg-[#121722] py-3 pr-1 transition-colors hover:bg-[#171E2C]/70"
+        className="group relative z-10 flex cursor-pointer items-start gap-3 bg-[#121722] py-3 pr-1 transition-colors hover:bg-[#171E2C]"
       >
         <NotifKindIcon tag={item.tag} />
 
@@ -219,6 +223,37 @@ function SwipeableNotifRow({
               {item.tag}
             </span>
             <span className="flex items-center gap-1.5 font-mono text-[10px] text-[#8B93A3]">
+              {/* PC hover-only tiny icons (no overlap with text) */}
+              <span className="hidden items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 md:inline-flex">
+                <button
+                  type="button"
+                  title="Tandai dibaca"
+                  aria-label="Tandai dibaca"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMarkRead(item.id);
+                  }}
+                  className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md text-[#38BDF8] hover:bg-[#38BDF8]/15"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  title="Hapus notifikasi"
+                  aria-label="Hapus notifikasi"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(item.id);
+                  }}
+                  className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md text-[#F87171] hover:bg-[#F87171]/15"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+                  </svg>
+                </button>
+              </span>
               <span>{getRelativeTime(item.createdAtMs, nowMs)}</span>
               <motion.span
                 initial={false}

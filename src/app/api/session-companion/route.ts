@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
     .select("id, status")
     .eq("booking_id", booking.id)
     .eq("request_type", parsed.data.requestType)
-    .in("status", ["pending", "in_progress"])
+    .in("status", ["terkirim", "diproses"])
     .limit(1);
 
   if (openExisting && openExisting.length > 0) {
@@ -121,12 +121,17 @@ export async function POST(request: NextRequest) {
       station_id: booking.station_id,
       request_type: parsed.data.requestType,
       note: parsed.data.note ?? null,
+      status: "terkirim",
     })
     .select("*")
     .single();
 
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    console.error("[session-companion] insert error:", error.code, error.message);
+    return NextResponse.json(
+      { ok: false, error: "Panggilan gagal dikirim, coba lagi." },
+      { status: 400 }
+    );
   }
   return NextResponse.json({ ok: true, request: data });
 }

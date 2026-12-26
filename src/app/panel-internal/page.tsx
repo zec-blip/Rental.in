@@ -653,7 +653,7 @@ export default function InternalAdminPage() {
   }, [flatFoodEntries]);
 
   const handleStaffRequestStatus = useCallback(
-    async (id: string, status: "in_progress" | "done") => {
+    async (id: string, status: "diproses" | "selesai") => {
       setActionMsg(null);
       const res = await fetch("/api/admin/staff-requests", {
         method: "PATCH",
@@ -662,10 +662,10 @@ export default function InternalAdminPage() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) {
-        setActionMsg(json.error ?? "Gagal memperbarui panggilan staf.");
+        setActionMsg(json.error ?? "Panggilan gagal diproses, coba lagi.");
         return;
       }
-      setActionMsg(status === "done" ? "Panggilan staf selesai." : "Panggilan staf sedang diproses.");
+      setActionMsg(status === "selesai" ? "Panggilan staf selesai." : "Panggilan staf sedang diproses.");
       await loadData("dashboard");
     },
     [loadData]
@@ -687,8 +687,8 @@ export default function InternalAdminPage() {
 
     // 0. Panggilan staf dari meja pelanggan
     for (const r of staffRequests) {
-      if (r.status === "done" || r.status === "completed") continue;
-      const isProcessing = r.status === "in_progress";
+      if (r.status === "selesai" || r.status === "done" || r.status === "completed") continue;
+      const isProcessing = r.status === "diproses" || r.status === "in_progress";
       list.push({
         id: `staff-${r.id}`,
         tag: isProcessing ? "Diproses" : "Panggil staf",
@@ -696,7 +696,7 @@ export default function InternalAdminPage() {
         title: `${STAFF_LABEL_MAP[r.request_type] ?? r.request_type} · ${r.station_name ?? "Meja"}`,
         subtitle: `${r.note ? `"${r.note}" · ` : ""}${formatWaitingDuration(r.created_at, serverNowMs)}`,
         cta: isProcessing ? "Selesai" : "Proses",
-        onClick: () => void handleStaffRequestStatus(r.id, isProcessing ? "done" : "in_progress"),
+        onClick: () => void handleStaffRequestStatus(r.id, isProcessing ? "selesai" : "diproses"),
       });
     }
 

@@ -5,7 +5,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const Schema = z.object({
   id: z.string().min(1),
-  status: z.enum(["pending", "in_progress", "done"]),
+  status: z.enum(["terkirim", "diproses", "selesai"]),
 });
 
 export async function PATCH(request: NextRequest) {
@@ -30,8 +30,9 @@ export async function PATCH(request: NextRequest) {
     .eq("id", parsed.data.id);
 
   if (error) {
+    console.error("[admin/staff-requests] update error:", error.code, error.message);
     return NextResponse.json(
-      { ok: false, error: `Gagal memperbarui panggilan (${error.code}): ${error.message}` },
+      { ok: false, error: "Panggilan gagal diproses, coba lagi." },
       { status: 400 }
     );
   }
