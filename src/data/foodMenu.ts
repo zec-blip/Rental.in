@@ -311,7 +311,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 19000,
     description: "Dua bungkus mie goreng plus telur orak-arik & sawi.",
     badge: "Kenyang",
-    imageUrl: "/food/menu/fd-indomie-telor.webp",
+    imageUrl: "/food/menu/wbi-indomie-double.webp",
   },
   {
     id: "wbi-indomie-kuah",
@@ -767,7 +767,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 24000,
     description: "Ayam geprek sambal bawang diselimuti keju leleh.",
     badge: "Favorit",
-    imageUrl: "/food/menu/fd-geprek-original.webp",
+    imageUrl: "/food/menu/agb-geprek-mozza.webp",
   },
   {
     id: "agb-geprek-matah",
@@ -837,7 +837,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "nasi",
     price: 6000,
     description: "Nasi putih pulen tumis daun jeruk wangi.",
-    imageUrl: "",
+    imageUrl: "/food/menu/agb-nasi-daun-jeruk.webp",
   },
   {
     id: "agb-es-teh-bara",
@@ -1148,6 +1148,6 @@ export const FOOD_MENU: FoodItem[] = [
     price: 27000,
     description: "Kombo roti bakar coklat keju plus 2 martabak mini.",
     badge: "Hemat",
-    imageUrl: "",
+    imageUrl: "/food/menu/rb-paket-roti.webp",
   },
 ];
