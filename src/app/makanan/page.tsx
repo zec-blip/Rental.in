@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   FOOD_MENU,
   FOOD_SHOPS,
@@ -33,78 +33,188 @@ const VISUAL_CATEGORIES: { key: MenuFilterKey; label: string }[] = [
   { key: "paket", label: "Paket" },
 ];
 
-function FoodCategorySvg({ kind }: { kind: MenuFilterKey }) {
+function FoodCategorySvg({
+  kind,
+  tick,
+  reduced,
+}: {
+  kind: MenuFilterKey;
+  tick: number;
+  reduced: boolean;
+}) {
+  const play = tick > 0 && !reduced;
+  const key = `${kind}-${tick}`;
+
+  const bounce = { duration: 0.58, ease: [0.22, 1, 0.36, 1] as const };
+
   switch (kind) {
     case "mie":
       return (
-        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M12 30H52C52 43 43.2 52 32 52C20.8 52 12 43 12 30Z" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
-          <path d="M16 28C20 18 26 18 29 27C32 16 40 16 43 27C46 19 50 21 51 28" stroke="#FFD60A" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M22 14L44 20M22 20L46 14" stroke="#0B0F17" strokeWidth="3.2" strokeLinecap="round" />
-          <path d="M22 40H42" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+        <svg key={key} width="46" height="46" viewBox="0 0 64 64" fill="none" overflow="visible" aria-hidden="true">
+          <motion.g
+            style={{ transformOrigin: "32px 30px" }}
+            animate={play ? { y: [0, -10, 1, 0] } : undefined}
+            transition={{ duration: 0.58, times: [0, 0.42, 0.78, 1], ease: [0.22, 1, 0.36, 1] }}
+          >
+            <path d="M16 28C20 18 26 18 29 27C32 16 40 16 43 27C46 19 50 21 51 28" stroke="#FFD60A" strokeWidth="4.5" strokeLinecap="round" />
+            <path d="M22 14L44 20M22 20L46 14" stroke="#0B0F17" strokeWidth="3.2" strokeLinecap="round" />
+          </motion.g>
+          <motion.g
+            style={{ transformOrigin: "32px 44px" }}
+            animate={play ? { rotate: [0, -7, 6, -3, 0] } : undefined}
+            transition={{ duration: 0.6 }}
+          >
+            <path d="M12 30H52C52 43 43.2 52 32 52C20.8 52 12 43 12 30Z" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+            <path d="M22 40H42" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+          </motion.g>
         </svg>
       );
     case "nasi":
       return (
-        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <svg key={key} width="46" height="46" viewBox="0 0 64 64" fill="none" overflow="visible" aria-hidden="true">
           <ellipse cx="32" cy="40" rx="22" ry="12" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
           <path d="M14 38C16 26 24 20 32 20C40 20 48 26 50 38" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
-          <ellipse cx="32" cy="30" rx="9" ry="5" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="3" />
-          <circle cx="32" cy="30" r="3" fill="#FFD60A" />
+          <motion.g
+            style={{ transformOrigin: "32px 30px" }}
+            animate={play ? { y: [0, -16, 0], rotate: [0, 180, 360] } : undefined}
+            transition={{ duration: 0.62, times: [0, 0.5, 1], ease: [0.22, 1, 0.36, 1] }}
+          >
+            <ellipse cx="32" cy="30" rx="9" ry="5" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="3" />
+            <circle cx="32" cy="30" r="3" fill="#FFD60A" />
+          </motion.g>
         </svg>
       );
     case "kentang":
       return (
-        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect x="20" y="10" width="7" height="26" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" transform="rotate(-10 20 10)" />
-          <rect x="29" y="8" width="7" height="28" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" />
-          <rect x="38" y="11" width="7" height="25" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" transform="rotate(9 38 11)" />
+        <svg key={key} width="46" height="46" viewBox="0 0 64 64" fill="none" overflow="visible" aria-hidden="true">
+          <motion.rect
+            x="20" y="10" width="7" height="26" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3"
+            style={{ transformOrigin: "23.5px 23px" }}
+            animate={play ? { y: [0, -11, 0], rotate: [-10, -22, -10] } : { rotate: -10 }}
+            transition={{ duration: 0.5, delay: 0 }}
+          />
+          <motion.rect
+            x="29" y="8" width="7" height="28" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3"
+            style={{ transformOrigin: "32.5px 22px" }}
+            animate={play ? { y: [0, -13, 0] } : undefined}
+            transition={{ duration: 0.5, delay: 0.08 }}
+          />
+          <motion.rect
+            x="38" y="11" width="7" height="25" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3"
+            style={{ transformOrigin: "41.5px 23px" }}
+            animate={play ? { y: [0, -10, 0], rotate: [9, 21, 9] } : { rotate: 9 }}
+            transition={{ duration: 0.5, delay: 0.16 }}
+          />
           <path d="M16 26H48L44 52C43.5 54.5 41.5 56 39 56H25C22.5 56 20.5 54.5 20 52L16 26Z" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
           <circle cx="32" cy="41" r="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" />
         </svg>
       );
     case "roti":
       return (
-        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M14 25C14 18 20 14 27 14H37C44 14 50 18 50 25C50 28 48 31 46 33V48C46 51 43.5 53 40.5 53H23.5C20.5 53 18 51 18 48V33C16 31 14 28 14 25Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
-          <rect x="24" y="25" width="16" height="20" rx="4" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="3" />
-          <path d="M27 33C30 36 34 36 37 33" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+        <svg key={key} width="46" height="46" viewBox="0 0 64 64" fill="none" overflow="visible" aria-hidden="true">
+          <motion.g
+            style={{ transformOrigin: "32px 48px" }}
+            animate={play ? { y: [0, -13, 2, -4, 0], scaleY: [1, 1.08, 0.92, 1.02, 1] } : undefined}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <path d="M14 25C14 18 20 14 27 14H37C44 14 50 18 50 25C50 28 48 31 46 33V48C46 51 43.5 53 40.5 53H23.5C20.5 53 18 51 18 48V33C16 31 14 28 14 25Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+            <rect x="24" y="25" width="16" height="20" rx="4" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="3" />
+            <path d="M27 33C30 36 34 36 37 33" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+          </motion.g>
         </svg>
       );
     case "es-teh":
       return (
-        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M35 16L42 7L49 6" stroke="#FFD60A" strokeWidth="4" strokeLinecap="round" />
+        <svg key={key} width="46" height="46" viewBox="0 0 64 64" fill="none" overflow="visible" aria-hidden="true">
+          <motion.path
+            d="M35 16L42 7L49 6"
+            stroke="#FFD60A"
+            strokeWidth="4"
+            strokeLinecap="round"
+            style={{ transformOrigin: "35px 16px" }}
+            animate={play ? { rotate: [0, -16, 12, -6, 0] } : undefined}
+            transition={bounce}
+          />
           <path d="M18 18H46L42 52C41.6 54.5 39.5 56 37 56H27C24.5 56 22.4 54.5 22 52L18 18Z" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
-          <rect x="24" y="28" width="8" height="8" rx="2" fill="#CFE8FF" stroke="#0B0F17" strokeWidth="2.5" transform="rotate(-12 24 28)" />
-          <rect x="33" y="37" width="8" height="8" rx="2" fill="#CFE8FF" stroke="#0B0F17" strokeWidth="2.5" transform="rotate(14 33 37)" />
+          <motion.rect
+            x="24" y="28" width="8" height="8" rx="2" fill="#CFE8FF" stroke="#0B0F17" strokeWidth="2.5"
+            style={{ transformOrigin: "28px 32px" }}
+            animate={play ? { y: [0, -10, 2, 0], rotate: [-12, 12, -12] } : { rotate: -12 }}
+            transition={{ duration: 0.56 }}
+          />
+          <motion.rect
+            x="33" y="37" width="8" height="8" rx="2" fill="#CFE8FF" stroke="#0B0F17" strokeWidth="2.5"
+            style={{ transformOrigin: "37px 41px" }}
+            animate={play ? { y: [0, -8, 1, 0], rotate: [14, -10, 14] } : { rotate: 14 }}
+            transition={{ duration: 0.56, delay: 0.08 }}
+          />
           <path d="M15 18C15 14.5 17.5 13 20 13H44C46.5 13 49 14.5 49 18H15Z" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="3.5" />
         </svg>
       );
     case "kopi":
       return (
-        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M15 24H43V39C43 46.7 36.7 53 29 53C21.3 53 15 46.7 15 39V24Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
-          <path d="M43 27H47C50.5 27 53 29.5 53 33C53 36.5 50.5 39 47 39H43" stroke="#0B0F17" strokeWidth="4" strokeLinecap="round" />
-          <path d="M23 14C21 17 25 18 23 21M33 12C31 15 35 16 33 19" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+        <svg key={key} width="46" height="46" viewBox="0 0 64 64" fill="none" overflow="visible" aria-hidden="true">
+          <motion.g
+            animate={play ? { y: [0, -7, -11], opacity: [1, 1, 0, 1] } : undefined}
+            transition={{ duration: 0.62 }}
+          >
+            <path d="M23 14C21 17 25 18 23 21M33 12C31 15 35 16 33 19" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+          </motion.g>
+          <motion.g
+            style={{ transformOrigin: "29px 50px" }}
+            animate={play ? { rotate: [0, -8, 7, -3, 0] } : undefined}
+            transition={bounce}
+          >
+            <path d="M15 24H43V39C43 46.7 36.7 53 29 53C21.3 53 15 46.7 15 39V24Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+            <path d="M43 27H47C50.5 27 53 29.5 53 33C53 36.5 50.5 39 47 39H43" stroke="#0B0F17" strokeWidth="4" strokeLinecap="round" />
+          </motion.g>
         </svg>
       );
     case "paket":
       return (
-        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect x="12" y="22" width="40" height="30" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
-          <path d="M12 31H52M32 22V52" stroke="#FFD60A" strokeWidth="5" />
-          <path d="M32 22C26 22 21 18 22 14C23 10 29 12 32 22ZM32 22C38 22 43 18 42 14C41 10 35 12 32 22Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" strokeLinejoin="round" />
+        <svg key={key} width="46" height="46" viewBox="0 0 64 64" fill="none" overflow="visible" aria-hidden="true">
+          <motion.circle
+            cx="32" cy="24" r="7" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3"
+            animate={play ? { y: [0, -12, 0], scale: [1, 1.15, 1] } : undefined}
+            transition={{ duration: 0.56 }}
+          />
+          <rect x="12" y="31" width="40" height="21" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
+          <path d="M32 31V52" stroke="#FFD60A" strokeWidth="5" />
+          <motion.g
+            style={{ transformOrigin: "12px 31px" }}
+            animate={play ? { rotate: [0, -24, 3, 0], y: [0, -4, 0] } : undefined}
+            transition={{ duration: 0.58 }}
+          >
+            <rect x="12" y="22" width="40" height="9" rx="3" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
+            <path d="M32 22V31" stroke="#FFD60A" strokeWidth="5" />
+            <path d="M32 22C26 22 21 18 22 14C23 10 29 12 32 22ZM32 22C38 22 43 18 42 14C41 10 35 12 32 22Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" strokeLinejoin="round" />
+          </motion.g>
         </svg>
       );
     case "semua":
     default:
       return (
-        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect x="10" y="10" width="19" height="19" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" />
-          <rect x="35" y="10" width="19" height="19" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
-          <rect x="10" y="35" width="19" height="19" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
-          <rect x="35" y="35" width="19" height="19" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" />
+        <svg key={key} width="46" height="46" viewBox="0 0 64 64" fill="none" overflow="visible" aria-hidden="true">
+          <motion.rect x="10" y="10" width="19" height="19" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4"
+            style={{ transformOrigin: "19.5px 19.5px" }}
+            animate={play ? { y: [0, -6, 0], scale: [1, 1.12, 1] } : undefined}
+            transition={{ duration: 0.36, delay: 0 }}
+          />
+          <motion.rect x="35" y="10" width="19" height="19" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4"
+            style={{ transformOrigin: "44.5px 19.5px" }}
+            animate={play ? { y: [0, -6, 0], scale: [1, 1.12, 1] } : undefined}
+            transition={{ duration: 0.36, delay: 0.06 }}
+          />
+          <motion.rect x="10" y="35" width="19" height="19" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4"
+            style={{ transformOrigin: "19.5px 44.5px" }}
+            animate={play ? { y: [0, -6, 0], scale: [1, 1.12, 1] } : undefined}
+            transition={{ duration: 0.36, delay: 0.12 }}
+          />
+          <motion.rect x="35" y="35" width="19" height="19" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4"
+            style={{ transformOrigin: "44.5px 44.5px" }}
+            animate={play ? { y: [0, -6, 0], scale: [1, 1.12, 1] } : undefined}
+            transition={{ duration: 0.36, delay: 0.18 }}
+          />
         </svg>
       );
   }
@@ -145,6 +255,24 @@ function shortMenuTitle(name: string): string {
   return cleaned.trim();
 }
 
+const FOOD_OBJECT_POS: Record<string, string> = {
+  "fd-air-mineral": "center 60%",
+  "fd-es-teh-jumbo": "center 40%",
+  "fd-kopi-kosi": "center 55%",
+  "fd-matcha-latte": "center 55%",
+  "fd-kentang-crispy": "center 55%",
+  "fd-indomie-telor": "center 50%",
+  "fd-nasgor-bu-is": "center 50%",
+  "fd-bakmi-ayam": "center 50%",
+  "fd-dimsum-mix": "center 55%",
+  "fd-roti-bakar": "center 55%",
+  "fd-martabak-mini": "center 55%",
+  "fd-paket-duel": "center 50%",
+  "fd-paket-squad": "center 50%",
+  "fd-geprek-original": "center 50%",
+  "fd-ricebowl-katsu": "center 50%",
+};
+
 function BentoMenuCard({
   item,
   qty,
@@ -175,13 +303,18 @@ function BentoMenuCard({
         </p>
       </div>
 
-      {/* Large Food Image Anchored to Bottom (no mask, no border) */}
+      {/* Full-bleed Bottom Food Image with smooth top feather into #1C2A3F */}
       <img
         src={item.imageUrl}
         alt={item.name}
         loading="lazy"
         decoding="async"
-        className="pointer-events-none absolute bottom-0 left-1/2 h-[60%] w-[98%] -translate-x-1/2 object-cover object-center transition-transform duration-300 group-hover:scale-105"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[68%] w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        style={{
+          objectPosition: FOOD_OBJECT_POS[item.id] ?? "center",
+          maskImage: "linear-gradient(to bottom, transparent 0%, #000 45%)",
+          WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 45%)",
+        }}
       />
 
       {/* Small Circular + / Stepper Button in Bottom-Right Corner */}
@@ -243,14 +376,32 @@ function TalFoodContent() {
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const reducedMotion = Boolean(useReducedMotion());
+  const catBtnRefs = useRef<Partial<Record<MenuFilterKey, HTMLButtonElement | null>>>({});
+  const [catTicks, setCatTicks] = useState<Partial<Record<MenuFilterKey, number>>>({});
+  const [underlineRect, setUnderlineRect] = useState<{ left: number; width: number }>({
+    left: 0,
+    width: 26,
+  });
+
+  const isCartTab = tabParam === "keranjang";
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const btn = catBtnRefs.current[filterKey];
+      if (!btn) return;
+      const width = 26;
+      const left = btn.offsetLeft + (btn.offsetWidth - width) / 2;
+      setUnderlineRect({ left, width });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [filterKey, isCartTab]);
 
   useEffect(() => {
     document.title = selectedShop
       ? `${selectedShop.name} · Tal.Food`
       : "Tal.Food — Pesan Makanan & Minuman Mabar";
   }, [selectedShop]);
-
-  const isCartTab = tabParam === "keranjang";
   const selectedStationId =
     draftStationId ?? stations[4]?.id ?? stations[0]?.id ?? "";
   const selectedStationName =
@@ -511,35 +662,78 @@ function TalFoodContent() {
         </div>
       </header>
 
-      {/* Kategori Ilustrasi SVG Kartun (TANPA kotak/card) */}
+      {/* Kategori Ilustrasi SVG Kartun (TANPA kotak/card + garis meluncur jelly) */}
       {!isCartTab && (
-        <div className="no-scrollbar mb-7 flex gap-5 overflow-x-auto pb-2 sm:gap-7">
-          {VISUAL_CATEGORIES.map((c) => {
-            const active = filterKey === c.key;
-            return (
-              <button
-                key={c.key}
-                type="button"
-                onClick={() => setFilterKey(c.key)}
-                className="group flex shrink-0 flex-col items-center gap-1.5 transition-transform hover:-translate-y-0.5"
-              >
-                <FoodCategorySvg kind={c.key} />
-                <span
-                  className="text-xs font-extrabold whitespace-nowrap"
-                  style={{ color: active ? "#FFD60A" : "#CBD5E1" }}
-                >
-                  {c.label}
-                </span>
-                <span
-                  className="h-0.5 w-6 rounded-full transition-opacity"
-                  style={{
-                    backgroundColor: "#FFD60A",
-                    opacity: active ? 1 : 0,
+        <div className="no-scrollbar relative mb-7 overflow-x-auto pb-2.5">
+          <div className="relative flex w-max gap-5 sm:gap-7">
+            {VISUAL_CATEGORIES.map((c) => {
+              const active = filterKey === c.key;
+              const tick = catTicks[c.key] ?? 0;
+              return (
+                <motion.button
+                  key={c.key}
+                  ref={(el) => {
+                    catBtnRefs.current[c.key] = el;
                   }}
-                />
-              </button>
-            );
-          })}
+                  type="button"
+                  onClick={() => {
+                    setFilterKey(c.key);
+                    setCatTicks((prev) => ({
+                      ...prev,
+                      [c.key]: (prev[c.key] ?? 0) + 1,
+                    }));
+                  }}
+                  animate={
+                    tick > 0 && !reducedMotion
+                      ? {
+                          scaleX: [1, 1.2, 0.85, 1.05, 1],
+                          scaleY: [1, 0.8, 1.15, 0.95, 1],
+                          y: [0, 3, -9, -2, 0],
+                        }
+                      : undefined
+                  }
+                  transition={{
+                    duration: 0.6,
+                    times: [0, 0.18, 0.45, 0.72, 1],
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="flex shrink-0 flex-col items-center gap-1.5 pb-1"
+                >
+                  <FoodCategorySvg
+                    kind={c.key}
+                    tick={tick}
+                    reduced={reducedMotion}
+                  />
+                  <span
+                    className="text-xs font-extrabold whitespace-nowrap"
+                    style={{ color: active ? "#FFD60A" : "#CBD5E1" }}
+                  >
+                    {c.label}
+                  </span>
+                </motion.button>
+              );
+            })}
+
+            {/* Satu garis kuning yang meluncur jelly dari kategori lama ke baru */}
+            <motion.span
+              key={`ul-${filterKey}`}
+              aria-hidden="true"
+              animate={{
+                x: underlineRect.left,
+                width: underlineRect.width,
+                scaleX: reducedMotion ? 1 : [1, 1.55, 0.9, 1],
+              }}
+              transition={{
+                x: { type: "spring", stiffness: 420, damping: 26, mass: 0.75 },
+                scaleX: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
+              }}
+              className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full"
+              style={{
+                backgroundColor: "#FFD60A",
+                transformOrigin: "center",
+              }}
+            />
+          </div>
         </div>
       )}
 
