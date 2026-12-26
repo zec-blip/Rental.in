@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Kosi } from "@/components/ui/Kosi";
 import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
 import { AdminMobileTabBar } from "@/components/admin/AdminMobileTabBar";
-import { adminJellyKeyframes, adminSpring } from "@/lib/admin/motion";
+import { adminJellyKeyframes, adminRowVariants, adminSpring } from "@/lib/admin/motion";
 import {
   IconCalendar,
   IconChart,
@@ -203,9 +203,10 @@ export function AdminShell({
 
           <div className="my-3 h-px bg-[#232A38]" />
 
-          {/* Notifications row — opens interactive notification drawer */}
-          <button
+          {/* Notifications row — opens animated notification drawer */}
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.95, transition: adminSpring.press }}
             onClick={() => setNotifOpen((v) => !v)}
             className={`flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold transition-colors ${
               notifOpen
@@ -213,10 +214,16 @@ export function AdminShell({
                 : "text-[#8B93A3] hover:bg-[#121722] hover:text-white"
             }`}
           >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={notifOpen ? "#38BDF8" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
+            <motion.span
+              key={notifOpen ? "bell-on" : "bell-off"}
+              animate={notifOpen ? adminJellyKeyframes : { scaleX: 1, scaleY: 1 }}
+              className="flex shrink-0 items-center justify-center"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={notifOpen ? "#38BDF8" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </motion.span>
             {!collapsed && (
               <>
                 <span className="flex-1 truncate">Notifikasi</span>
@@ -227,7 +234,7 @@ export function AdminShell({
                 )}
               </>
             )}
-          </button>
+          </motion.button>
 
           <div className="my-3 h-px bg-[#232A38]" />
           {!collapsed && (
@@ -412,77 +419,104 @@ export function AdminShell({
         </div>
       </div>
 
-      {/* PC Notification Drawer */}
-      {notifOpen && (
-        <div
-          className="fixed inset-0 z-[90] flex justify-start bg-black/40"
-          onClick={() => setNotifOpen(false)}
-        >
-          <aside
-            onClick={(e) => e.stopPropagation()}
-            className={`mt-[0px] flex h-dvh w-[340px] max-w-[90vw] flex-col border-r border-[#232A38] bg-[#121722] p-5 shadow-2xl ${
-              collapsed ? "ml-[72px]" : "ml-[220px]"
-            }`}
+      {/* PC Notification Drawer (smooth spring slide + staggered items) */}
+      <AnimatePresence>
+        {notifOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-[90] flex justify-start bg-black/45 backdrop-blur-[2px]"
+            onClick={() => setNotifOpen(false)}
           >
-            <div className="mb-4 flex items-center justify-between border-b border-[#232A38] pb-3">
-              <div className="flex items-center gap-2">
-                <h2 className="font-display text-base font-extrabold text-white">
-                  Notifikasi
-                </h2>
-                {notifications.length > 0 && (
-                  <span className="rounded-full bg-[#F87171] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#0B0F17]">
-                    {notifications.length}
-                  </span>
+            <motion.aside
+              initial={{ x: -32, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: -28, opacity: 0 }}
+              transition={adminSpring.sheet}
+              onClick={(e) => e.stopPropagation()}
+              className={`mt-0 flex h-dvh w-[340px] max-w-[90vw] flex-col border-r border-[#232A38] bg-[#121722] p-5 shadow-2xl ${
+                collapsed ? "ml-[72px]" : "ml-[220px]"
+              }`}
+            >
+              <div className="mb-4 flex items-center justify-between border-b border-[#232A38] pb-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-display text-base font-extrabold text-white">
+                    Notifikasi
+                  </h2>
+                  {notifications.length > 0 && (
+                    <motion.span
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={adminSpring.pop}
+                      className="rounded-full bg-[#F87171] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#0B0F17]"
+                    >
+                      {notifications.length}
+                    </motion.span>
+                  )}
+                </div>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.94, transition: adminSpring.press }}
+                  onClick={() => setNotifOpen(false)}
+                  className="cursor-pointer rounded-lg bg-[#171E2C] px-2.5 py-1 text-xs font-bold text-[#8B93A3] hover:text-white"
+                >
+                  Tutup
+                </motion.button>
+              </div>
+
+              <div className="no-scrollbar flex-1 space-y-2 overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <motion.p
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={adminSpring.pop}
+                    className="py-10 text-center text-xs text-[#8B93A3]"
+                  >
+                    Tidak ada notifikasi baru.
+                  </motion.p>
+                ) : (
+                  notifications.map((n, idx) => (
+                    <motion.div
+                      key={n.id}
+                      custom={idx}
+                      variants={adminRowVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="space-y-2 border-b border-[#232A38] pt-1 pb-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFD60A]">
+                            {n.tag}
+                          </p>
+                          <p className="mt-0.5 text-[13px] font-bold text-white">
+                            {n.title}
+                          </p>
+                          <p className="text-[11px] text-[#8B93A3]">{n.subtitle}</p>
+                        </div>
+                      </div>
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.95, transition: adminSpring.press }}
+                        onClick={() => {
+                          setNotifOpen(false);
+                          n.onClick();
+                        }}
+                        className="cursor-pointer rounded-full bg-[#CFE8FF] px-3 py-1.5 text-[11px] font-extrabold text-[#0B0F17]"
+                      >
+                        {n.cta}
+                      </motion.button>
+                    </motion.div>
+                  ))
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setNotifOpen(false)}
-                className="cursor-pointer rounded-lg bg-[#171E2C] px-2.5 py-1 text-xs font-bold text-[#8B93A3] hover:text-white"
-              >
-                Tutup
-              </button>
-            </div>
-
-            <div className="no-scrollbar flex-1 space-y-2 overflow-y-auto">
-              {notifications.length === 0 ? (
-                <p className="py-10 text-center text-xs text-[#8B93A3]">
-                  Tidak ada notifikasi baru.
-                </p>
-              ) : (
-                notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className="space-y-2 border-b border-[#232A38] pb-3 pt-1"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFD60A]">
-                          {n.tag}
-                        </p>
-                        <p className="mt-0.5 text-[13px] font-bold text-white">
-                          {n.title}
-                        </p>
-                        <p className="text-[11px] text-[#8B93A3]">{n.subtitle}</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNotifOpen(false);
-                        n.onClick();
-                      }}
-                      className="cursor-pointer rounded-full bg-[#CFE8FF] px-3 py-1.5 text-[11px] font-extrabold text-[#0B0F17]"
-                    >
-                      {n.cta}
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </aside>
-        </div>
-      )}
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Mobile iOS HIG Tab Bar + Draggable "Lainnya" Settings Sheet */}
       <AdminMobileTabBar
