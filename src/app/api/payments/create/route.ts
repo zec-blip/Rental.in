@@ -258,9 +258,9 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // ADM-02: Tunai tidak pernah otomatis lunas. Online (QRIS/e-wallet/VA) hanya otomatis LUNAS bila DEMO_AUTO_PAID=true.
+  // ADM-02: Tunai tidak pernah otomatis lunas. Online (QRIS/e-wallet/VA) otomatis LUNAS kecuali DEMO_AUTO_PAID=false.
   const isCashMethod = String(methodId).toLowerCase().includes("cash") || String(methodId).toLowerCase().includes("tunai");
-  const demoAutoPaid = process.env.DEMO_AUTO_PAID === "true";
+  const demoAutoPaid = process.env.DEMO_AUTO_PAID !== "false";
 
   if (!isCashMethod && demoAutoPaid) {
     const settled = await finalizeBookingPayment({

@@ -245,9 +245,9 @@ export async function POST(request: NextRequest) {
       .filter(Boolean)
       .join(" | ") || null;
 
-  // ADM-02: Tunai tidak pernah otomatis lunas. Online hanya LUNAS jika DEMO_AUTO_PAID=true di server.
+  // ADM-02: Tunai tidak pernah otomatis lunas. Online (QRIS/e-wallet/VA) otomatis LUNAS kecuali DEMO_AUTO_PAID=false.
   const isCashFood = payMeta.id === "tunai_kasir";
-  const demoAutoPaidFood = !isCashFood && process.env.DEMO_AUTO_PAID === "true";
+  const demoAutoPaidFood = !isCashFood && process.env.DEMO_AUTO_PAID !== "false";
 
   const fullPayload = {
     code: orderId,
