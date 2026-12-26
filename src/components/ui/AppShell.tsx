@@ -326,9 +326,35 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+function AppShellBrandLink() {
   const pathname = usePathname();
   const isFoodRoute = pathname.startsWith("/makanan");
+
+  return (
+    <Link
+      href={isFoodRoute ? "/makanan" : "/"}
+      className="pointer-events-auto flex items-center gap-2.5 justify-self-start"
+    >
+      {isFoodRoute ? (
+        <>
+          <TalFoodMascot size={32} />
+          <span className="font-display text-base sm:text-lg">
+            Tal.Food
+          </span>
+        </>
+      ) : (
+        <>
+          <Kosi size={32} mood="happy" />
+          <span className="font-display text-base sm:text-lg">
+            Rental.in
+          </span>
+        </>
+      )}
+    </Link>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
   const { theme } = useTheme();
   const [navReady, setNavReady] = useState(false);
   const [isAdminDom, setIsAdminDom] = useState(false);
@@ -365,26 +391,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Minimalist Floating Transparent Top Bar with GooeyNav on PC */}
       <header className="public-app-header pointer-events-none fixed top-0 left-0 right-0 z-40 bg-transparent">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
-          <Link
-            href={isFoodRoute ? "/makanan" : "/"}
-            className="pointer-events-auto flex items-center gap-2.5 justify-self-start"
-          >
-            {isFoodRoute ? (
-              <>
-                <TalFoodMascot size={32} />
-                <span className="font-display text-base sm:text-lg">
-                  Tal.Food
-                </span>
-              </>
-            ) : (
-              <>
+          <Suspense
+            fallback={
+              <Link
+                href="/"
+                className="pointer-events-auto flex items-center gap-2.5 justify-self-start"
+              >
                 <Kosi size={32} mood="happy" />
                 <span className="font-display text-base sm:text-lg">
                   Rental.in
                 </span>
-              </>
-            )}
-          </Link>
+              </Link>
+            }
+          >
+            <AppShellBrandLink />
+          </Suspense>
 
           {navReady ? (
             <Suspense fallback={<DesktopNavSkeleton />}>
