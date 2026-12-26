@@ -1,9 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import jsQR from "jsqr";
 import { IconCamera, IconKeyboard, IconRefresh, IconUpload } from "@/components/admin/AdminIcons";
 
 type ScanMode = "camera" | "upload" | "manual";
+
+interface NativeBarcodeResult {
+  rawValue?: string;
+}
+
+interface NativeBarcodeDetector {
+  detect(source: HTMLVideoElement | HTMLCanvasElement | ImageBitmap): Promise<NativeBarcodeResult[]>;
+}
+
+interface WindowWithBarcodeDetector extends Window {
+  BarcodeDetector?: new (opts?: { formats?: string[] }) => NativeBarcodeDetector;
+}
 
 export function AdminQrScanner({
   onSubmitCode,
@@ -21,26 +34,28 @@ export function AdminQrScanner({
   const [facing, setFacing] = useState<"environment" | "user">("environment");
   const [cameraActive, setCameraActive] = useState(false);
 
-  const scannerRef = useRef<{
-    stop: () => Promise<void>;
-    clear: () => void;
-  } | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastDecodeAtRef = useRef<number>(0);
   const lastDecodedRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const stopCamera = useCallback(async () => {
-    const inst = scannerRef.current;
-    scannerRef.current = null;
-    if (!inst) return;
-    try {
-      await inst.stop();
-    } catch {
-      // ignore if already stopped
+  const stopCamera = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     }
-    try {
-      inst.clear();
-    } catch {
-      // ignore
+    const stream = streamRef.current;
+    streamRef.current = null;
+    if (stream) {
+      for (const track of stream.getTracks()) {
+        track.stop();
+      }
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
   }, []);
 
@@ -61,11 +76,13 @@ export function AdminQrScanner({
 
   useEffect(() => {
     if (mode !== "camera") {
-      void stopCamera();
+      stopCamera();
       return;
     }
 
     let cancelled = false;
+    let detector: NativeBarcodeDetector | null = null;
+    let detectorBusy = false;
 
     const start = async () => {
       setCameraError(null);
@@ -87,44 +104,95 @@ export function AdminQrScanner({
         return;
       }
 
-      try {
-        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
-        if (cancelled) return;
-
-        const container = document.getElementById("admin-qr-reader");
-        if (!container) return;
-        container.innerHTML = "";
-
-        const scanner = new Html5Qrcode("admin-qr-reader", {
-          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-          useBarCodeDetectorIfSupported: true,
-          verbose: false,
-        });
-        scannerRef.current = scanner;
-
-        await scanner.start(
-          { facingMode: facing },
-          {
-            fps: 25,
-            aspectRatio: 1,
-            disableFlip: false,
-            videoConstraints: {
-              facingMode: facing,
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
-          },
-          (text) => handleDecoded(text),
-          () => {
-            // ignore frame decode miss
-          }
-        );
-
-        if (!cancelled) {
-          setCameraActive(true);
-        } else {
-          await stopCamera();
+      // Initialize native BarcodeDetector if available (fastest path)
+      const BD = (window as WindowWithBarcodeDetector).BarcodeDetector;
+      if (BD) {
+        try {
+          detector = new BD({ formats: ["qr_code"] });
+        } catch {
+          detector = null;
         }
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facing },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+
+        if (cancelled) {
+          for (const t of stream.getTracks()) t.stop();
+          return;
+        }
+
+        streamRef.current = stream;
+        const video = videoRef.current;
+        if (!video) return;
+
+        video.srcObject = stream;
+        video.setAttribute("playsinline", "true");
+        await video.play();
+        if (cancelled) {
+          stopCamera();
+          return;
+        }
+        setCameraActive(true);
+
+        const scanLoop = (ts: number) => {
+          if (cancelled) return;
+          rafRef.current = requestAnimationFrame(scanLoop);
+
+          // Throttle decode pass to ~10 Hz (fast & low CPU)
+          if (ts - lastDecodeAtRef.current < 90) return;
+          if (!video || video.readyState < 2 || video.videoWidth === 0) return;
+          lastDecodeAtRef.current = ts;
+
+          // 1. Hardware-accelerated native BarcodeDetector
+          if (detector && !detectorBusy) {
+            detectorBusy = true;
+            detector
+              .detect(video)
+              .then((results) => {
+                const hit = results.find((r) => r.rawValue)?.rawValue;
+                if (hit && !cancelled) handleDecoded(hit);
+              })
+              .catch(() => {
+                // Disable broken detector and rely on jsQR
+                detector = null;
+              })
+              .finally(() => {
+                detectorBusy = false;
+              });
+          }
+
+          // 2. Instant jsQR fallback (works on every browser, handles dark/inverted QR too)
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const maxDim = 640;
+          const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+          const w = Math.max(1, Math.round(video.videoWidth * scale));
+          const h = Math.max(1, Math.round(video.videoHeight * scale));
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          if (!ctx) return;
+          ctx.drawImage(video, 0, 0, w, h);
+          const imageData = ctx.getImageData(0, 0, w, h);
+          const code = jsQR(imageData.data, w, h, {
+            inversionAttempts: "attemptBoth",
+          });
+          if (code?.data) {
+            handleDecoded(code.data);
+          }
+        };
+
+        rafRef.current = requestAnimationFrame(scanLoop);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         if (/permission|denied|notallowed/i.test(msg)) {
@@ -144,7 +212,7 @@ export function AdminQrScanner({
 
     return () => {
       cancelled = true;
-      void stopCamera();
+      stopCamera();
     };
   }, [mode, facing, handleDecoded, stopCamera]);
 
@@ -152,23 +220,29 @@ export function AdminQrScanner({
     setUploadError(null);
     setUploadBusy(true);
     try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      const holderId = "admin-qr-file-holder";
-      let holder = document.getElementById(holderId);
-      if (!holder) {
-        holder = document.createElement("div");
-        holder.id = holderId;
-        holder.style.display = "none";
-        document.body.appendChild(holder);
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Canvas unavailable");
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const result = jsQR(imageData.data, w, h, {
+        inversionAttempts: "attemptBoth",
+      });
+      bitmap.close?.();
+      if (result?.data) {
+        handleDecoded(result.data);
+        return;
       }
-      const scanner = new Html5Qrcode(holderId);
-      const result = await scanner.scanFile(file, false);
-      try {
-        scanner.clear();
-      } catch {
-        // ignore
-      }
-      handleDecoded(result);
+      setUploadError(
+        "QR tidak terbaca di foto ini. Pastikan kode QR terlihat jelas, tidak buram, dan cukup cahaya."
+      );
     } catch {
       setUploadError(
         "QR tidak terbaca di foto ini. Pastikan kode QR terlihat jelas, tidak buram, dan cukup cahaya."
@@ -226,7 +300,7 @@ export function AdminQrScanner({
         </button>
       </div>
 
-      {/* 1. Live Camera */}
+      {/* 1. Live Camera (clean video, NO white shaded box) */}
       {mode === "camera" && (
         <div className="space-y-3 rounded-2xl border border-[#232A38] bg-[#121722] p-4">
           {cameraError ? (
@@ -243,12 +317,14 @@ export function AdminQrScanner({
           ) : (
             <>
               <div className="relative mx-auto aspect-square w-full max-w-[340px] overflow-hidden rounded-2xl border border-white/10 bg-[#0B0F17]">
-                <style>{`
-                  #admin-qr-reader #qr-shaded-region { display: none !important; }
-                  #admin-qr-reader video { width: 100% !important; height: 100% !important; object-fit: cover !important; }
-                `}</style>
-                <div id="admin-qr-reader" className="h-full w-full" />
-                {/* Framing reticle overlay */}
+                <video
+                  ref={videoRef}
+                  muted
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+                <canvas ref={canvasRef} className="hidden" />
+                {/* Crisp yellow corner brackets only (zero white center line/box) */}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   <div className="relative h-56 w-56 rounded-2xl">
                     <span className="absolute top-0 left-0 h-7 w-7 rounded-tl-xl border-t-4 border-l-4 border-[#FFD60A]" />
