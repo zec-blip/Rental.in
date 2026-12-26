@@ -20,18 +20,23 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   // Block direct access to internal admin routes & legacy /admin with 404
-  if (pathname.startsWith("/_internal_admin") || pathname === "/admin" || pathname.startsWith("/admin/")) {
+  if (
+    pathname.startsWith("/panel-internal") ||
+    pathname.startsWith("/_internal_admin") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/")
+  ) {
     return applySecurityHeaders(new NextResponse("Not Found", { status: 404 }), true);
   }
 
-  // Rewrite secret ADMIN_PATH -> /_internal_admin/*
+  // Rewrite secret ADMIN_PATH -> /panel-internal/*
   const rawAdminPath = process.env.ADMIN_PATH?.trim();
   if (rawAdminPath && rawAdminPath.length >= 24 && /^[a-z0-9-]+$/.test(rawAdminPath)) {
     const prefix = `/${rawAdminPath}`;
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
       const subPath = pathname.slice(prefix.length) || "";
       const targetUrl = request.nextUrl.clone();
-      targetUrl.pathname = `/_internal_admin${subPath}`;
+      targetUrl.pathname = `/panel-internal${subPath}`;
       const res = NextResponse.rewrite(targetUrl);
       return applySecurityHeaders(res, true);
     }
