@@ -1,5 +1,7 @@
--- 0014_demo_role.sql: Add read/simulate-only 'demo' role for competition judges.
--- Does NOT modify the primary 'admin' account or weaken 'is_admin()'.
+-- 0014_demo_role.sql: Full operational access for judge 'demo' role.
+-- Strictly forbids: managing/deleting accounts, changing roles, password/2FA,
+-- deleting audit logs, and reading server keys/env.
+-- Does NOT modify the primary 'admin' account.
 
 -- 1. Extend profiles.role check to allow 'demo'
 alter table public.profiles drop constraint if exists profiles_role_check;
@@ -21,7 +23,7 @@ as $$
   );
 $$;
 
--- 3. Add demo role helper
+-- 3. Add demo & operational helpers
 create or replace function public.is_demo()
 returns boolean
 language sql
@@ -48,13 +50,36 @@ as $$
   );
 $$;
 
--- 4. Allow 'demo' READ-ONLY access to admin_audit_logs (no insert/update/delete)
+-- 4. Operational tables: allow 'admin' and 'demo' full operational access
 drop policy if exists "Admin read audit logs" on public.admin_audit_logs;
+drop policy if exists "Admin or demo read audit logs" on public.admin_audit_logs;
 create policy "Admin or demo read audit logs" on public.admin_audit_logs
   for select using (public.is_admin_or_demo());
+-- Explicitly NO update/delete policies on admin_audit_logs (append-only for everyone!)
 
--- 5. Keep venue_settings, food_shops, food_items, stations, games strictly admin-only for writes
--- (All existing write policies already check public.is_admin(), so 'demo' is blocked by RLS.)
+drop policy if exists "Admin write venue settings" on public.venue_settings;
+create policy "Admin or demo write venue settings" on public.venue_settings
+  for all using (public.is_admin_or_demo());
+
+-- 5. Hard guard: prevent ANY non-service-role user (including 'demo') from changing role
+create or replace function public.protect_profile_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if current_user not in ('postgres', 'service_role') and new.role is distinct from old.role then
+    raise exception 'Role cannot be changed by user';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_protect_profile_role on public.profiles;
+create trigger trg_protect_profile_role
+  before update on public.profiles
+  for each row execute function public.protect_profile_role();
 
 -- Reload PostgREST schema cache
 notify pgrst, 'reload schema';

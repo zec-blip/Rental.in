@@ -81,13 +81,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Status wajib diisi." }, { status: 400 });
   }
 
-  if (auth.session.role === "demo" && parsed.data.status === "cancelled") {
-    return NextResponse.json(
-      { ok: false, error: "Akun demo tidak diizinkan membatalkan atau menghapus pesanan." },
-      { status: 403 }
-    );
-  }
-
   if (parsed.data.status === "cancelled" && !parsed.data.reason) {
     return NextResponse.json(
       { ok: false, error: "Pembatalan wajib menyertakan alasan." },

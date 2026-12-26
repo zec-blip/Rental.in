@@ -40,13 +40,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Booking tidak ditemukan." }, { status: 404 });
   }
 
-  if (auth.session.role === "demo" && (action === "cancel" || action === "no_show")) {
-    return NextResponse.json(
-      { ok: false, error: "Akun demo tidak diizinkan membatalkan atau menghapus data booking." },
-      { status: 403 }
-    );
-  }
-
   if (action === "cancel" && !reason) {
     return NextResponse.json({ ok: false, error: "Alasan pembatalan wajib diisi." }, { status: 400 });
   }
