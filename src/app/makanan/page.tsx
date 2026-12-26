@@ -660,6 +660,8 @@ function TalFoodContent() {
   const [idleBreathingKey, setIdleBreathingKey] = useState<MenuFilterKey | null>(null);
   const [stripInView, setStripInView] = useState(true);
   const [stripTouched, setStripTouched] = useState(false);
+  const [stripCanScrollLeft, setStripCanScrollLeft] = useState(false);
+  const [stripCanScrollRight, setStripCanScrollRight] = useState(false);
 
   const isCartTab = tabParam === "keranjang";
 
@@ -674,19 +676,43 @@ function TalFoodContent() {
   }, [selectedShop]);
 
   useEffect(() => {
-    const raf = requestAnimationFrame(() => {
+    const updateScrollArrows = () => {
+      const el = catStripRef.current;
+      if (!el) return;
+      setStripCanScrollLeft(el.scrollLeft > 2);
+      setStripCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    };
+
+    const measure = () => {
       const btn = catBtnRefs.current[filterKey];
       if (!btn) return;
-      const width = Math.max(24, Math.min(36, Math.round(btn.offsetWidth * 0.56)));
-      const left = btn.offsetLeft + (btn.offsetWidth - width) / 2;
+      const width = Math.max(24, Math.min(40, Math.round(btn.offsetWidth * 0.56)));
+      const left = btn.offsetLeft + btn.offsetWidth / 2 - width / 2;
       setUnderlineRect({ left, width });
       if (!underlineInitRef.current) {
         underlineInitRef.current = true;
         setUnderlineReady(true);
       }
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [filterKey, isCartTab, availableCategories]);
+      updateScrollArrows();
+    };
+
+    const raf = requestAnimationFrame(measure);
+    window.addEventListener("resize", measure);
+    const el = catStripRef.current;
+    el?.addEventListener("scroll", updateScrollArrows, { passive: true });
+    let cancelled = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) requestAnimationFrame(measure);
+      });
+    }
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+      el?.removeEventListener("scroll", updateScrollArrows);
+    };
+  }, [filterKey, isCartTab, availableCategories, selectedShop]);
 
   useEffect(() => {
     const el = catStripRef.current;
@@ -973,118 +999,177 @@ function TalFoodContent() {
 
       {/* Kategori Ilustrasi SVG Kartun (TANPA kotak/card + garis meluncur jelly) */}
       {!isCartTab && (
-        <div
-          ref={catStripRef}
-          onTouchStart={() => setStripTouched(true)}
-          onPointerDown={() => setStripTouched(true)}
-          className="no-scrollbar relative mb-7 overflow-x-auto pb-2.5"
-        >
-          <div className="relative flex w-max gap-5 sm:gap-7">
-            {availableCategories.map((c) => {
-              const active = filterKey === c.key;
-              const tick = catTicks[c.key] ?? 0;
-              const breathing = idleBreathingKey === c.key && !active && !reducedMotion;
-              return (
-                <motion.button
-                  key={c.key}
-                  ref={(el) => {
-                    catBtnRefs.current[c.key] = el;
-                  }}
-                  type="button"
-                  onClick={() => {
-                    if (c.key !== filterKey) {
-                      setSlideTick((s) => s + 1);
-                    }
-                    setFilterKey(c.key);
-                    setCatTicks((prev) => ({
-                      ...prev,
-                      [c.key]: (prev[c.key] ?? 0) + 1,
-                    }));
-                  }}
-                  whileHover={
-                    reducedMotion
-                      ? undefined
-                      : {
-                          scale: 1.08,
-                          scaleX: 1.1,
-                          scaleY: 1.05,
-                          transition: { type: "spring", stiffness: 280, damping: 18 },
-                        }
-                  }
-                  whileTap={reducedMotion ? undefined : { scale: 0.92 }}
-                  animate={
-                    tick > 0 && !reducedMotion
-                      ? {
-                          scaleX: [1, 1.2, 0.85, 1.06, 1],
-                          scaleY: [1, 0.8, 1.15, 0.94, 1],
-                          y: [0, 3, -9, -1, 0],
-                        }
-                      : breathing
-                        ? {
-                            scaleX: [1, 1.07, 1],
-                            scaleY: [1, 1.04, 1],
-                          }
-                        : undefined
-                  }
-                  transition={
-                    breathing
-                      ? { duration: 1.05, ease: "easeInOut" }
-                      : {
-                          duration: 0.72,
-                          times: [0, 0.16, 0.46, 0.74, 1],
-                          ease: [0.22, 1, 0.36, 1],
-                        }
-                  }
-                  className="group flex shrink-0 cursor-pointer flex-col items-center gap-1.5 pb-1"
-                >
-                  <div className="transition-transform duration-300 ease-out group-hover:-rotate-3">
-                    <FoodCategorySvg
-                      kind={c.key}
-                      tick={tick}
-                      reduced={reducedMotion}
-                    />
-                  </div>
-                  <span
-                    className="text-xs font-extrabold whitespace-nowrap"
-                    style={{ color: active ? "#FFD60A" : "#CBD5E1" }}
-                  >
-                    {c.label}
-                  </span>
-                </motion.button>
-              );
-            })}
-
-            {/* Satu garis kuning persisten yang meluncur dari kategori aktif lama ke baru */}
-            <motion.span
-              aria-hidden="true"
-              initial={false}
-              animate={{
-                x: underlineRect.left,
-                width: underlineRect.width,
-                opacity: underlineReady ? 1 : 0,
-              }}
-              transition={
-                underlineReady && slideTick > 0
-                  ? {
-                      x: { type: "spring", stiffness: 360, damping: 24, mass: 0.8 },
-                      width: { type: "spring", stiffness: 360, damping: 24, mass: 0.8 },
-                    }
-                  : { duration: 0 }
+        <div className="relative mb-5">
+          {/* Tombol panah kiri (PC) jika strip meluap */}
+          {stripCanScrollLeft && (
+            <button
+              type="button"
+              aria-label="Geser kategori ke kiri"
+              onClick={() =>
+                catStripRef.current?.scrollBy({ left: -220, behavior: "smooth" })
               }
-              className="pointer-events-none absolute bottom-0 left-0 h-[3px]"
+              className="hidden md:flex absolute top-1/2 left-0 z-20 h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#232A38] bg-[#121722]/90 text-white shadow-lg transition-colors hover:border-[#38BDF8] hover:text-[#FFD60A]"
             >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+          )}
+
+          {/* Tombol panah kanan (PC) jika strip meluap */}
+          {stripCanScrollRight && (
+            <button
+              type="button"
+              aria-label="Geser kategori ke kanan"
+              onClick={() =>
+                catStripRef.current?.scrollBy({ left: 220, behavior: "smooth" })
+              }
+              className="hidden md:flex absolute top-1/2 right-0 z-20 h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#232A38] bg-[#121722]/90 text-white shadow-lg transition-colors hover:border-[#38BDF8] hover:text-[#FFD60A]"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+          )}
+
+          <div
+            ref={catStripRef}
+            onTouchStart={() => setStripTouched(true)}
+            onPointerDown={() => setStripTouched(true)}
+            className="no-scrollbar relative -mx-4 overflow-x-auto scroll-px-4 px-4 pt-6 pb-3.5 sm:mx-0 sm:px-2"
+            style={{
+              maskImage:
+                stripCanScrollLeft && stripCanScrollRight
+                  ? "linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%)"
+                  : stripCanScrollLeft
+                    ? "linear-gradient(to right, transparent 0%, #000 32px, #000 100%)"
+                    : stripCanScrollRight
+                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 32px), transparent 100%)"
+                      : undefined,
+              WebkitMaskImage:
+                stripCanScrollLeft && stripCanScrollRight
+                  ? "linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%)"
+                  : stripCanScrollLeft
+                    ? "linear-gradient(to right, transparent 0%, #000 32px, #000 100%)"
+                    : stripCanScrollRight
+                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 32px), transparent 100%)"
+                      : undefined,
+            }}
+          >
+            <div className="relative flex w-max gap-5 sm:gap-7">
+              {availableCategories.map((c) => {
+                const active = filterKey === c.key;
+                const tick = catTicks[c.key] ?? 0;
+                const breathing = idleBreathingKey === c.key && !active && !reducedMotion;
+                return (
+                  <button
+                    key={c.key}
+                    ref={(el) => {
+                      catBtnRefs.current[c.key] = el;
+                    }}
+                    type="button"
+                    onClick={(e) => {
+                      if (c.key !== filterKey) {
+                        setSlideTick((s) => s + 1);
+                      }
+                      setFilterKey(c.key);
+                      setCatTicks((prev) => ({
+                        ...prev,
+                        [c.key]: (prev[c.key] ?? 0) + 1,
+                      }));
+                      e.currentTarget.scrollIntoView({
+                        behavior: "smooth",
+                        inline: "center",
+                        block: "nearest",
+                      });
+                    }}
+                    className="group flex shrink-0 cursor-pointer flex-col items-center gap-1.5 pb-1.5 outline-none"
+                  >
+                    <motion.div
+                      whileHover={
+                        reducedMotion
+                          ? undefined
+                          : {
+                              scale: 1.08,
+                              scaleX: 1.1,
+                              scaleY: 1.05,
+                              transition: { type: "spring", stiffness: 280, damping: 18 },
+                            }
+                      }
+                      whileTap={reducedMotion ? undefined : { scale: 0.92 }}
+                      animate={
+                        tick > 0 && !reducedMotion
+                          ? {
+                              scaleX: [1, 1.2, 0.85, 1.06, 1],
+                              scaleY: [1, 0.8, 1.15, 0.94, 1],
+                              y: [0, 3, -9, -1, 0],
+                            }
+                          : breathing
+                            ? {
+                                scaleX: [1, 1.07, 1],
+                                scaleY: [1, 1.04, 1],
+                              }
+                            : undefined
+                      }
+                      transition={
+                        breathing
+                          ? { duration: 1.05, ease: "easeInOut" }
+                          : {
+                              duration: 0.72,
+                              times: [0, 0.16, 0.46, 0.74, 1],
+                              ease: [0.22, 1, 0.36, 1],
+                            }
+                      }
+                      className="transition-transform duration-300 ease-out group-hover:-rotate-3"
+                    >
+                      <FoodCategorySvg
+                        kind={c.key}
+                        tick={tick}
+                        reduced={reducedMotion}
+                      />
+                    </motion.div>
+                    <span
+                      className="text-xs font-extrabold whitespace-nowrap"
+                      style={{ color: active ? "#FFD60A" : "#CBD5E1" }}
+                    >
+                      {c.label}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* Satu garis kuning persisten di DALAM container scroll, selalu tepat di tengah bawah label aktif */}
               <motion.span
-                key={slideTick}
-                className="block h-full w-full rounded-full"
-                style={{ backgroundColor: "#FFD60A", transformOrigin: "center" }}
-                animate={
-                  slideTick > 0 && !reducedMotion
-                    ? { scaleX: [1, 1.65, 0.84, 1.08, 1] }
-                    : { scaleX: 1 }
+                aria-hidden="true"
+                initial={false}
+                animate={{
+                  x: underlineRect.left,
+                  width: underlineRect.width,
+                  opacity: underlineReady ? 1 : 0,
+                }}
+                transition={
+                  underlineReady && slideTick > 0
+                    ? {
+                        x: { type: "spring", stiffness: 360, damping: 24, mass: 0.8 },
+                        width: { type: "spring", stiffness: 360, damping: 24, mass: 0.8 },
+                      }
+                    : { duration: 0 }
                 }
-                transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </motion.span>
+                className="pointer-events-none absolute bottom-0 left-0 h-[3px]"
+              >
+                <motion.span
+                  key={slideTick}
+                  className="block h-full w-full rounded-full"
+                  style={{ backgroundColor: "#FFD60A", transformOrigin: "center" }}
+                  animate={
+                    slideTick > 0 && !reducedMotion
+                      ? { scaleX: [1, 1.65, 0.84, 1.08, 1] }
+                      : { scaleX: 1 }
+                  }
+                  transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </motion.span>
+            </div>
           </div>
         </div>
       )}
