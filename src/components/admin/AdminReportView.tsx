@@ -78,7 +78,8 @@ export function AdminReportView({
   foodOrders: ReportFoodOrder[];
   todayJkt: string;
 }) {
-  const activeToday = todayJkt || getDateJkt(Date.now());
+  const [fallbackToday] = useState(() => getDateJkt(Date.now()));
+  const activeToday = todayJkt || fallbackToday;
   const [range, setRange] = useState<RangeKey>("7d");
   const [customStart, setCustomStart] = useState(shiftDateKey(activeToday, -6));
   const [customEnd, setCustomEnd] = useState(activeToday);
