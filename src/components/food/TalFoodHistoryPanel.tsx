@@ -47,7 +47,6 @@ interface StoredFoodOrder {
   shop_orders?: ShopOrder[] | null;
 }
 
-const isDev = process.env.NODE_ENV === "development";
 
 function normalizeStatus(raw?: string): FoodOrderStatus {
   if (raw === "disiapkan" || raw === "preparing") return "disiapkan";
@@ -143,52 +142,6 @@ export function TalFoodHistoryPanel({
       cancelled = true;
     };
   }, []);
-
-  const handleSetStatus = async (orderId: string, shopId: string, nextStatus: FoodOrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => {
-        const key = o.order_id ?? o.code;
-        if (key !== orderId) return o;
-        const shops = resolveShopOrders(o);
-        const updatedShops = shops.map((s) =>
-          s.shopId === shopId ? { ...s, status: nextStatus } : s
-        );
-        return { ...o, shop_orders: updatedShops, status: nextStatus };
-      })
-    );
-
-    try {
-      await fetch("/api/food-orders", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, shopId, status: nextStatus }),
-      });
-    } catch {
-      // ignore in demo mode
-    }
-
-    try {
-      const raw = localStorage.getItem("talfood_demo_orders");
-      if (raw) {
-        const list = JSON.parse(raw) as StoredFoodOrder[];
-        const nextList = list.map((o) => {
-          const key = o.order_id ?? o.code;
-          if (key !== orderId) return o;
-          const shops = resolveShopOrders(o);
-          return {
-            ...o,
-            shop_orders: shops.map((s) =>
-              s.shopId === shopId ? { ...s, status: nextStatus } : s
-            ),
-            status: nextStatus,
-          };
-        });
-        localStorage.setItem("talfood_demo_orders", JSON.stringify(nextList));
-      }
-    } catch {
-      // ignore
-    }
-  };
 
   if (loading) {
     return (
@@ -323,31 +276,6 @@ export function TalFoodHistoryPanel({
                     <span className="font-mono text-[#FFD60A]">{formatRupiah(shop.subtotalIdr)}</span>
                   </div>
                 </div>
-
-                {/* Mode Admin (demo) dipindah ke paling bawah detail, HANYA saat development */}
-                {isDev && (
-                  <div className="pt-2">
-                    <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                      Mode Admin (demo) · Dev Only
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {STATUS_STEPS.map((s) => (
-                        <button
-                          key={s.key}
-                          type="button"
-                          onClick={() => handleSetStatus(orderKey, shop.shopId, s.key)}
-                          className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
-                            st === s.key
-                              ? "bg-[#FFD60A] text-[#0B0F17]"
-                              : "bg-white/10 text-slate-200 hover:bg-white/20"
-                          }`}
-                        >
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             );
           })}

@@ -42,12 +42,6 @@ const CreateFoodOrderSchema = z.object({
     .min(1, "Pilih minimal 1 makanan atau minuman."),
 });
 
-const PatchStatusSchema = z.object({
-  orderId: z.string().trim().min(3),
-  shopId: z.string().trim().min(2),
-  status: z.enum(SHOP_STATUSES),
-});
-
 export interface ShopOrderRecord {
   shopId: string;
   shopName: string;
@@ -316,51 +310,9 @@ export async function POST(request: NextRequest) {
   return response;
 }
 
-export async function PATCH(request: NextRequest) {
-  if (process.env.NODE_ENV !== "development") {
-    return NextResponse.json(
-      { ok: false, error: "Panel Mode Admin (demo) hanya aktif saat development." },
-      { status: 403 }
-    );
-  }
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ ok: true, demoMode: true });
-  }
-  const admin = getSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ ok: false, error: "Layanan belum tersedia." }, { status: 500 });
-  }
-
-  const body = await request.json().catch(() => null);
-  const parsed = PatchStatusSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: "Status tidak valid." }, { status: 400 });
-  }
-
-  const { data: existing } = await admin
-    .from("food_orders")
-    .select("id, shop_orders")
-    .eq("code", parsed.data.orderId)
-    .maybeSingle();
-
-  if (!existing) {
-    return NextResponse.json({ ok: false, error: "Pesanan tidak ditemukan." }, { status: 404 });
-  }
-
-  const list = Array.isArray(existing.shop_orders) ? (existing.shop_orders as ShopOrderRecord[]) : [];
-  const updated = list.map((s) =>
-    s.shopId === parsed.data.shopId
-      ? { ...s, status: parsed.data.status, updatedAt: new Date().toISOString() }
-      : s
+export async function PATCH() {
+  return NextResponse.json(
+    { ok: false, error: "Gunakan endpoint admin terautentikasi." },
+    { status: 403 }
   );
-
-  const { error } = await admin
-    .from("food_orders")
-    .update({ shop_orders: updated, status: parsed.data.status })
-    .eq("id", existing.id);
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: "Gagal memperbarui status." }, { status: 400 });
-  }
-  return NextResponse.json({ ok: true, shopOrders: updated });
 }

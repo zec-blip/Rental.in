@@ -1,6 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isSupabaseConfigured } from "./client";
 
+if (typeof window !== "undefined") {
+  throw new Error("admin.ts must only be imported on the server.");
+}
+
 export function isSupabaseAdminConfigured(): boolean {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   return (
@@ -22,4 +26,3 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
     }
   );
 }
-

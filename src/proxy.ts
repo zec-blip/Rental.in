@@ -2,15 +2,47 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
+function applySecurityHeaders(res: NextResponse, noindex = false): NextResponse {
+  res.headers.set("X-Frame-Options", "DENY");
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
+  if (process.env.NODE_ENV === "production") {
+    res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+  }
+  if (noindex) {
+    res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+  return res;
+}
+
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  // Block direct access to internal admin routes & legacy /admin with 404
+  if (pathname.startsWith("/_internal_admin") || pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return applySecurityHeaders(new NextResponse("Not Found", { status: 404 }), true);
+  }
+
+  // Rewrite secret ADMIN_PATH -> /_internal_admin/*
+  const rawAdminPath = process.env.ADMIN_PATH?.trim();
+  if (rawAdminPath && rawAdminPath.length >= 24 && /^[a-z0-9-]+$/.test(rawAdminPath)) {
+    const prefix = `/${rawAdminPath}`;
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      const subPath = pathname.slice(prefix.length) || "";
+      const targetUrl = request.nextUrl.clone();
+      targetUrl.pathname = `/_internal_admin${subPath}`;
+      const res = NextResponse.rewrite(targetUrl);
+      return applySecurityHeaders(res, true);
+    }
+  }
+
   if (!isSupabaseConfigured()) {
-    return NextResponse.next();
+    return applySecurityHeaders(NextResponse.next());
   }
 
   let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
+    request: { headers: request.headers },
   });
 
   const supabase = createServerClient(
@@ -26,9 +58,7 @@ export async function proxy(request: NextRequest) {
             request.cookies.set(name, value);
           });
           response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
+            request: { headers: request.headers },
           });
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options);
@@ -41,32 +71,14 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  // Refresh session cookie on each matched request
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refresh auth cookie
+  await supabase.auth.getUser();
 
-  // Protect /admin route when Supabase auth is active
-  if (request.nextUrl.pathname.startsWith("/admin")) {
-    if (!user) {
-      return NextResponse.redirect(new URL("/akun?notice=admin-login", request.url));
-    }
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profile?.role !== "admin") {
-      return NextResponse.redirect(new URL("/akun?notice=admin-role", request.url));
-    }
-  }
-
-  return response;
+  return applySecurityHeaders(response);
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|api/payments/webhook|api/cron/|favicon.ico|covers/|payments/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)",
+    "/((?!_next/static|_next/image|api/payments/webhook|api/cron/|favicon.ico|covers/|food/|logos/|payments/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)",
   ],
 };
