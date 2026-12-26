@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 export type FoodOrderStatus = "diterima" | "disiapkan" | "diantar" | "sampai";
@@ -18,16 +18,22 @@ const FEATHER_MASK = {
 };
 
 /**
- * 1. DITERIMA (loop 4 detik):
- * Koki di meja kasir. Struk keluar dari printer (0-1.3s), ditarik tangan koki (1.3-2.2s),
- * dibaca sambil mengangguk (2.2-2.9s), dicap "cetok" sampai meja & printer membal (2.9-4s).
+ * 1. DITERIMA (viewBox 600x320, lantai y=280, loop 4 detik):
+ * - Printer di atas meja kasir kanan dengan celah keluar di bagian ATAS (y=158), dipotong clipPath tepat di garis celah.
+ * - 0-1.4s: lampu printer berkedip, kertas naik tersentak dari dalam celah.
+ * - 1.4-2.0s: tangan koki meraih ujung kertas, menyobeknya.
+ * - 2.0-2.7s: kertas diletakkan di meja, tangan satunya mengambil stempel.
+ * - 2.7-3.3s: stempel diangkat, "cetok", meja & printer membal, muncul centang hijau.
+ * - 3.3-4.0s: koki tersenyum, kertas geser kanan keluar sambil memudar, stempel kembali.
  */
-function DiterimaScene({ reduce }: { reduce: boolean | null }) {
+function DiterimaScene({ reduce, slow }: { reduce: boolean | null; slow: boolean }) {
   const uid = useId().replace(/:/g, "");
-  const loop4 = { duration: 4, repeat: Infinity, ease: "easeInOut" as const };
+  const d = slow ? 16 : 4;
+  const loop4 = { duration: d, repeat: Infinity, ease: "easeInOut" as const };
+  const clipSlotId = `printer-slot-${uid}`;
 
   return (
-    <svg viewBox="0 0 360 250" fill="none" className="h-full w-full" aria-label="Animasi pesanan diterima">
+    <svg viewBox="0 0 600 320" fill="none" className="h-full w-full" aria-label="Animasi pesanan diterima">
       <defs>
         <radialGradient id={`cbody-${uid}`} cx="38%" cy="30%" r="72%">
           <stop offset="0%" stopColor="#FFE55C" />
@@ -42,123 +48,187 @@ function DiterimaScene({ reduce }: { reduce: boolean | null }) {
           <stop offset="0%" stopColor="#1E293B" />
           <stop offset="100%" stopColor="#0F172A" />
         </linearGradient>
+        {/* Batas bawah tepat di garis celah printer (y=158) agar kertas di bawah celah tersembunyi */}
+        <clipPath id={clipSlotId}>
+          <rect x="410" y="60" width="120" height="98" />
+        </clipPath>
       </defs>
 
-      {/* Subtle floor reflection */}
-      <ellipse cx="180" cy="222" rx="135" ry="12" fill="#38BDF8" opacity="0.06" />
-      {/* Contact shadows */}
-      <ellipse cx="116" cy="218" rx="44" ry="8" fill="#020617" opacity="0.55" />
-      <ellipse cx="236" cy="220" rx="92" ry="8" fill="#020617" opacity="0.52" />
+      {/* Garis lantai penuh di y=280 */}
+      <line x1="20" y1="280" x2="580" y2="280" stroke="#334155" strokeWidth="2.5" strokeLinecap="round" />
+      <ellipse cx="300" cy="285" rx="220" ry="12" fill="#38BDF8" opacity="0.05" />
 
-      {/* CHEF MASCOT */}
+      {/* Bayangan kontak */}
+      <ellipse cx="182" cy="280" rx="54" ry="8" fill="#020617" opacity="0.56" />
+      <ellipse cx="410" cy="280" rx="138" ry="9" fill="#020617" opacity="0.54" />
+
+      {/* === MASKOT KOKI TAL.FOOD (menapak di y=280) === */}
       <g>
-        {/* Feet grounded */}
-        <ellipse cx="98" cy="215" rx="14" ry="8" fill="#C96D00" />
-        <ellipse cx="134" cy="215" rx="14" ry="8" fill="#C96D00" />
+        <ellipse cx="160" cy="274" rx="17" ry="9" fill="#C96D00" />
+        <ellipse cx="204" cy="274" rx="17" ry="9" fill="#C96D00" />
 
-        {/* Body + Head breathing group */}
         <motion.g
           style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-          animate={reduce ? undefined : { scaleY: [1, 1.03, 0.98, 1.04, 1], scaleX: [1, 0.98, 1.02, 0.97, 1] }}
+          animate={reduce ? undefined : { scaleY: [1, 1.03, 0.98, 1.03, 1], scaleX: [1, 0.98, 1.02, 0.98, 1] }}
           transition={loop4}
         >
-          {/* Chubby torso */}
-          <ellipse cx="116" cy="172" rx="42" ry="40" fill={`url(#cbody-${uid})`} />
-          {/* Ambient occlusion under chin */}
-          <ellipse cx="116" cy="144" rx="28" ry="6" fill="#B45309" opacity="0.32" />
-          {/* Apron */}
-          <path d="M90 156C90 150 96 146 102 146H130C136 146 142 150 142 156V198C142 206 130 212 116 212C102 212 90 206 90 198V156Z" fill="#FF6B2B" />
+          <ellipse cx="182" cy="222" rx="48" ry="48" fill={`url(#cbody-${uid})`} />
+          <ellipse cx="182" cy="186" rx="30" ry="6" fill="#B45309" opacity="0.34" />
+          <path d="M150 200C150 192 156 188 164 188H200C208 188 214 192 214 200V256C214 266 200 272 182 272C164 272 150 266 150 256V200Z" fill="#FF6B2B" />
 
-          {/* HEAD GROUP (eyes, cheeks, mouth, hat ALL inside!) */}
+          {/* Grup Kepala */}
           <motion.g
-            style={{ transformBox: "fill-box", transformOrigin: "50% 85%" }}
-            animate={reduce ? undefined : { rotate: [0, 0, 5, -3, 6, 0], y: [0, 0, 3, -1, 2, 0] }}
-            transition={{ ...loop4, times: [0, 0.3, 0.5, 0.62, 0.78, 1] }}
+            style={{ transformBox: "fill-box", transformOrigin: "50% 88%" }}
+            animate={reduce ? undefined : { rotate: [0, 0, 5, 2, 6, 0], y: [0, 0, 2, 0, 2, 0] }}
+            transition={{ ...loop4, times: [0, 0.35, 0.52, 0.65, 0.78, 1] }}
           >
-            {/* Head */}
-            <ellipse cx="116" cy="108" rx="42" ry="37" fill={`url(#cbody-${uid})`} />
-            {/* Subsurface warm rim highlight */}
-            <path d="M80 112C82 132 100 142 118 142" stroke="#FF7A2F" strokeWidth="3" opacity="0.35" strokeLinecap="round" />
-            {/* Soft gloss top-left */}
-            <ellipse cx="98" cy="88" rx="14" ry="7" fill="#FFFFFF" opacity="0.28" transform="rotate(-18 98 88)" />
-
-            {/* Rosy cheeks */}
-            <ellipse cx="89" cy="116" rx="7.5" ry="4.2" fill="#FF5A3C" opacity="0.52" />
-            <ellipse cx="143" cy="116" rx="7.5" ry="4.2" fill="#FF5A3C" opacity="0.52" />
-
-            {/* Eyes (blinking cleanly with fill-box!) */}
+            <ellipse cx="182" cy="146" rx="48" ry="42" fill={`url(#cbody-${uid})`} />
+            <ellipse cx="160" cy="124" rx="16" ry="8" fill="#FFFFFF" opacity="0.28" transform="rotate(-16 160 124)" />
+            <ellipse cx="152" cy="155" rx="8.5" ry="4.8" fill="#FF5A3C" opacity="0.52" />
+            <ellipse cx="212" cy="155" rx="8.5" ry="4.8" fill="#FF5A3C" opacity="0.52" />
             <motion.g
               style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
-              animate={reduce ? undefined : { scaleY: [1, 1, 0.1, 1, 1, 1, 0.1, 1] }}
-              transition={{ duration: 4, repeat: Infinity, times: [0, 0.2, 0.23, 0.26, 0.72, 0.75, 0.78, 0.81] }}
+              animate={reduce ? undefined : { scaleY: [1, 1, 0.12, 1, 1, 1] }}
+              transition={{ duration: d, repeat: Infinity, times: [0, 0.2, 0.23, 0.26, 0.72, 1] }}
             >
-              <ellipse cx="101" cy="106" rx="5" ry="6" fill="#1D1A2F" />
-              <circle cx="99.5" cy="104" r="1.8" fill="#FFFFFF" />
-              <ellipse cx="131" cy="106" rx="5" ry="6" fill="#1D1A2F" />
-              <circle cx="129.5" cy="104" r="1.8" fill="#FFFFFF" />
+              <ellipse cx="166" cy="144" rx="5.5" ry="6.5" fill="#1D1A2F" />
+              <circle cx="164" cy="142" r="2" fill="#FFFFFF" />
+              <ellipse cx="198" cy="144" rx="5.5" ry="6.5" fill="#1D1A2F" />
+              <circle cx="196" cy="142" r="2" fill="#FFFFFF" />
             </motion.g>
+            <path d="M172 162C177 167 187 167 192 162" stroke="#1D1A2F" strokeWidth="3.2" strokeLinecap="round" />
 
-            {/* Smile mouth (NO nose!) */}
-            <path d="M107 121C112 126 120 126 125 121" stroke="#1D1A2F" strokeWidth="3" strokeLinecap="round" />
-
-            {/* Chef hat inside head group */}
+            {/* Topi koki */}
             <motion.g
               style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-              animate={reduce ? undefined : { rotate: [0, -2, 4, -2, 5, 0] }}
-              transition={{ ...loop4, delay: 0.06 }}
+              animate={reduce ? undefined : { rotate: [0, -2, 4, -2, 4, 0] }}
+              transition={{ ...loop4, delay: slow ? 0.32 : 0.08 }}
             >
-              <path d="M84 74C73 74 69 60 78 52C78 39 90 30 102 34C108 24 124 24 130 34C142 30 154 39 154 52C163 60 159 74 148 74H84Z" fill={`url(#chat-${uid})`} />
-              <rect x="85" y="69" width="62" height="10" rx="5" fill="#E2E8F0" />
+              <path d="M146 108C134 108 128 92 138 82C138 66 152 56 166 60C172 48 192 48 198 60C212 56 226 66 226 82C236 92 230 108 218 108H146Z" fill={`url(#chat-${uid})`} />
+              <rect x="148" y="102" width="68" height="11" rx="5.5" fill="#E2E8F0" />
             </motion.g>
           </motion.g>
         </motion.g>
 
-        {/* Right arm with stamp ("cetok"!) */}
+        {/* Tangan kanan meraih struk & meletakkannya di meja */}
         <motion.g
-          style={{ transformBox: "fill-box", transformOrigin: "10% 30%" }}
-          animate={reduce ? undefined : { rotate: [0, 0, -14, -24, 22, -4, 0], y: [0, 0, -6, -12, 10, 0, 0] }}
-          transition={{ ...loop4, times: [0, 0.35, 0.52, 0.66, 0.78, 0.88, 1] }}
+          style={{ transformBox: "fill-box", transformOrigin: "10% 50%" }}
+          animate={
+            reduce
+              ? undefined
+              : {
+                  x: [0, 0, 12, 4, 0, 0],
+                  y: [0, 0, -28, 12, 0, 0],
+                  rotate: [0, 0, -24, 6, 0, 0],
+                }
+          }
+          transition={{ ...loop4, times: [0, 0.32, 0.44, 0.58, 0.72, 1] }}
         >
-          <path d="M148 156C166 154 180 148 192 146" stroke="#FFC815" strokeWidth="15" strokeLinecap="round" />
-          {/* Stamp handle */}
-          <rect x="188" y="130" width="10" height="18" rx="4" fill="#38BDF8" />
-          <rect x="181" y="146" width="24" height="8" rx="3" fill="#FFD60A" />
+          <path d="M214 206C236 202 256 196 276 194" stroke="#FFC815" strokeWidth="16" strokeLinecap="round" />
+          <circle cx="278" cy="194" r="9" fill="#FFE55C" />
+        </motion.g>
+
+        {/* Tangan kiri mengambil stempel & mencap "cetok" */}
+        <motion.g
+          style={{ transformBox: "fill-box", transformOrigin: "10% 50%" }}
+          animate={
+            reduce
+              ? undefined
+              : {
+                  x: [0, 0, 0, 88, 72, 72, 0],
+                  y: [0, 0, 0, -18, -32, -8, 0],
+                }
+          }
+          transition={{ ...loop4, times: [0, 0.46, 0.56, 0.66, 0.72, 0.8, 0.94] }}
+        >
+          <path d="M180 218C200 220 222 216 240 212" stroke="#F59E0B" strokeWidth="14" strokeLinecap="round" />
+          <circle cx="242" cy="211" r="8" fill="#FFC815" />
         </motion.g>
       </g>
 
-      {/* CASHIER DESK + PRINTER + RECEIPT (bounces on stamp!) */}
+      {/* === MEJA KASIR + PRINTER + STEMPEL (membal saat dicap 2.7-3.3s) === */}
       <motion.g
         style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-        animate={reduce ? undefined : { scaleY: [1, 1, 1, 1, 0.94, 1.03, 1], scaleX: [1, 1, 1, 1, 1.04, 0.98, 1] }}
-        transition={{ ...loop4, times: [0, 0.4, 0.65, 0.75, 0.8, 0.89, 1] }}
+        animate={reduce ? undefined : { scaleY: [1, 1, 1, 1, 0.94, 1.03, 1], scaleX: [1, 1, 1, 1, 1.03, 0.98, 1] }}
+        transition={{ ...loop4, times: [0, 0.5, 0.7, 0.77, 0.81, 0.89, 1] }}
       >
-        <rect x="158" y="168" width="156" height="50" rx="10" fill={`url(#desk-${uid})`} />
-        <rect x="154" y="162" width="164" height="10" rx="5" fill="#334155" />
+        <rect x="276" y="206" width="268" height="74" rx="12" fill={`url(#desk-${uid})`} />
+        <rect x="270" y="198" width="280" height="12" rx="6" fill="#334155" />
 
-        {/* Printer */}
-        <rect x="234" y="132" width="66" height="32" rx="7" fill="#334155" />
-        <rect x="244" y="140" width="46" height="6" rx="3" fill="#0F172A" />
-        <circle cx="288" cy="154" r="3" fill="#22C55E" />
+        {/* Printer dengan celah di bagian ATAS (y=158) */}
+        <rect x="424" y="156" width="94" height="44" rx="9" fill="#334155" />
+        <rect x="438" y="155" width="66" height="6" rx="3" fill="#0B0F17" />
+        {/* Lampu printer berkedip (0-1.4s) */}
+        <motion.circle
+          cx="502"
+          cy="178"
+          r="4"
+          fill="#22C55E"
+          animate={reduce ? undefined : { opacity: [0.25, 1, 0.25, 1, 0.25, 1, 0.6] }}
+          transition={{ duration: d, repeat: Infinity, times: [0, 0.08, 0.16, 0.24, 0.32, 0.4, 1] }}
+        />
 
-        {/* Paper receipt rolling out */}
+        {/* Kertas struk keluar DARI DALAM celah printer (clipPath tepat di y=158) */}
+        <g clipPath={`url(#${clipSlotId})`}>
+          <motion.g
+            animate={
+              reduce
+                ? undefined
+                : {
+                    y: [52, 34, 24, 12, 0, -48],
+                    opacity: [1, 1, 1, 1, 1, 0],
+                  }
+            }
+            transition={{ ...loop4, times: [0, 0.1, 0.18, 0.26, 0.35, 0.42] }}
+          >
+            <path d="M446 158H496V96L490 100L484 96L478 100L472 96L466 100L460 96L454 100L446 96V158Z" fill="#F8FAFC" />
+            <line x1="454" y1="114" x2="488" y2="114" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1="454" y1="126" x2="480" y2="126" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1="454" y1="138" x2="484" y2="138" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+          </motion.g>
+        </g>
+
+        {/* Kertas struk di atas meja (muncul halus saat diletakkan 2s -> dicap 3s -> geser kanan memudar 3.3-4s) */}
         <motion.g
-          style={{ transformBox: "fill-box", transformOrigin: "50% 0%" }}
-          animate={reduce ? undefined : { scaleY: [0.1, 1, 1, 1, 0.1], x: [0, 0, -48, -48, 0], opacity: [0, 1, 1, 1, 0] }}
-          transition={{ ...loop4, times: [0, 0.32, 0.56, 0.88, 1] }}
+          animate={
+            reduce
+              ? undefined
+              : {
+                  x: [120, 120, 0, 0, 0, 180],
+                  y: [-54, -54, 0, 0, 0, 0],
+                  opacity: [0, 0, 1, 1, 1, 0],
+                }
+          }
+          transition={{ ...loop4, times: [0, 0.38, 0.56, 0.72, 0.84, 0.98] }}
         >
-          <path d="M248 134H286V102L281 106L276 102L271 106L266 102L261 106L256 102L251 106L248 102V134Z" fill="#F8FAFC" />
-          <line x1="254" y1="114" x2="280" y2="114" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
-          <line x1="254" y1="122" x2="274" y2="122" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="304" y="191" width="76" height="8" rx="2" fill="#F8FAFC" />
+          {/* Centang hijau muncul setelah dicap (2.7-3.3s) */}
+          <motion.g
+            style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
+            animate={reduce ? undefined : { scale: [0, 0, 1.3, 1, 0], opacity: [0, 0, 1, 1, 0] }}
+            transition={{ ...loop4, times: [0, 0.76, 0.81, 0.9, 0.98] }}
+          >
+            <circle cx="342" cy="176" r="14" fill="#22C55E" />
+            <path d="M335 176L340 181L349 171" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+          </motion.g>
         </motion.g>
 
-        {/* Stamp checkmark pop */}
+        {/* Stempel (gagang bulat, alas karet) berdiri di meja -> diangkat -> "cetok" -> kembali */}
         <motion.g
-          style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
-          animate={reduce ? undefined : { scale: [0, 0, 0, 1.3, 1, 0], opacity: [0, 0, 0, 1, 1, 0] }}
-          transition={{ ...loop4, times: [0, 0.65, 0.75, 0.81, 0.92, 1] }}
+          style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
+          animate={
+            reduce
+              ? undefined
+              : {
+                  x: [0, 0, 0, -52, -52, 0],
+                  y: [0, 0, 0, -24, 0, 0],
+                }
+          }
+          transition={{ ...loop4, times: [0, 0.45, 0.58, 0.72, 0.8, 0.96] }}
         >
-          <circle cx="212" cy="146" r="14" fill="#FFD60A" />
-          <path d="M206 146L210.5 150.5L218.5 142" stroke="#0B0F17" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="380" y="190" width="28" height="8" rx="3" fill="#FFD60A" />
+          <rect x="388" y="176" width="12" height="15" rx="4" fill="#38BDF8" />
+          <circle cx="394" cy="172" r="8" fill="#0EA5E9" />
         </motion.g>
       </motion.g>
     </svg>
@@ -391,17 +461,20 @@ function DisiapkanScene({ reduce }: { reduce: boolean | null }) {
 }
 
 /**
- * 3. DIANTAR (loop 4 detik):
- * Koki berlari kecil, kaki bergantian menapak lantai, nampan di atas tangan,
- * makanan bergoyang tapi tidak jatuh, latar TV & meja rental bergeser, debu kecil di kaki.
+ * 3. DIANTAR (viewBox 600x320, lantai y=280):
+ * - 5 ubin selebar 200px (masing-masing 1 TV + 1 meja), geser linear x: 0 -> -200 dalam 2 detik (tanpa sambungan!).
+ * - Langkah 0.8 detik: kaki bergantian maju menapak, mundur di lantai, terangkat 14px, maju lagi.
+ * - Nampan di telapak tangan di depan badan, bergoyang maks ±3 derajat.
+ * - Debu 3 bulatan lembut muncul saat kaki menapak di belakang tumit.
  */
-function DiantarScene({ reduce }: { reduce: boolean | null }) {
+function DiantarScene({ reduce, slow }: { reduce: boolean | null; slow: boolean }) {
   const uid = useId().replace(/:/g, "");
-  const loop4 = { duration: 4, repeat: Infinity, ease: "linear" as const };
-  const trot = { duration: 0.66, repeat: Infinity, ease: "easeInOut" as const };
+  const bgDur = slow ? 8 : 2;
+  const stepDur = slow ? 3.2 : 0.8;
+  const dustDur = slow ? 1.6 : 0.4;
 
   return (
-    <svg viewBox="0 0 360 250" fill="none" className="h-full w-full" aria-label="Animasi koki mengantar pesanan">
+    <svg viewBox="0 0 600 320" fill="none" className="h-full w-full" aria-label="Animasi koki mengantar pesanan">
       <defs>
         <radialGradient id={`rbody-${uid}`} cx="38%" cy="30%" r="72%">
           <stop offset="0%" stopColor="#FFE55C" />
@@ -414,91 +487,134 @@ function DiantarScene({ reduce }: { reduce: boolean | null }) {
         </linearGradient>
       </defs>
 
-      {/* Scrolling rental studio TVs & desks background */}
-      <motion.g animate={reduce ? undefined : { x: [0, -180] }} transition={loop4} opacity="0.55">
-        {[20, 140, 260, 380, 500].map((x) => (
-          <g key={x}>
-            <rect x={x} y="66" width="66" height="40" rx="6" fill="#0F172A" stroke="#38BDF8" strokeWidth="2.2" />
-            <rect x={x + 8} y="74" width="50" height="24" rx="3" fill="#1E293B" />
-            <rect x={x - 6} y="156" width="78" height="12" rx="4" fill="#1E293B" />
+      {/* Latar 5 ubin x 200px (1 TV + 1 meja), geser x: 0 -> -200 LINEAR, 2 detik (tanpa lompatan!) */}
+      <motion.g
+        animate={reduce ? undefined : { x: [0, -200] }}
+        transition={{ duration: bgDur, repeat: Infinity, ease: "linear" }}
+        opacity="0.65"
+      >
+        {[0, 200, 400, 600, 800].map((tx) => (
+          <g key={tx} transform={`translate(${tx}, 0)`}>
+            {/* 1 TV */}
+            <rect x="46" y="74" width="108" height="62" rx="8" fill="#0F172A" stroke="#38BDF8" strokeWidth="2.5" />
+            <rect x="56" y="84" width="88" height="42" rx="4" fill="#1E293B" />
+            <rect x="92" y="136" width="16" height="16" rx="2" fill="#334155" />
+            {/* 1 Meja rental */}
+            <rect x="28" y="206" width="144" height="14" rx="5" fill="#334155" />
+            <rect x="38" y="220" width="14" height="60" rx="3" fill="#1E293B" />
+            <rect x="148" y="220" width="14" height="60" rx="3" fill="#1E293B" />
           </g>
         ))}
       </motion.g>
 
-      {/* Floor line + reflection */}
-      <line x1="20" y1="218" x2="340" y2="218" stroke="#334155" strokeWidth="2.5" strokeLinecap="round" />
-      <ellipse cx="176" cy="222" rx="90" ry="8" fill="#38BDF8" opacity="0.06" />
+      {/* Garis lantai penuh menyambung di y=280 */}
+      <line x1="0" y1="280" x2="600" y2="280" stroke="#475569" strokeWidth="3" />
+      <ellipse cx="290" cy="285" rx="140" ry="8" fill="#38BDF8" opacity="0.06" />
 
-      {/* Small dust puffs behind running feet */}
-      <motion.g animate={reduce ? undefined : { x: [0, -28], opacity: [0.65, 0], scale: [0.6, 1.3] }} transition={{ duration: 0.7, repeat: Infinity }}>
-        <circle cx="136" cy="214" r="6" fill="#CBD5E1" opacity="0.45" />
-        <circle cx="122" cy="210" r="4" fill="#CFE8FF" opacity="0.4" />
+      {/* Debu kecil 3 bulatan lembut di belakang tumit saat menapak */}
+      <motion.g
+        animate={reduce ? undefined : { x: [0, -34], scale: [0.4, 1.2], opacity: [0.5, 0] }}
+        transition={{ duration: dustDur, repeat: Infinity, ease: "easeOut" }}
+        style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
+      >
+        <circle cx="242" cy="276" r="7" fill="#E2E8F0" />
+        <circle cx="228" cy="270" r="5" fill="#CFE8FF" />
+        <circle cx="216" cy="277" r="4" fill="#CBD5E1" />
       </motion.g>
 
-      {/* Contact shadow widening/shrinking */}
+      {/* Bayangan kontak di y=280 */}
       <motion.ellipse
-        cx="176" cy="218" rx="42" ry="7" fill="#020617" opacity="0.54"
+        cx="290" cy="280" rx="52" ry="8" fill="#020617" opacity="0.54"
         style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
-        animate={reduce ? undefined : { scaleX: [1, 0.86, 1] }}
-        transition={trot}
+        animate={reduce ? undefined : { scaleX: [1.08, 0.88, 1.08, 0.88, 1.08] }}
+        transition={{ duration: stepDur, repeat: Infinity, ease: "easeInOut" }}
       />
 
-      {/* Running legs alternating on floor */}
+      {/* Kaki 1 (0.8s siklus: maju menapak, mundur lantai, terangkat 14px, maju lagi) */}
       <motion.ellipse
-        cx="162" cy="212" rx="14" ry="8" fill="#C96D00"
-        animate={reduce ? undefined : { x: [-8, 12, -8], y: [0, -5, 0] }}
-        transition={trot}
+        cx="290" cy="272" rx="16" ry="8" fill="#C96D00"
+        animate={
+          reduce
+            ? undefined
+            : {
+                x: [22, -22, 0, 22],
+                y: [0, 0, -14, 0],
+              }
+        }
+        transition={{ duration: stepDur, repeat: Infinity, ease: "easeInOut", times: [0, 0.5, 0.75, 1] }}
       />
+      {/* Kaki 2 (beda setengah siklus = 0.4s) */}
       <motion.ellipse
-        cx="190" cy="212" rx="14" ry="8" fill="#C96D00"
-        animate={reduce ? undefined : { x: [12, -8, 12], y: [-5, 0, -5] }}
-        transition={trot}
+        cx="290" cy="272" rx="16" ry="8" fill="#B45309"
+        animate={
+          reduce
+            ? undefined
+            : {
+                x: [-22, 0, 22, -22],
+                y: [0, -14, 0, 0],
+              }
+        }
+        transition={{ duration: stepDur, repeat: Infinity, ease: "easeInOut", times: [0, 0.25, 0.5, 1] }}
       />
 
-      {/* Bouncing chef body + head */}
+      {/* Badan turun gepeng saat menapak, naik melar saat melayang */}
       <motion.g
         style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-        animate={reduce ? undefined : { y: [0, -9, 0], rotate: [2, 6, 2] }}
-        transition={trot}
+        animate={
+          reduce
+            ? undefined
+            : {
+                y: [2, -10, 2, -10, 2],
+                scaleX: [1.05, 0.96, 1.05, 0.96, 1.05],
+                scaleY: [0.95, 1.05, 0.95, 1.05, 0.95],
+              }
+        }
+        transition={{ duration: stepDur, repeat: Infinity, ease: "easeInOut" }}
       >
-        <ellipse cx="176" cy="172" rx="40" ry="38" fill={`url(#rbody-${uid})`} />
-        <ellipse cx="176" cy="144" rx="26" ry="5" fill="#B45309" opacity="0.32" />
-        <path d="M150 156C150 150 156 146 162 146H190C196 146 202 150 202 156V198C202 206 190 212 176 212C162 212 150 206 150 198V156Z" fill="#FF6B2B" />
+        {/* Badan chubby */}
+        <ellipse cx="290" cy="222" rx="46" ry="46" fill={`url(#rbody-${uid})`} />
+        <ellipse cx="290" cy="186" rx="28" ry="6" fill="#B45309" opacity="0.32" />
+        <path d="M258 200C258 192 264 188 272 188H308C316 188 322 192 322 200V256C322 266 308 272 290 272C272 272 258 266 258 256V200Z" fill="#FF6B2B" />
 
-        {/* HEAD GROUP */}
-        <motion.g style={{ transformBox: "fill-box", transformOrigin: "50% 85%" }}>
-          <ellipse cx="178" cy="108" rx="40" ry="35" fill={`url(#rbody-${uid})`} />
-          <ellipse cx="154" cy="116" rx="7" ry="4" fill="#FF5A3C" opacity="0.5" />
-          <ellipse cx="204" cy="116" rx="7" ry="4" fill="#FF5A3C" opacity="0.5" />
-          <ellipse cx="170" cy="106" rx="4.8" ry="5.8" fill="#1D1A2F" />
-          <circle cx="168.5" cy="104" r="1.7" fill="#FFFFFF" />
-          <ellipse cx="196" cy="106" rx="4.8" ry="5.8" fill="#1D1A2F" />
-          <circle cx="194.5" cy="104" r="1.7" fill="#FFFFFF" />
-          <path d="M174 120C178 124 186 124 190 120" stroke="#1D1A2F" strokeWidth="2.8" strokeLinecap="round" />
+        {/* Kepala menghadap kanan */}
+        <g>
+          <ellipse cx="296" cy="146" rx="46" ry="40" fill={`url(#rbody-${uid})`} />
+          <ellipse cx="276" cy="124" rx="14" ry="7" fill="#FFFFFF" opacity="0.28" transform="rotate(-14 276 124)" />
+          <ellipse cx="276" cy="154" rx="8" ry="4.5" fill="#FF5A3C" opacity="0.48" />
+          <ellipse cx="326" cy="154" rx="8" ry="4.5" fill="#FF5A3C" opacity="0.52" />
+          <ellipse cx="294" cy="144" rx="5" ry="6" fill="#1D1A2F" />
+          <circle cx="292.5" cy="142" r="1.8" fill="#FFFFFF" />
+          <ellipse cx="322" cy="144" rx="5" ry="6" fill="#1D1A2F" />
+          <circle cx="320.5" cy="142" r="1.8" fill="#FFFFFF" />
+          <path d="M300 160C305 165 314 165 319 160" stroke="#1D1A2F" strokeWidth="3" strokeLinecap="round" />
 
-          {/* Chef hat bouncing */}
+          {/* Topi menyusul 0.08 detik */}
           <motion.g
             style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-            animate={reduce ? undefined : { rotate: [-4, 6, -4] }}
-            transition={{ ...trot, delay: 0.06 }}
+            animate={reduce ? undefined : { rotate: [-4, 5, -4, 5, -4] }}
+            transition={{ duration: stepDur, repeat: Infinity, ease: "easeInOut", delay: slow ? 0.32 : 0.08 }}
           >
-            <path d="M148 75C138 75 134 62 142 54C142 42 154 34 166 37C172 28 186 28 192 37C204 34 214 42 214 54C222 62 218 75 208 75H148Z" fill={`url(#rhat-${uid})`} />
-            <rect x="149" y="70" width="58" height="9" rx="4.5" fill="#E2E8F0" />
+            <path d="M262 110C250 110 245 94 254 84C254 70 268 60 282 64C288 52 306 52 312 64C326 60 338 70 338 84C348 94 342 110 330 110H262Z" fill={`url(#rhat-${uid})`} />
+            <rect x="263" y="104" width="66" height="10" rx="5" fill="#E2E8F0" />
           </motion.g>
-        </motion.g>
+        </g>
 
-        {/* Arm holding tray + wobbling food & drink */}
-        <path d="M200 156C216 154 226 146 234 138" stroke="#FFC815" strokeWidth="14" strokeLinecap="round" />
+        {/* Lengan tersambung dari bahu ke telapak tangan di depan badan + nampan bergoyang maks ±3 deg */}
+        <path d="M318 202C340 202 356 194 368 184" stroke="#FFC815" strokeWidth="16" strokeLinecap="round" />
+        <circle cx="370" cy="183" r="9" fill="#FFE55C" />
         <motion.g
-          style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
+          style={{ transformBox: "fill-box", transformOrigin: "20% 100%" }}
           animate={reduce ? undefined : { rotate: [-3, 3, -3] }}
-          transition={trot}
+          transition={{ duration: stepDur, repeat: Infinity, ease: "easeInOut" }}
         >
-          <rect x="206" y="134" width="66" height="6" rx="3" fill="#F8FAFC" />
-          <path d="M214 134C214 118 242 118 242 134H214Z" fill="#FFD60A" />
-          {/* Drink cup with gentle caustic shimmer */}
-          <rect x="248" y="114" width="16" height="20" rx="3" fill="#38BDF8" />
-          <path d="M254 114L259 102" stroke="#FFD60A" strokeWidth="3" strokeLinecap="round" />
+          <rect x="338" y="176" width="90" height="8" rx="4" fill="#F8FAFC" />
+          {/* Piring makanan */}
+          <ellipse cx="368" cy="175" rx="22" ry="4.5" fill="#CBD5E1" />
+          <path d="M350 175C350 156 386 156 386 175H350Z" fill="#FFD60A" />
+          {/* Gelas minuman es jelas */}
+          <path d="M398 148H422L418 176H402L398 148Z" fill="#38BDF8" />
+          <rect x="396" y="144" width="28" height="5" rx="2.5" fill="#FFFFFF" />
+          <path d="M412 144L420 128" stroke="#FFD60A" strokeWidth="3.5" strokeLinecap="round" />
         </motion.g>
       </motion.g>
     </svg>
@@ -633,18 +749,35 @@ function SampaiScene({ reduce }: { reduce: boolean | null }) {
 
 export function FoodStatusSvg({ status, hero = false }: { status: FoodOrderStatus; hero?: boolean }) {
   const reduce = useReducedMotion();
+  const [slow, setSlow] = useState(false);
+  const isDev = process.env.NODE_ENV === "development";
 
   return (
-    <div
-      className={`relative mx-auto flex items-center justify-center overflow-hidden ${
-        hero ? "h-[320px] w-full max-w-[560px]" : "h-[76px] w-[108px]"
-      }`}
-      style={hero ? FEATHER_MASK : undefined}
-    >
-      {status === "diterima" && <DiterimaScene reduce={reduce} />}
-      {status === "disiapkan" && <DisiapkanScene reduce={reduce} />}
-      {status === "diantar" && <DiantarScene reduce={reduce} />}
-      {status === "sampai" && <SampaiScene reduce={reduce} />}
+    <div className="mx-auto flex flex-col items-center gap-2">
+      <div
+        className={`relative mx-auto flex items-center justify-center overflow-hidden ${
+          hero ? "h-[320px] w-full max-w-[600px]" : "h-[76px] w-[108px]"
+        }`}
+        style={hero ? FEATHER_MASK : undefined}
+      >
+        {status === "diterima" && <DiterimaScene reduce={reduce} slow={slow} />}
+        {status === "disiapkan" && <DisiapkanScene reduce={reduce} />}
+        {status === "diantar" && <DiantarScene reduce={reduce} slow={slow} />}
+        {status === "sampai" && <SampaiScene reduce={reduce} />}
+      </div>
+      {hero && isDev && (status === "diterima" || status === "diantar") && (
+        <button
+          type="button"
+          onClick={() => setSlow((s) => !s)}
+          className={`cursor-pointer rounded-full border px-3 py-1 text-[10px] font-extrabold transition-colors ${
+            slow
+              ? "border-[#FFD60A] bg-[#FFD60A] text-[#0B0F17]"
+              : "border-white/20 bg-white/5 text-slate-300 hover:text-white"
+          }`}
+        >
+          {slow ? "Lambat 0.25x: AKTIF" : "Lambat 0.25x"}
+        </button>
+      )}
     </div>
   );
 }
