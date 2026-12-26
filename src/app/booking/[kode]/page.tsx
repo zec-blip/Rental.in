@@ -139,8 +139,15 @@ function BookingTicketContent() {
     booking?.end_at && Date.parse(booking.end_at) <= nowMs
   );
   const showReceiptView = Boolean(
-    booking && (isPaidServer || booking.status === "confirmed" || booking.status === "checked_in" || isDone)
+    booking &&
+      !isCancelled &&
+      !isNoShow &&
+      (isPaidServer || booking.status === "confirmed" || booking.status === "checked_in" || isDone)
   );
+  const cancelReason = (() => {
+    const p = (booking as { payment_payload?: { cancel_reason?: string } | null } | null)?.payment_payload;
+    return typeof p?.cancel_reason === "string" && p.cancel_reason.trim() ? p.cancel_reason.trim() : null;
+  })();
   const paid = isPaidServer;
 
   useEffect(() => {
@@ -425,6 +432,51 @@ function BookingTicketContent() {
       : isScheduleExpired
         ? "Jadwal bermain sudah lewat sehingga tiket tidak lagi aktif."
         : "Waktu pembayaran 5 menit telah habis. Booking otomatis dibatalkan dan meja dibuka kembali.";
+
+  if (isCancelled || isNoShow) {
+    return (
+      <div className="mx-auto flex min-h-[70dvh] max-w-lg flex-col items-center justify-center px-4 py-12 text-center">
+        <div className="w-full space-y-4 rounded-3xl border border-rose-500/45 bg-rose-950/65 p-7 shadow-2xl">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/20 text-2xl font-black text-rose-400">
+            ✕
+          </div>
+          <h1 className="font-display text-2xl font-extrabold text-rose-200 sm:text-3xl">
+            {cancelledTitle}
+          </h1>
+          <p className="text-sm leading-relaxed text-rose-100/85">
+            {cancelledDesc}
+          </p>
+          {cancelReason && (
+            <div className="rounded-2xl border border-rose-500/30 bg-black/35 px-4 py-3 text-left">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+                Alasan Pembatalan
+              </p>
+              <p className="mt-1 text-sm font-semibold text-white">
+                {cancelReason}
+              </p>
+            </div>
+          )}
+          <p className="text-xs text-rose-200/70">
+            Tiket ini sudah tidak aktif dan kode QR tidak dapat digunakan lagi.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link
+              href="/denah"
+              className="inline-flex h-11 items-center justify-center rounded-full bg-white px-6 text-xs font-extrabold text-[#0B0F17]"
+            >
+              Pilih Jadwal Baru
+            </Link>
+            <Link
+              href="/akun"
+              className="inline-flex h-11 items-center justify-center rounded-full border border-rose-300/30 bg-rose-500/15 px-6 text-xs font-bold text-rose-100"
+            >
+              Riwayat Pesanan
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>

@@ -71,7 +71,15 @@ export async function PATCH(request: NextRequest) {
   } else if (action === "no_show") {
     updates = { status: "no_show" };
   } else if (action === "cancel") {
-    updates = { status: "cancelled" };
+    updates = {
+      status: "cancelled",
+      payment_payload: {
+        ...(typeof booking.payment_payload === "object" && booking.payment_payload ? booking.payment_payload : {}),
+        cancel_reason: reason ?? "Dibatalkan oleh admin.",
+        cancelled_at: new Date().toISOString(),
+        cancelled_by: auth.session.displayName || auth.session.userId,
+      },
+    };
   } else if (action === "extend") {
     if (!range) {
       return NextResponse.json(
