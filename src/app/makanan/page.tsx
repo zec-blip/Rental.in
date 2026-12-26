@@ -997,62 +997,51 @@ function TalFoodContent() {
         </div>
       </header>
 
-      {/* Kategori Ilustrasi SVG Kartun (TANPA kotak/card + garis meluncur jelly) */}
+      {/* Kategori Ilustrasi SVG Kartun (panah di luar area ikon + scroll-snap + ruang animasi utuh) */}
       {!isCartTab && (
-        <div className="relative mb-5">
-          {/* Tombol panah kiri (PC) jika strip meluap */}
+        <div className="-mt-8 mb-5 flex items-center gap-2">
+          {/* Tombol panah kiri (HP & PC), di luar area ikon, hanya muncul jika bisa geser kiri */}
           {stripCanScrollLeft && (
             <button
               type="button"
               aria-label="Geser kategori ke kiri"
               onClick={() =>
-                catStripRef.current?.scrollBy({ left: -220, behavior: "smooth" })
+                catStripRef.current?.scrollBy({ left: -240, behavior: "smooth" })
               }
-              className="hidden md:flex absolute top-1/2 left-0 z-20 h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#232A38] bg-[#121722]/90 text-white shadow-lg transition-colors hover:border-[#38BDF8] hover:text-[#FFD60A]"
+              className="mt-5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#232A38] bg-[#121722] text-white shadow-md transition-colors hover:border-[#38BDF8] hover:text-[#FFD60A] active:scale-90"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 18l-6-6 6-6" />
               </svg>
             </button>
           )}
 
-          {/* Tombol panah kanan (PC) jika strip meluap */}
-          {stripCanScrollRight && (
-            <button
-              type="button"
-              aria-label="Geser kategori ke kanan"
-              onClick={() =>
-                catStripRef.current?.scrollBy({ left: 220, behavior: "smooth" })
-              }
-              className="hidden md:flex absolute top-1/2 right-0 z-20 h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#232A38] bg-[#121722]/90 text-white shadow-lg transition-colors hover:border-[#38BDF8] hover:text-[#FFD60A]"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </button>
-          )}
-
+          {/* Container scroll dengan padding-top 32px & padding-bottom 12px + scroll-snap */}
           <div
             ref={catStripRef}
             onTouchStart={() => setStripTouched(true)}
             onPointerDown={() => setStripTouched(true)}
-            className="no-scrollbar relative overflow-x-auto scroll-px-4 px-1 pt-6 pb-3.5 sm:px-2"
+            className="no-scrollbar relative min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto scroll-px-3 px-3 pt-8 pb-3"
             style={{
               maskImage:
                 stripCanScrollLeft && stripCanScrollRight
-                  ? "linear-gradient(to right, transparent 0%, #000 36px, #000 calc(100% - 44px), transparent 100%)"
+                  ? "linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%)"
                   : stripCanScrollLeft
-                    ? "linear-gradient(to right, transparent 0%, #000 36px, #000 100%)"
-                    : "linear-gradient(to right, #000 0%, #000 calc(100% - 44px), transparent 100%)",
+                    ? "linear-gradient(to right, transparent 0%, #000 18px, #000 100%)"
+                    : stripCanScrollRight
+                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%)"
+                      : undefined,
               WebkitMaskImage:
                 stripCanScrollLeft && stripCanScrollRight
-                  ? "linear-gradient(to right, transparent 0%, #000 36px, #000 calc(100% - 44px), transparent 100%)"
+                  ? "linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%)"
                   : stripCanScrollLeft
-                    ? "linear-gradient(to right, transparent 0%, #000 36px, #000 100%)"
-                    : "linear-gradient(to right, #000 0%, #000 calc(100% - 44px), transparent 100%)",
+                    ? "linear-gradient(to right, transparent 0%, #000 18px, #000 100%)"
+                    : stripCanScrollRight
+                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%)"
+                      : undefined,
             }}
           >
-            <div className="relative flex w-max gap-5 pr-10 sm:gap-7">
+            <div className="relative flex w-max gap-3 sm:gap-4">
               {availableCategories.map((c) => {
                 const active = filterKey === c.key;
                 const tick = catTicks[c.key] ?? 0;
@@ -1079,7 +1068,7 @@ function TalFoodContent() {
                         block: "nearest",
                       });
                     }}
-                    className="group flex shrink-0 cursor-pointer flex-col items-center gap-1.5 pb-1.5 outline-none"
+                    className="group flex shrink-0 snap-start cursor-pointer flex-col items-center gap-1.5 px-2.5 pb-1.5 outline-none"
                   >
                     <motion.div
                       whileHover={
@@ -1167,6 +1156,22 @@ function TalFoodContent() {
               </motion.span>
             </div>
           </div>
+
+          {/* Tombol panah kanan (HP & PC), di luar area ikon, hanya muncul jika bisa geser kanan */}
+          {stripCanScrollRight && (
+            <button
+              type="button"
+              aria-label="Geser kategori ke kanan"
+              onClick={() =>
+                catStripRef.current?.scrollBy({ left: 240, behavior: "smooth" })
+              }
+              className="mt-5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#232A38] bg-[#121722] text-white shadow-md transition-colors hover:border-[#38BDF8] hover:text-[#FFD60A] active:scale-90"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+          )}
         </div>
       )}
 
