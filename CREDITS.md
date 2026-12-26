@@ -350,13 +350,3 @@ Riwayat git (`c0f61dc`, `e6bb266`, `f0ce7ab`, `3540a24`) mencatat sebagian foto 
 | `html5-qrcode` | Dependency scanner lama (terpasang di `package.json`) | mebjas | Apache-2.0 | Sudah digantikan oleh `BarcodeDetector` + `jsqr` di `AdminQrScanner.tsx` |
 | `motion` | Animasi spring & transisi | Framer / Motion | MIT | Dari `package.json` |
 | `recharts` | Grafik omzet & laporan admin | Recharts | MIT | Dari `package.json` |
-
-## 8. Laporan Aset Berisiko & Usulan Pengganti
-
-| Kelompok Aset | Risiko | Usulan Pengganti Berlisensi Bebas |
-| --- | --- | --- |
-| `public/covers/*` (136 file) | Hak cipta penerbit game (komersial/non-bebas) | Pakai artwork press-kit resmi dengan izin tertulis, atau ganti placeholder tipografi/ikon generik saat dipublikasikan sebagai template open-source. |
-| `public/food/*` (115 file) | Sebagian belum punya URL sumber/lisensi per file di repo | Audit satu per satu; ganti yang tanpa bukti lisensi dengan foto Wikimedia Commons (`CC0`/`CC BY`) atau Unsplash/Pexels dengan URL tersimpan di manifest JSON. |
-| `public/logos/payments/*` & `public/payments/*` (20 file) | Merek dagang bank/e-wallet/QRIS tanpa URL sumber per file | Ganti dengan tautan resmi brand guideline masing-masing atau ikon teks netral pada mode demo/open-source. |
-| `Kosi` & `TalFoodMascot` | Aman (karya orisinal) | Dibuat oleh Delano Zeco Javier, dilindungi `LICENSE` (proprietary). |
-| `public/admin/zones/ps5.webp` | Lisensi `CC BY-SA 4.0` (mewajibkan atribusi & ShareAlike bila dimodifikasi) | Sudah diberi atribusi di sini; jika ingin tanpa syarat ShareAlike, ganti dengan foto `CC0`/`Public domain`. |
