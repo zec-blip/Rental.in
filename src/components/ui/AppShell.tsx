@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -86,11 +86,21 @@ const TALFOOD_MOBILE_ITEMS: GooeyNavItem[] = [
   { label: "Pesanan", href: "/akun", icon: NavIcons.account },
 ];
 
-function getActiveIndex(pathname: string, items: GooeyNavItem[]): number {
+function getActiveIndex(
+  pathname: string,
+  items: GooeyNavItem[],
+  tabParam?: string | null
+): number {
+  if (pathname.startsWith("/makanan") && items === TALFOOD_DESKTOP_ITEMS) {
+    return tabParam === "keranjang" ? 2 : 1;
+  }
+  if (pathname.startsWith("/makanan") && items === TALFOOD_MOBILE_ITEMS) {
+    return tabParam === "keranjang" ? 2 : 1;
+  }
   const idx = items.findIndex((item) => {
     if (!item.href) return false;
     if (item.href === "/") return pathname === "/";
-    const base = item.href.split("/").slice(0, 2).join("/");
+    const base = item.href.split("?")[0].split("/").slice(0, 2).join("/");
     return pathname.startsWith(base);
   });
   return idx >= 0 ? idx : 0;
@@ -102,11 +112,12 @@ function DesktopGooeyNav({
   theme: "dark" | "light";
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const navItems = pathname.startsWith("/makanan")
     ? TALFOOD_DESKTOP_ITEMS
     : DESKTOP_ITEMS;
-  const activeIndex = getActiveIndex(pathname, navItems);
+  const activeIndex = getActiveIndex(pathname, navItems, searchParams.get("tab"));
 
   return (
     <div className="pointer-events-auto hidden justify-self-center md:flex">
@@ -131,11 +142,12 @@ function MobileGooeyDock({
   theme: "dark" | "light";
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const navItems = pathname.startsWith("/makanan")
     ? TALFOOD_MOBILE_ITEMS
     : MOBILE_ITEMS;
-  const activeIndex = getActiveIndex(pathname, navItems);
+  const activeIndex = getActiveIndex(pathname, navItems, searchParams.get("tab"));
 
   const dock = (
     <div
@@ -290,13 +302,7 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
 
   return (
     <div
-      className="pointer-events-none fixed -top-24 -inset-x-12 bottom-0 z-0"
-      style={{
-        maskImage:
-          "linear-gradient(to bottom, transparent 0%, black 18%, black 86%, transparent 100%)",
-        WebkitMaskImage:
-          "linear-gradient(to bottom, transparent 0%, black 18%, black 86%, transparent 100%)",
-      }}
+      className="pointer-events-none fixed inset-0 z-0"
     >
       <LightRays
         raysOrigin="top-center"

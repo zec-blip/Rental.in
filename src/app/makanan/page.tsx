@@ -6,64 +6,203 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   FOOD_MENU,
   FOOD_SHOPS,
-  type FoodCategory,
+  type FoodItem,
   type FoodShop,
 } from "@/data/foodMenu";
 import { formatRupiah } from "@/lib/domain/codes";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
-const MENU_CATEGORIES: ("Semua" | FoodCategory)[] = [
-  "Semua",
-  "Makanan",
-  "Minuman",
-  "Paket",
+type MenuFilterKey =
+  | "semua"
+  | "mie"
+  | "nasi"
+  | "kentang"
+  | "roti"
+  | "es-teh"
+  | "kopi"
+  | "paket";
+
+const VISUAL_CATEGORIES: { key: MenuFilterKey; label: string }[] = [
+  { key: "semua", label: "Semua" },
+  { key: "mie", label: "Mie" },
+  { key: "nasi", label: "Nasi Goreng" },
+  { key: "kentang", label: "Kentang" },
+  { key: "roti", label: "Roti Bakar" },
+  { key: "es-teh", label: "Es Teh" },
+  { key: "kopi", label: "Kopi" },
+  { key: "paket", label: "Paket" },
 ];
+
+function FoodCategorySvg({ kind }: { kind: MenuFilterKey }) {
+  switch (kind) {
+    case "mie":
+      return (
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M12 30H52C52 43 43.2 52 32 52C20.8 52 12 43 12 30Z" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M16 28C20 18 26 18 29 27C32 16 40 16 43 27C46 19 50 21 51 28" stroke="#FFD60A" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M22 14L44 20M22 20L46 14" stroke="#0B0F17" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M22 40H42" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      );
+    case "nasi":
+      return (
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <ellipse cx="32" cy="40" rx="22" ry="12" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
+          <path d="M14 38C16 26 24 20 32 20C40 20 48 26 50 38" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+          <ellipse cx="32" cy="30" rx="9" ry="5" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="3" />
+          <circle cx="32" cy="30" r="3" fill="#FFD60A" />
+        </svg>
+      );
+    case "kentang":
+      return (
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="20" y="10" width="7" height="26" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" transform="rotate(-10 20 10)" />
+          <rect x="29" y="8" width="7" height="28" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" />
+          <rect x="38" y="11" width="7" height="25" rx="3" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" transform="rotate(9 38 11)" />
+          <path d="M16 26H48L44 52C43.5 54.5 41.5 56 39 56H25C22.5 56 20.5 54.5 20 52L16 26Z" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+          <circle cx="32" cy="41" r="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" />
+        </svg>
+      );
+    case "roti":
+      return (
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M14 25C14 18 20 14 27 14H37C44 14 50 18 50 25C50 28 48 31 46 33V48C46 51 43.5 53 40.5 53H23.5C20.5 53 18 51 18 48V33C16 31 14 28 14 25Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+          <rect x="24" y="25" width="16" height="20" rx="4" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="3" />
+          <path d="M27 33C30 36 34 36 37 33" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      );
+    case "es-teh":
+      return (
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M35 16L42 7L49 6" stroke="#FFD60A" strokeWidth="4" strokeLinecap="round" />
+          <path d="M18 18H46L42 52C41.6 54.5 39.5 56 37 56H27C24.5 56 22.4 54.5 22 52L18 18Z" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+          <rect x="24" y="28" width="8" height="8" rx="2" fill="#CFE8FF" stroke="#0B0F17" strokeWidth="2.5" transform="rotate(-12 24 28)" />
+          <rect x="33" y="37" width="8" height="8" rx="2" fill="#CFE8FF" stroke="#0B0F17" strokeWidth="2.5" transform="rotate(14 33 37)" />
+          <path d="M15 18C15 14.5 17.5 13 20 13H44C46.5 13 49 14.5 49 18H15Z" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="3.5" />
+        </svg>
+      );
+    case "kopi":
+      return (
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M15 24H43V39C43 46.7 36.7 53 29 53C21.3 53 15 46.7 15 39V24Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M43 27H47C50.5 27 53 29.5 53 33C53 36.5 50.5 39 47 39H43" stroke="#0B0F17" strokeWidth="4" strokeLinecap="round" />
+          <path d="M23 14C21 17 25 18 23 21M33 12C31 15 35 16 33 19" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      );
+    case "paket":
+      return (
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="12" y="22" width="40" height="30" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
+          <path d="M12 31H52M32 22V52" stroke="#FFD60A" strokeWidth="5" />
+          <path d="M32 22C26 22 21 18 22 14C23 10 29 12 32 22ZM32 22C38 22 43 18 42 14C41 10 35 12 32 22Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="3" strokeLinejoin="round" />
+        </svg>
+      );
+    case "semua":
+    default:
+      return (
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="10" y="10" width="19" height="19" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" />
+          <rect x="35" y="10" width="19" height="19" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
+          <rect x="10" y="35" width="19" height="19" rx="6" fill="#38BDF8" stroke="#0B0F17" strokeWidth="4" />
+          <rect x="35" y="35" width="19" height="19" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" />
+        </svg>
+      );
+  }
+}
 
 function FoodBundleIllustration() {
   return (
-    <svg
-      width="240"
-      height="210"
-      viewBox="0 0 250 220"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className="mx-auto"
-    >
+    <svg width="240" height="210" viewBox="0 0 250 220" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="mx-auto">
       <ellipse cx="125" cy="194" rx="84" ry="16" fill="rgba(56, 189, 248, 0.14)" />
-      <g>
-        <path d="M148 56L164 26L182 22" stroke="#0B0F17" strokeWidth="5" strokeLinecap="round" />
-        <path d="M148 56L164 26L182 22" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" />
-        <path
-          d="M126 62H186L178 152C177.2 158.8 171.4 164 164.5 164H147.5C140.6 164 134.8 158.8 134 152L126 62Z"
-          fill="#38BDF8"
-          stroke="#0B0F17"
-          strokeWidth="5.5"
-          strokeLinejoin="round"
-        />
-        <rect x="139" y="80" width="16" height="16" rx="4" fill="#CFE8FF" stroke="#0B0F17" strokeWidth="3.5" transform="rotate(-12 139 80)" />
-        <rect x="158" y="102" width="15" height="15" rx="4" fill="#CFE8FF" stroke="#0B0F17" strokeWidth="3.5" transform="rotate(14 158 102)" />
-        <path d="M120 62C120 55 125 50 132 50H180C187 50 192 55 192 62H120Z" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="5" strokeLinejoin="round" />
-      </g>
-      <g>
-        <rect x="64" y="48" width="12" height="58" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4.5" transform="rotate(-12 64 48)" />
-        <rect x="80" y="38" width="12" height="62" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4.5" transform="rotate(-3 80 38)" />
-        <rect x="97" y="44" width="12" height="58" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4.5" transform="rotate(10 97 44)" />
-        <path d="M54 90H122L114 162C113.2 168 108 172 102 172H74C68 172 62.8 168 62 162L54 90Z" fill="#1E3A5F" stroke="#0B0F17" strokeWidth="5.5" strokeLinejoin="round" />
-        <circle cx="88" cy="128" r="14" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4" />
-      </g>
-      <g>
-        <path d="M42 134C42 119 54 110 72 110H98C116 110 128 119 128 134C128 140 124 145 120 148V172C120 177.5 115.5 182 110 182H60C54.5 182 50 177.5 50 172V148C46 145 42 140 42 134Z" fill="#FFD60A" stroke="#0B0F17" strokeWidth="5.5" strokeLinejoin="round" />
-        <rect x="61" y="132" width="48" height="36" rx="8" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="4" />
-        <path d="M68 144C76 150 94 150 102 144" stroke="#38BDF8" strokeWidth="4.5" strokeLinecap="round" />
-      </g>
-      <g>
-        <path d="M112 134H198C198 163 178.7 184 155 184C131.3 184 112 163 112 134Z" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="5.5" strokeLinejoin="round" />
-        <path d="M122 130C128 116 140 116 146 128C152 114 166 114 172 128C178 118 186 120 189 130" stroke="#FFD60A" strokeWidth="6" strokeLinecap="round" />
-        <path d="M128 156H182" stroke="#38BDF8" strokeWidth="5" strokeLinecap="round" />
-      </g>
-      <path d="M40 72L28 62M48 56L42 42M206 78L218 70M198 118L214 122" stroke="#FFD60A" strokeWidth="4" strokeLinecap="round" />
+      <path d="M148 56L164 26L182 22" stroke="#38BDF8" strokeWidth="5" strokeLinecap="round" />
+      <path d="M126 62H186L178 152C177.2 158.8 171.4 164 164.5 164H147.5C140.6 164 134.8 158.8 134 152L126 62Z" fill="#38BDF8" stroke="#0B0F17" strokeWidth="5.5" strokeLinejoin="round" />
+      <path d="M120 62C120 55 125 50 132 50H180C187 50 192 55 192 62H120Z" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="5" />
+      <rect x="64" y="48" width="12" height="58" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4.5" transform="rotate(-12 64 48)" />
+      <rect x="80" y="38" width="12" height="62" rx="6" fill="#FFD60A" stroke="#0B0F17" strokeWidth="4.5" transform="rotate(-3 80 38)" />
+      <path d="M54 90H122L114 162C113.2 168 108 172 102 172H74C68 172 62.8 168 62 162L54 90Z" fill="#1E3A5F" stroke="#0B0F17" strokeWidth="5.5" strokeLinejoin="round" />
+      <path d="M112 134H198C198 163 178.7 184 155 184C131.3 184 112 163 112 134Z" fill="#FFFFFF" stroke="#0B0F17" strokeWidth="5.5" strokeLinejoin="round" />
+      <path d="M122 130C128 116 140 116 146 128C152 114 166 114 172 128C178 118 186 120 189 130" stroke="#FFD60A" strokeWidth="6" strokeLinecap="round" />
     </svg>
+  );
+}
+
+function BentoMenuCard({
+  item,
+  qty,
+  tallClass,
+  onAdd,
+  onDec,
+}: {
+  item: FoodItem;
+  qty: number;
+  tallClass: string;
+  onAdd: () => void;
+  onDec: () => void;
+}) {
+  return (
+    <article
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-[#232A38] bg-[#121722] p-4 sm:p-5 ${tallClass}`}
+    >
+      {/* Top-Left Title + Price + Corner + Button */}
+      <div className="relative z-10 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="font-display text-lg leading-tight font-extrabold text-white sm:text-xl">
+            {item.name}
+          </h3>
+          <p className="font-mono mt-1 text-sm font-extrabold text-[#FFD60A]">
+            {formatRupiah(item.price)}
+          </p>
+        </div>
+
+        {qty === 0 ? (
+          <button
+            type="button"
+            onClick={onAdd}
+            aria-label={`Tambah ${item.name}`}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-extrabold text-[#0B0F17] transition-transform active:scale-90"
+            style={{ backgroundColor: "#CFE8FF" }}
+          >
+            +
+          </button>
+        ) : (
+          <div className="flex shrink-0 items-center gap-1 rounded-full bg-[#0B0F17]/90 px-1.5 py-1">
+            <button
+              type="button"
+              onClick={onDec}
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white"
+            >
+              −
+            </button>
+            <span className="font-mono min-w-4 text-center text-xs font-extrabold text-white">
+              {qty}
+            </span>
+            <button
+              type="button"
+              onClick={onAdd}
+              className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#0B0F17]"
+              style={{ backgroundColor: "#FFD60A" }}
+            >
+              +
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom/Right Anchored Food Image (cutout feel, slightly cropped at bottom edge) */}
+      <img
+        src={item.imageUrl}
+        alt={item.name}
+        loading="lazy"
+        decoding="async"
+        className="pointer-events-none absolute -right-4 -bottom-5 h-[62%] w-[78%] rounded-tl-full object-cover shadow-2xl transition-transform duration-500 group-hover:scale-105"
+        style={{
+          maskImage:
+            "radial-gradient(ellipse 92% 90% at 62% 62%, black 60%, transparent 100%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 92% 90% at 62% 62%, black 60%, transparent 100%)",
+        }}
+      />
+    </article>
   );
 }
 
@@ -76,7 +215,7 @@ function TalFoodContent() {
   const { stations, bookings, currentUser } = useVenue();
 
   const [selectedShop, setSelectedShop] = useState<FoodShop | null>(null);
-  const [category, setCategory] = useState<"Semua" | FoodCategory>("Semua");
+  const [filterKey, setFilterKey] = useState<MenuFilterKey>("semua");
   const [query, setSearch] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [draftStationId, setDraftStationId] = useState<string | null>(null);
@@ -96,32 +235,61 @@ function TalFoodContent() {
   const selectedStationName =
     stations.find((s) => s.id === selectedStationId)?.name ?? "Meja 05";
 
+  const matchesFilter = (item: FoodItem, key: MenuFilterKey): boolean => {
+    const n = item.name.toLowerCase();
+    switch (key) {
+      case "mie":
+        return n.includes("mie") || n.includes("bakmi");
+      case "nasi":
+        return n.includes("nasi") || n.includes("rice") || n.includes("geprek");
+      case "kentang":
+        return n.includes("kentang");
+      case "roti":
+        return n.includes("roti") || n.includes("martabak");
+      case "es-teh":
+        return n.includes("teh");
+      case "kopi":
+        return n.includes("kopi") || n.includes("matcha");
+      case "paket":
+        return item.category === "Paket";
+      case "semua":
+      default:
+        return true;
+    }
+  };
+
   const filteredShops = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return FOOD_SHOPS;
-    return FOOD_SHOPS.filter(
-      (s) =>
+    return FOOD_SHOPS.filter((s) => {
+      const hasMatchFilter =
+        filterKey === "semua" ||
+        FOOD_MENU.some((m) => m.shopId === s.id && matchesFilter(m, filterKey));
+      if (!hasMatchFilter) return false;
+      if (!q) return true;
+      return (
         s.name.toLowerCase().includes(q) ||
         s.type.toLowerCase().includes(q) ||
         FOOD_MENU.some(
           (m) => m.shopId === s.id && m.name.toLowerCase().includes(q)
         )
-    );
-  }, [query]);
+      );
+    });
+  }, [query, filterKey]);
 
   const shopMenu = useMemo(() => {
-    if (!selectedShop) return [];
     const q = query.trim().toLowerCase();
-    return FOOD_MENU.filter((m) => {
-      if (m.shopId !== selectedShop.id) return false;
-      const matchCat = category === "Semua" || m.category === category;
-      const matchQ =
+    const base = selectedShop
+      ? FOOD_MENU.filter((m) => m.shopId === selectedShop.id)
+      : FOOD_MENU;
+    return base.filter((m) => {
+      const okFilter = matchesFilter(m, filterKey);
+      const okQ =
         !q ||
         m.name.toLowerCase().includes(q) ||
         m.description.toLowerCase().includes(q);
-      return matchCat && matchQ;
+      return okFilter && okQ;
     });
-  }, [selectedShop, category, query]);
+  }, [selectedShop, filterKey, query]);
 
   const cartItems = useMemo(
     () =>
@@ -181,18 +349,21 @@ function TalFoodContent() {
     }
   };
 
+  // Chunk menu items into repeating 4-item bento blocks: left 2 equal, right short + tall
+  const bentoChunks: FoodItem[][] = [];
+  for (let i = 0; i < shopMenu.length; i += 4) {
+    bentoChunks.push(shopMenu.slice(i, i + 4));
+  }
+
   if (confirmed) {
     return (
-      <div
-        className="mx-auto flex min-h-[75dvh] w-full max-w-[520px] flex-col items-center justify-center px-6 py-12 text-center"
-        style={{ backgroundColor: "#0B0F17" }}
-      >
+      <div className="mx-auto flex min-h-[75dvh] w-full max-w-[520px] flex-col items-center justify-center px-6 py-12 text-center">
         <FoodBundleIllustration />
         <h1 className="font-display mt-6 text-3xl leading-tight font-extrabold text-white">
           Pesanan kamu lagi{" "}
           <span style={{ color: "#FFD60A" }}>menuju meja!</span>
         </h1>
-        <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#8B93A3]">
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-300">
           Lanjut aja mabarnya, camilan segera datang ke{" "}
           <span className="font-bold text-white">{selectedStationName}</span>.
         </p>
@@ -215,17 +386,9 @@ function TalFoodContent() {
   }
 
   return (
-    <div
-      className="mx-auto w-full max-w-[1200px] px-4 pb-32 sm:px-6 lg:px-8"
-      style={{ backgroundColor: "#0B0F17" }}
-    >
-      {/* Header gradasi bersih */}
-      <header
-        className="-mx-4 rounded-b-[36px] px-5 pt-5 pb-7 sm:mx-0 sm:mt-2 sm:rounded-[28px] sm:px-8 sm:py-8"
-        style={{
-          background: "linear-gradient(180deg, #14283A 0%, #0F1724 100%)",
-        }}
-      >
+    <div className="mx-auto w-full max-w-[1200px] px-4 pt-3 pb-32 sm:px-6 lg:px-8">
+      {/* Header TANPA background box — teks & search bar langsung di atas rays */}
+      <header className="pb-6">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
@@ -237,12 +400,12 @@ function TalFoodContent() {
                       router.push("/makanan");
                     } else {
                       setSelectedShop(null);
-                      setCategory("Semua");
+                      setFilterKey("semua");
                       setSearch("");
                     }
                   }}
                   aria-label="Kembali"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#232A38] bg-[#121722] text-white transition-colors hover:border-[#38BDF8]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white transition-colors hover:border-[#38BDF8]"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M19 12H5M12 19l-7-7 7-7" />
@@ -251,7 +414,7 @@ function TalFoodContent() {
               )}
 
               <div>
-                <p className="text-[10px] font-extrabold tracking-widest text-[#8B93A3]">
+                <p className="text-[10px] font-extrabold tracking-widest text-slate-400">
                   ANTAR KE
                 </p>
                 <select
@@ -279,14 +442,14 @@ function TalFoodContent() {
               </div>
             </div>
 
-            <h1 className="font-display pt-1 text-2xl font-extrabold text-white sm:text-4xl">
+            <h1 className="font-display pt-1 text-3xl font-extrabold text-white sm:text-4xl">
               {isCartTab
                 ? "Keranjang Pesanan"
                 : selectedShop
                   ? selectedShop.name
                   : "Mau pesan dari mana?"}
             </h1>
-            <p className="max-w-xl text-xs leading-relaxed text-[#8B93A3] sm:text-sm">
+            <p className="max-w-xl text-xs leading-relaxed text-slate-300/85 sm:text-sm">
               {isCartTab
                 ? `Antar langsung ke ${selectedStationName}. Pembayaran digabung ke kasir saat sesi selesai.`
                 : selectedShop
@@ -298,7 +461,7 @@ function TalFoodContent() {
           {!isCartTab && (
             <form
               onSubmit={(e) => e.preventDefault()}
-              className="flex w-full items-center gap-2 rounded-full border border-[#232A38] bg-[#121722] py-1.5 pr-1.5 pl-4 md:w-80 lg:w-96"
+              className="flex w-full items-center gap-2 rounded-full border border-white/15 bg-[#121722]/75 py-1.5 pr-1.5 pl-4 md:w-80 lg:w-96"
             >
               <input
                 type="search"
@@ -309,7 +472,7 @@ function TalFoodContent() {
                     ? `Cari menu di ${selectedShop.name}...`
                     : "Cari warung atau makanan..."
                 }
-                className="min-w-0 flex-1 bg-transparent text-xs font-medium text-white outline-none placeholder:text-[#8B93A3] sm:text-sm"
+                className="min-w-0 flex-1 bg-transparent text-xs font-medium text-white outline-none placeholder:text-slate-400 sm:text-sm"
               />
               <button
                 type="submit"
@@ -327,6 +490,38 @@ function TalFoodContent() {
         </div>
       </header>
 
+      {/* Kategori Ilustrasi SVG Kartun (TANPA kotak/card) */}
+      {!isCartTab && (
+        <div className="no-scrollbar mb-7 flex gap-5 overflow-x-auto pb-2 sm:gap-7">
+          {VISUAL_CATEGORIES.map((c) => {
+            const active = filterKey === c.key;
+            return (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => setFilterKey(c.key)}
+                className="group flex shrink-0 flex-col items-center gap-1.5 transition-transform hover:-translate-y-0.5"
+              >
+                <FoodCategorySvg kind={c.key} />
+                <span
+                  className="text-xs font-extrabold whitespace-nowrap"
+                  style={{ color: active ? "#FFD60A" : "#CBD5E1" }}
+                >
+                  {c.label}
+                </span>
+                <span
+                  className="h-0.5 w-6 rounded-full transition-opacity"
+                  style={{
+                    backgroundColor: "#FFD60A",
+                    opacity: active ? 1 : 0,
+                  }}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <AnimatePresence mode="wait">
         {isCartTab ? (
           <motion.section
@@ -335,11 +530,11 @@ function TalFoodContent() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22 }}
-            className="mt-8 space-y-6"
+            className="space-y-6"
           >
             {cartItems.length === 0 ? (
               <div className="py-16 text-center">
-                <p className="text-sm text-[#8B93A3]">
+                <p className="text-sm text-slate-300">
                   Keranjang masih kosong. Pilih warung dulu untuk menambah menu.
                 </p>
                 <button
@@ -353,7 +548,7 @@ function TalFoodContent() {
               </div>
             ) : (
               <>
-                <div className="divide-y divide-[#232A38] border-y border-[#232A38]">
+                <div className="divide-y divide-white/10 border-y border-white/10">
                   {cartItems.map((item) => (
                     <div
                       key={item.id}
@@ -401,7 +596,7 @@ function TalFoodContent() {
 
                 <div className="max-w-md space-y-4">
                   <div>
-                    <label className="text-xs font-bold text-[#8B93A3]">
+                    <label className="text-xs font-bold text-slate-300">
                       Catatan Pesanan (Opsional)
                     </label>
                     <input
@@ -409,11 +604,11 @@ function TalFoodContent() {
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="Contoh: pedas sedang, es sedikit"
-                      className="mt-1.5 w-full rounded-full border border-[#232A38] bg-[#121722] px-4 py-2.5 text-sm text-white outline-none focus:border-[#38BDF8]"
+                      className="mt-1.5 w-full rounded-full border border-white/15 bg-[#121722]/80 px-4 py-2.5 text-sm text-white outline-none focus:border-[#38BDF8]"
                     />
                   </div>
                   <div className="flex items-baseline justify-between pt-2">
-                    <span className="text-sm text-[#8B93A3]">Total</span>
+                    <span className="text-sm text-slate-300">Total</span>
                     <span className="font-mono text-2xl font-extrabold text-white">
                       {formatRupiah(totalIdr)}
                     </span>
@@ -432,20 +627,20 @@ function TalFoodContent() {
             )}
           </motion.section>
         ) : !selectedShop ? (
-          /* HALAMAN AWAL: 7 WARUNG (2 kolom di PC, 1 kolom di HP) */
+          /* HALAMAN AWAL: 7 WARUNG dengan CSS maskImage feather (zero seam!) */
           <motion.section
             key="shop-list"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22 }}
-            className="mt-8 space-y-5"
+            className="space-y-4"
           >
             <div className="flex items-baseline justify-between">
               <h2 className="font-display text-lg font-extrabold text-white sm:text-xl">
                 Warung &amp; Kantin Tersedia
               </h2>
-              <span className="text-xs font-semibold text-[#8B93A3]">
+              <span className="text-xs font-semibold text-slate-300">
                 {filteredShops.length} tempat
               </span>
             </div>
@@ -459,7 +654,6 @@ function TalFoodContent() {
                     type="button"
                     onClick={() => {
                       setSelectedShop(shop);
-                      setCategory("Semua");
                       setSearch("");
                     }}
                     className={`group relative flex w-full items-stretch overflow-hidden rounded-[20px] bg-[#121722] text-left transition-transform duration-200 hover:-translate-y-0.5 ${
@@ -468,10 +662,10 @@ function TalFoodContent() {
                         : "min-h-[144px] border border-[#232A38] hover:border-[#38BDF8]/50"
                     }`}
                   >
-                    {/* Kiri: Teks di atas solid #121722 */}
+                    {/* Kiri: Teks di atas warna/motif kartu */}
                     <div
-                      className={`relative z-10 flex w-[60%] flex-col justify-between p-5 sm:p-6 ${
-                        isOfficial ? "sm:w-[55%]" : "sm:w-[58%]"
+                      className={`relative z-10 flex flex-col justify-between p-5 sm:p-6 ${
+                        isOfficial ? "w-[62%] sm:w-[54%]" : "w-[62%] sm:w-[58%]"
                       }`}
                     >
                       <div>
@@ -502,23 +696,24 @@ function TalFoodContent() {
                       </div>
                     </div>
 
-                    {/* Kanan: Foto WARUNG full-height, feather gradasi ke kiri tanpa garis batas */}
-                    <div className="pointer-events-none absolute top-0 right-0 bottom-0 w-[52%]">
+                    {/* Kanan: Foto WARUNG memudar langsung via maskImage (TANPA garis batas/sliver) */}
+                    <div
+                      className="pointer-events-none absolute top-0 right-0 bottom-0 w-[56%]"
+                      style={{
+                        maskImage:
+                          "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.25) 28%, black 62%, black 100%)",
+                        WebkitMaskImage:
+                          "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.25) 28%, black 62%, black 100%)",
+                      }}
+                    >
                       <img
                         src={shop.image480}
                         srcSet={`${shop.image480} 480w, ${shop.image800} 800w`}
-                        sizes="(max-width: 768px) 52vw, 400px"
+                        sizes="(max-width: 768px) 56vw, 480px"
                         alt={shop.name}
                         loading={isOfficial ? "eager" : "lazy"}
                         decoding="async"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          background:
-                            "linear-gradient(to right, #121722 0%, rgba(18, 23, 34, 0.85) 28%, rgba(18, 23, 34, 0.25) 62%, transparent 100%)",
-                        }}
                       />
                     </div>
                   </button>
@@ -527,125 +722,71 @@ function TalFoodContent() {
             </div>
           </motion.section>
         ) : (
-          /* HALAMAN MENU WARUNG (3–4 kolom di PC, 1 kolom di HP) */
+          /* HALAMAN MENU: Grid Bento 2 Kolom Berulang (kiri lebih lebar 2 sama tinggi, kanan 1 pendek + 1 tinggi) */
           <motion.section
             key="menu-list"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22 }}
-            className="mt-8 space-y-6"
+            className="space-y-4"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              {MENU_CATEGORIES.map((c) => {
-                const active = category === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCategory(c)}
-                    className="rounded-full px-4 py-1.5 text-xs font-extrabold transition-colors"
-                    style={
-                      active
-                        ? { backgroundColor: "#FFD60A", color: "#0B0F17" }
-                        : {
-                            backgroundColor: "#121722",
-                            color: "#8B93A3",
-                            border: "1px solid #232A38",
-                          }
-                    }
-                  >
-                    {c}
-                  </button>
-                );
-              })}
-            </div>
-
             {shopMenu.length === 0 ? (
-              <p className="py-12 text-center text-sm text-[#8B93A3]">
-                Menu tidak ditemukan.
+              <p className="py-12 text-center text-sm text-slate-300">
+                Menu tidak ditemukan untuk kategori ini.
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {shopMenu.map((item) => {
-                  const qty = cart[item.id] ?? 0;
-                  return (
-                    <article
-                      key={item.id}
-                      className="flex flex-col overflow-hidden rounded-[20px] border border-[#232A38] bg-[#121722]"
-                    >
-                      <div className="aspect-[4/3] w-full overflow-hidden bg-[#0B0F17]">
-                        <img
-                          src={item.imageUrl}
-                          alt={item.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
+              bentoChunks.map((chunk, chunkIdx) => (
+                <div
+                  key={chunkIdx}
+                  className="grid gap-4"
+                  style={{ gridTemplateColumns: "1.18fr 1fr" }}
+                >
+                  {/* Kolom Kiri: 2 kartu sama tinggi */}
+                  <div className="flex flex-col gap-4">
+                    {chunk[0] && (
+                      <BentoMenuCard
+                        item={chunk[0]}
+                        qty={cart[chunk[0].id] ?? 0}
+                        tallClass="h-[235px] sm:h-[260px]"
+                        onAdd={() => updateQty(chunk[0].id, 1)}
+                        onDec={() => updateQty(chunk[0].id, -1)}
+                      />
+                    )}
+                    {chunk[1] && (
+                      <BentoMenuCard
+                        item={chunk[1]}
+                        qty={cart[chunk[1].id] ?? 0}
+                        tallClass="h-[235px] sm:h-[260px]"
+                        onAdd={() => updateQty(chunk[1].id, 1)}
+                        onDec={() => updateQty(chunk[1].id, -1)}
+                      />
+                    )}
+                  </div>
 
-                      <div className="flex flex-1 flex-col justify-between p-4">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                              {item.category}
-                            </span>
-                            {item.badge && (
-                              <span className="text-[10px] font-bold text-[#FFD60A]">
-                                · {item.badge}
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="mt-1 text-sm font-extrabold text-white">
-                            {item.name}
-                          </h3>
-                          <p className="mt-1 text-xs leading-relaxed text-[#8B93A3]">
-                            {item.description}
-                          </p>
-                        </div>
-
-                        <div className="mt-4 flex items-center justify-between border-t border-[#232A38] pt-3">
-                          <span className="font-mono text-sm font-extrabold text-white">
-                            {formatRupiah(item.price)}
-                          </span>
-
-                          {qty === 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => updateQty(item.id, 1)}
-                              className="rounded-full px-3.5 py-1.5 text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-95"
-                              style={{ backgroundColor: "#CFE8FF" }}
-                            >
-                              + Tambah
-                            </button>
-                          ) : (
-                            <div className="flex items-center gap-2 rounded-full border border-[#232A38] bg-[#0B0F17] px-1.5 py-1">
-                              <button
-                                type="button"
-                                onClick={() => updateQty(item.id, -1)}
-                                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white"
-                              >
-                                −
-                              </button>
-                              <span className="font-mono min-w-4 text-center text-xs font-extrabold text-white">
-                                {qty}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => updateQty(item.id, 1)}
-                                className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#0B0F17]"
-                                style={{ backgroundColor: "#FFD60A" }}
-                              >
-                                +
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+                  {/* Kolom Kanan: 1 pendek + 1 tinggi */}
+                  <div className="flex flex-col gap-4">
+                    {chunk[2] && (
+                      <BentoMenuCard
+                        item={chunk[2]}
+                        qty={cart[chunk[2].id] ?? 0}
+                        tallClass="h-[190px] sm:h-[210px]"
+                        onAdd={() => updateQty(chunk[2].id, 1)}
+                        onDec={() => updateQty(chunk[2].id, -1)}
+                      />
+                    )}
+                    {chunk[3] && (
+                      <BentoMenuCard
+                        item={chunk[3]}
+                        qty={cart[chunk[3].id] ?? 0}
+                        tallClass="h-[280px] sm:h-[310px]"
+                        onAdd={() => updateQty(chunk[3].id, 1)}
+                        onDec={() => updateQty(chunk[3].id, -1)}
+                      />
+                    )}
+                  </div>
+                </div>
+              ))
             )}
           </motion.section>
         )}
