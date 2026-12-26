@@ -21,6 +21,8 @@ export function parsePgRange(rangeStr: string | null | undefined): {
     ) {
       s = s.slice(1, -1);
     }
+    // Normalize Postgres offset format ("2026-12-26 14:00:00+00" -> "2026-12-26T14:00:00+00:00")
+    s = s.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00");
     const ms = Date.parse(s);
     if (Number.isNaN(ms)) return null;
     return new Date(ms).toISOString();

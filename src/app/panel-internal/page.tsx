@@ -22,6 +22,8 @@ import {
   formatMinutesRemaining,
   formatTimeJkt,
   formatWaitingDuration,
+  getBookingDisplayStatus,
+  getClampedRemainingMs,
   getDateJkt,
   getStationGroup,
   naturalCompareNames,
@@ -548,7 +550,7 @@ export default function InternalAdminPage() {
         ) ?? null;
 
       if (playing) {
-        const remainingMin = (playing.end_ms - serverNowMs) / 60000;
+        const remainingMin = getClampedRemainingMs(playing.start_ms, playing.end_ms, serverNowMs) / 60000;
         return {
           station: st,
           kind: remainingMin <= 15 ? "hampir_habis" : "dimainkan",
@@ -2006,9 +2008,14 @@ export default function InternalAdminPage() {
                       {formatRupiah(b.amount_idr)}
                     </td>
                     <td className="p-3">
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200">
-                        {b.status} · {b.payment_status === "paid" ? "lunas" : "belum bayar"}
-                      </span>
+                      {(() => {
+                        const meta = getBookingDisplayStatus(b, serverNowMs);
+                        return (
+                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                            {meta.label} · {b.payment_status === "paid" ? "Lunas" : "Belum bayar"}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="p-3">
                       <div className="flex flex-wrap gap-1.5">

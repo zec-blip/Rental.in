@@ -23,6 +23,17 @@ export interface ParsedRange {
 }
 
 /**
+ * Normalize Postgres timestamptz strings into strict ISO-8601 so Date.parse() never returns NaN.
+ * Example: "2026-12-26 14:00:00+00" -> "2026-12-26T14:00:00+00:00"
+ */
+export function normalizePgTimestamp(raw: string): string {
+  return raw
+    .trim()
+    .replace(" ", "T")
+    .replace(/([+-]\d{2})$/, "$1:00");
+}
+
+/**
  * Parse Postgres tstzrange string like:
  * ["2026-12-26 13:00:00+00","2026-12-26 16:00:00+00")
  */
@@ -30,8 +41,8 @@ export function parseDuring(raw: unknown): ParsedRange | null {
   if (typeof raw !== "string" || !raw.trim()) return null;
   const match = raw.match(/[\[(]"?([^",]+)"?\s*,\s*"?([^"\])]+)"?[\])]/);
   if (!match) return null;
-  const a = match[1].replace(" ", "T");
-  const b = match[2].replace(" ", "T");
+  const a = normalizePgTimestamp(match[1]);
+  const b = normalizePgTimestamp(match[2]);
   const startMs = Date.parse(a);
   const endMs = Date.parse(b);
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return null;
@@ -41,6 +52,56 @@ export function parseDuring(raw: unknown): ParsedRange | null {
     startMs,
     endMs,
   };
+}
+
+export type BookingDisplayStatus = {
+  key: "playing" | "upcoming" | "late" | "unpaid" | "done" | "cancelled" | "no_show" | "expired";
+  label: string;
+  color: "blue" | "yellow" | "green" | "red";
+};
+
+/**
+ * Single source of truth for booking display status (Indonesian, zero raw DB strings).
+ */
+export function getBookingDisplayStatus(
+  booking: {
+    status: string;
+    payment_status?: string;
+    start_ms: number;
+    end_ms: number;
+  },
+  nowMs: number = Date.now()
+): BookingDisplayStatus {
+  const s = booking.status;
+  if (s === "cancelled") return { key: "cancelled", label: "Batal", color: "red" };
+  if (s === "no_show") return { key: "no_show", label: "Tidak datang", color: "red" };
+  if (s === "done") return { key: "done", label: "Selesai", color: "green" };
+
+  if (s === "checked_in") {
+    if (booking.end_ms > 0 && booking.end_ms <= nowMs) {
+      return { key: "done", label: "Waktu habis", color: "yellow" };
+    }
+    return { key: "playing", label: "Sedang main", color: "blue" };
+  }
+
+  if (booking.end_ms > 0 && booking.end_ms <= nowMs) {
+    return { key: "expired", label: "Kedaluwarsa", color: "red" };
+  }
+  if (booking.start_ms > 0 && booking.start_ms < nowMs - 15 * 60 * 1000) {
+    return { key: "late", label: "Terlambat", color: "red" };
+  }
+  if (booking.payment_status !== "paid") {
+    return { key: "unpaid", label: "Belum bayar", color: "red" };
+  }
+  return { key: "upcoming", label: "Akan datang", color: "yellow" };
+}
+
+/**
+ * Remaining playing time strictly clamped to [0, totalDurationMs] so early check-in never exceeds package duration.
+ */
+export function getClampedRemainingMs(startMs: number, endMs: number, nowMs: number = Date.now()): number {
+  const totalMs = Math.max(0, endMs - startMs);
+  return Math.min(totalMs, Math.max(0, endMs - nowMs));
 }
 
 export function formatPgRange(startMs: number, endMs: number): string {
