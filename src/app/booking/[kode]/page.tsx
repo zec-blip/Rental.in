@@ -8,7 +8,7 @@ import { BookingReceiptSkeleton } from "@/components/booking/BookingReceiptSkele
 import { RealBookingQr } from "@/components/booking/RealBookingQr";
 import { SessionCompanionPanel } from "@/components/booking/SessionCompanionPanel";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import FadeContent from "@/components/ui/FadeContent";
+import { motion } from "motion/react";
 import { Kosi } from "@/components/ui/Kosi";
 import SlideCommit from "@/components/ui/SlideCommit";
 import { formatRupiah } from "@/lib/domain/codes";
@@ -369,7 +369,7 @@ function BookingTicketContent() {
         key={method.id}
         type="button"
         onClick={() => setSelectedMethodId(method.id)}
-        className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-all duration-300 ${
+        className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors duration-150 ${
           active
             ? "bg-[#38BDF8]/[0.12] opacity-100"
             : "bg-transparent opacity-80 hover:bg-white/[0.04] hover:opacity-100"
@@ -429,11 +429,11 @@ function BookingTicketContent() {
   return (
     <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>
       {!showReceiptView ? (
-        <FadeContent
-          effect="mist"
-          duration={1.8}
-          ease="power2.out"
-          trigger="mount"
+        <motion.div
+          key="checkout"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="space-y-6">
             {/* Ringkasan Pesanan (bersih tanpa card/outline) */}
@@ -585,15 +585,14 @@ function BookingTicketContent() {
               </>
             )}
           </div>
-        </FadeContent>
+        </motion.div>
       ) : (
         /* Professional 2-Column PC Receipt Layout (max 1040px, QR sticky right on PC, top on HP) */
-        <FadeContent
+        <motion.div
           key="receipt"
-          effect="mist"
-          duration={1.8}
-          ease="power2.out"
-          trigger="mount"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8">
             {/* RIGHT ON PC (STICKY), TOP ON HP: QR or Active Session Panel */}
@@ -794,7 +793,7 @@ function BookingTicketContent() {
               </div>
             </div>
           </div>
-        </FadeContent>
+        </motion.div>
       )}
     </div>
   );
