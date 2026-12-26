@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { logAdminAction, requireAdminSession } from "@/lib/admin/auth";
+import { normalizeFoodStatus } from "@/lib/admin/normalize";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const ORDER_FLOW = ["diterima", "disiapkan", "diantar", "sampai"] as const;
 
 const UpdateFoodStatusSchema = z.object({
   orderId: z.string().min(2),
-  shopId: z.string().min(2),
+  shopId: z.string().min(1).optional(),
   status: z.enum([...ORDER_FLOW, "cancelled"]),
   reason: z.string().trim().max(200).optional(),
 });
@@ -29,7 +30,10 @@ export async function PATCH(request: NextRequest) {
   }
 
   if (parsed.data.status === "cancelled" && !parsed.data.reason) {
-    return NextResponse.json({ ok: false, error: "Pembatalan wajib menyertakan alasan." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Pembatalan wajib menyertakan alasan." },
+      { status: 400 }
+    );
   }
 
   const { data: order } = await admin
@@ -39,46 +43,72 @@ export async function PATCH(request: NextRequest) {
     .maybeSingle();
 
   if (!order) {
-    return NextResponse.json({ ok: false, error: "Pesanan makanan tidak ditemukan." }, { status: 404 });
+    return NextResponse.json(
+      { ok: false, error: "Pesanan makanan tidak ditemukan." },
+      { status: 404 }
+    );
   }
 
-  const list = Array.isArray(order.shop_orders)
-    ? (order.shop_orders as { shopId: string; status: string; updatedAt?: string }[])
-    : [];
-  const current = list.find((s) => s.shopId === parsed.data.shopId);
+  const hasShopOrdersCol = Array.isArray(order.shop_orders) && order.shop_orders.length > 0;
 
-  // Enforce sequential forward progression (except cancel)
-  if (parsed.data.status !== "cancelled" && current) {
-    const curIdx = ORDER_FLOW.indexOf(current.status as (typeof ORDER_FLOW)[number]);
-    const nextIdx = ORDER_FLOW.indexOf(parsed.data.status);
-    if (curIdx >= 0 && nextIdx !== curIdx + 1) {
-      return NextResponse.json(
-        { ok: false, error: "Status pesanan hanya boleh maju berurutan." },
-        { status: 400 }
-      );
+  if (hasShopOrdersCol && parsed.data.shopId) {
+    const list = order.shop_orders as { shopId: string; status: string; updatedAt?: string }[];
+    const current = list.find((s) => s.shopId === parsed.data.shopId);
+    if (parsed.data.status !== "cancelled" && current) {
+      const curNorm = normalizeFoodStatus(current.status);
+      const curIdx = ORDER_FLOW.indexOf(curNorm as (typeof ORDER_FLOW)[number]);
+      const nextIdx = ORDER_FLOW.indexOf(parsed.data.status);
+      if (curIdx >= 0 && nextIdx !== curIdx + 1) {
+        return NextResponse.json(
+          { ok: false, error: "Status pesanan hanya boleh maju berurutan." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const updated = list.map((s) =>
+      s.shopId === parsed.data.shopId
+        ? { ...s, status: parsed.data.status, updatedAt: new Date().toISOString() }
+        : s
+    );
+
+    const { error } = await admin
+      .from("food_orders")
+      .update({ shop_orders: updated, status: parsed.data.status })
+      .eq("id", order.id);
+
+    if (error) {
+      return NextResponse.json({ ok: false, error: "Gagal memperbarui status." }, { status: 400 });
+    }
+  } else {
+    // Fallback schema without shop_orders column: validate order-level sequential status
+    if (parsed.data.status !== "cancelled") {
+      const curNorm = normalizeFoodStatus(order.status);
+      const curIdx = ORDER_FLOW.indexOf(curNorm as (typeof ORDER_FLOW)[number]);
+      const nextIdx = ORDER_FLOW.indexOf(parsed.data.status);
+      if (curIdx >= 0 && nextIdx !== curIdx + 1) {
+        return NextResponse.json(
+          { ok: false, error: "Status pesanan hanya boleh maju berurutan." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const { error } = await admin
+      .from("food_orders")
+      .update({ status: parsed.data.status })
+      .eq("id", order.id);
+
+    if (error) {
+      return NextResponse.json({ ok: false, error: "Gagal memperbarui status." }, { status: 400 });
     }
   }
 
-  const updated = list.map((s) =>
-    s.shopId === parsed.data.shopId
-      ? { ...s, status: parsed.data.status, updatedAt: new Date().toISOString() }
-      : s
-  );
-
-  const { error } = await admin
-    .from("food_orders")
-    .update({ shop_orders: updated, status: parsed.data.status })
-    .eq("id", order.id);
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: "Gagal memperbarui status." }, { status: 400 });
-  }
-
   await logAdminAction(auth.session, "FOOD_STATUS", "food_orders", parsed.data.orderId, {
-    shopId: parsed.data.shopId,
+    shopId: parsed.data.shopId ?? null,
     status: parsed.data.status,
     reason: parsed.data.reason ?? null,
   });
 
-  return NextResponse.json({ ok: true, shopOrders: updated });
+  return NextResponse.json({ ok: true });
 }

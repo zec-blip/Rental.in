@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { logAdminAction, requireAdminSession } from "@/lib/admin/auth";
+import { parseDuring } from "@/lib/admin/normalize";
 import { verifyQrToken } from "@/lib/admin/qr";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -36,7 +37,6 @@ export async function POST(request: NextRequest) {
     }
     tokenHash = check.hash;
 
-    // Check one-time usage
     const { data: used } = await admin
       .from("qr_tokens")
       .select("used_at")
@@ -44,19 +44,21 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
     if (used?.used_at) {
       return NextResponse.json(
-        { ok: false, error: "QR ini sudah pernah dipakai untuk check-in." },
+        { ok: false, error: "QR ini sudah pernah dipakai." },
         { status: 409 }
       );
     }
 
     if (check.payload.k === "food_delivery") {
-      // Courier delivery confirmation
       const { error } = await admin
         .from("food_orders")
         .update({ status: "sampai" })
         .eq("code", check.payload.r);
       if (error) {
-        return NextResponse.json({ ok: false, error: "Pesanan makanan tidak ditemukan." }, { status: 404 });
+        return NextResponse.json(
+          { ok: false, error: "Pesanan makanan tidak ditemukan." },
+          { status: 404 }
+        );
       }
       await admin.from("qr_tokens").upsert({
         token_hash: tokenHash,
@@ -79,6 +81,29 @@ export async function POST(request: NextRequest) {
     bookingCode = check.payload.r.toUpperCase();
   }
 
+  // If user typed a Tal.Food Order ID manually (starts with TF-)
+  if (bookingCode.startsWith("TF-")) {
+    const { data: order } = await admin
+      .from("food_orders")
+      .select("*")
+      .eq("code", bookingCode)
+      .maybeSingle();
+    if (!order) {
+      return NextResponse.json(
+        { ok: false, error: `Order ID ${bookingCode} tidak ditemukan.` },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({
+      ok: true,
+      kind: "food_lookup",
+      message: "Pesanan Tal.Food ditemukan.",
+      orderId: bookingCode,
+      customerName: String(order.customer_name ?? "Pelanggan"),
+      paymentStatus: String(order.payment_status ?? "unpaid"),
+    });
+  }
+
   // Booking check-in verification
   const { data: booking } = await admin
     .from("bookings")
@@ -87,13 +112,48 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
 
   if (!booking) {
-    return NextResponse.json({ ok: false, error: `Kode booking ${bookingCode} tidak ditemukan.` }, { status: 404 });
+    return NextResponse.json(
+      { ok: false, error: `Kode booking ${bookingCode} tidak ditemukan.` },
+      { status: 404 }
+    );
   }
+
+  const range = parseDuring(booking.during);
+  const stName =
+    (booking.stations as { name?: string } | null)?.name ??
+    String(booking.station_id ?? "Meja PS");
+  const startAt = range?.startIso ?? "";
+  const endAt = range?.endIso ?? "";
+
   if (booking.status === "cancelled" || booking.status === "expired") {
-    return NextResponse.json({ ok: false, error: "Booking sudah dibatalkan atau kedaluwarsa." }, { status: 400 });
+    return NextResponse.json(
+      {
+        ok: false,
+        bookingCode,
+        customerName: String(booking.customer_name ?? ""),
+        stationName: stName,
+        startAt,
+        endAt,
+        paymentStatus: String(booking.payment_status ?? "unpaid"),
+        error: "Booking sudah dibatalkan atau kedaluwarsa.",
+      },
+      { status: 400 }
+    );
   }
   if (booking.status === "checked_in") {
-    return NextResponse.json({ ok: false, error: "Booking ini sudah check-in sebelumnya." }, { status: 409 });
+    return NextResponse.json(
+      {
+        ok: false,
+        bookingCode,
+        customerName: String(booking.customer_name ?? ""),
+        stationName: stName,
+        startAt,
+        endAt,
+        paymentStatus: String(booking.payment_status ?? "paid"),
+        error: "Booking ini sudah check-in sebelumnya.",
+      },
+      { status: 409 }
+    );
   }
   if (booking.payment_status !== "paid") {
     return NextResponse.json(
@@ -103,6 +163,10 @@ export async function POST(request: NextRequest) {
         bookingId: String(booking.id),
         bookingCode,
         customerName: String(booking.customer_name ?? ""),
+        stationName: stName,
+        startAt,
+        endAt,
+        paymentStatus: String(booking.payment_status ?? "unpaid"),
         error: "Booking belum lunas. Terima pembayaran terlebih dahulu.",
       },
       { status: 402 }
@@ -110,10 +174,18 @@ export async function POST(request: NextRequest) {
   }
 
   // Check schedule window (allow 15 minutes early)
-  const startMs = new Date(String(booking.start_at)).getTime();
-  if (Date.now() < startMs - 15 * 60 * 1000) {
+  if (range && Date.now() < range.startMs - 15 * 60 * 1000) {
     return NextResponse.json(
-      { ok: false, error: "Belum waktunya check-in. Check-in dibuka 15 menit sebelum jadwal." },
+      {
+        ok: false,
+        bookingCode,
+        customerName: String(booking.customer_name ?? ""),
+        stationName: stName,
+        startAt,
+        endAt,
+        paymentStatus: "paid",
+        error: "Belum waktunya check-in. Check-in dibuka 15 menit sebelum jadwal.",
+      },
       { status: 400 }
     );
   }
@@ -132,9 +204,6 @@ export async function POST(request: NextRequest) {
 
   await logAdminAction(auth.session, "QR_CHECKIN", "bookings", bookingCode);
 
-  const stName =
-    (booking.stations as { name?: string } | null)?.name ?? String(booking.station_id ?? "Meja PS");
-
   return NextResponse.json({
     ok: true,
     kind: "booking_checkin",
@@ -143,8 +212,9 @@ export async function POST(request: NextRequest) {
       code: bookingCode,
       customerName: String(booking.customer_name ?? "Pemain"),
       stationName: stName,
-      startAt: String(booking.start_at ?? ""),
-      endAt: String(booking.end_at ?? ""),
+      startAt,
+      endAt,
+      paymentStatus: "paid",
     },
   });
 }

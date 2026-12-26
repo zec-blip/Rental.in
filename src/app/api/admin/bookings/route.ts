@@ -1,13 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { logAdminAction, requireAdminSession } from "@/lib/admin/auth";
+import { formatPgRange, parseDuring } from "@/lib/admin/normalize";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const BookingActionSchema = z.object({
   bookingId: z.string().min(1),
-  action: z.enum(["mark_paid", "checkin", "complete", "cancel", "extend"]),
+  action: z.enum(["mark_paid", "checkin", "complete", "cancel", "extend", "move"]),
   reason: z.string().trim().max(240).optional(),
   extraMinutes: z.number().int().min(30).max(180).optional(),
+  targetStationId: z.string().min(1).optional(),
 });
 
 export async function PATCH(request: NextRequest) {
@@ -26,7 +28,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Payload booking tidak valid." }, { status: 400 });
   }
 
-  const { bookingId, action, reason, extraMinutes } = parsed.data;
+  const { bookingId, action, reason, extraMinutes, targetStationId } = parsed.data;
   const { data: booking } = await admin
     .from("bookings")
     .select("*")
@@ -41,37 +43,79 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Alasan pembatalan wajib diisi." }, { status: 400 });
   }
 
+  const range = parseDuring(booking.during);
   let updates: Record<string, unknown> = {};
+
   if (action === "mark_paid") {
-    updates = { payment_status: "paid", status: booking.status === "pending" ? "confirmed" : booking.status };
+    updates = {
+      payment_status: "paid",
+      paid_at: new Date().toISOString(),
+      status: booking.status === "pending" ? "confirmed" : booking.status,
+    };
   } else if (action === "checkin") {
     updates = { status: "checked_in" };
   } else if (action === "complete") {
     updates = { status: "completed" };
   } else if (action === "cancel") {
-    updates = { status: "cancelled", cancel_reason: reason };
+    updates = { status: "cancelled" };
   } else if (action === "extend") {
+    if (!range) {
+      return NextResponse.json(
+        { ok: false, error: "Jadwal booking tidak valid untuk diperpanjang." },
+        { status: 400 }
+      );
+    }
     const mins = extraMinutes ?? 60;
-    const oldEnd = new Date(String(booking.end_at));
-    const newEnd = new Date(oldEnd.getTime() + mins * 60 * 1000);
-    // Anti-overlap check: mulai_baru < selesai_lama DAN selesai_baru > mulai_lama
-    const { data: conflicts } = await admin
+    const newEndMs = range.endMs + mins * 60 * 1000;
+
+    // Anti-overlap check against all active bookings on same station
+    const { data: others } = await admin
       .from("bookings")
-      .select("id")
+      .select("id, during, status")
       .eq("station_id", booking.station_id)
       .neq("id", booking.id)
-      .not("status", "in", "(cancelled,completed,expired)")
-      .lt("start_at", newEnd.toISOString())
-      .gt("end_at", oldEnd.toISOString())
-      .limit(1);
+      .not("status", "in", "(cancelled,completed,expired)");
 
-    if (conflicts && conflicts.length > 0) {
+    const conflict = (others ?? []).find((o) => {
+      const r = parseDuring(o.during);
+      if (!r) return false;
+      return r.startMs < newEndMs && r.endMs > range.endMs;
+    });
+
+    if (conflict) {
       return NextResponse.json(
         { ok: false, error: "Tidak bisa diperpanjang: slot berikutnya sudah dibooking." },
         { status: 409 }
       );
     }
-    updates = { end_at: newEnd.toISOString() };
+    updates = { during: formatPgRange(range.startMs, newEndMs) };
+  } else if (action === "move") {
+    if (!targetStationId) {
+      return NextResponse.json({ ok: false, error: "Pilih meja tujuan terlebih dahulu." }, { status: 400 });
+    }
+    if (!range) {
+      return NextResponse.json({ ok: false, error: "Jadwal booking tidak valid untuk dipindah." }, { status: 400 });
+    }
+    const { data: others } = await admin
+      .from("bookings")
+      .select("id, during, status")
+      .eq("station_id", targetStationId)
+      .neq("id", booking.id)
+      .not("status", "in", "(cancelled,completed,expired)");
+
+    const conflict = (others ?? []).find((o) => {
+      const r = parseDuring(o.during);
+      if (!r) return false;
+      return r.startMs < range.endMs && r.endMs > range.startMs;
+    });
+
+    if (conflict) {
+      return NextResponse.json(
+        { ok: false, error: "Meja tujuan sedang terpakai pada jam tersebut." },
+        { status: 409 }
+      );
+    }
+    updates = { station_id: targetStationId };
   }
 
   const { error } = await admin.from("bookings").update(updates).eq("id", booking.id);
@@ -79,10 +123,17 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Gagal memperbarui booking." }, { status: 400 });
   }
 
-  await logAdminAction(auth.session, action.toUpperCase(), "bookings", String(booking.code ?? booking.id), {
-    reason: reason ?? null,
-    extraMinutes: extraMinutes ?? null,
-  });
+  await logAdminAction(
+    auth.session,
+    action.toUpperCase(),
+    "bookings",
+    String(booking.code ?? booking.id),
+    {
+      reason: reason ?? null,
+      extraMinutes: extraMinutes ?? null,
+      targetStationId: targetStationId ?? null,
+    }
+  );
 
   return NextResponse.json({ ok: true });
 }

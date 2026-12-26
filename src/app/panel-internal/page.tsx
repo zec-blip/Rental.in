@@ -1,41 +1,83 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, type AdminSection } from "@/components/admin/AdminShell";
+import { AdminQrScanner } from "@/components/admin/AdminQrScanner";
+import {
+  IconCrown,
+  IconDice,
+  IconGamepad,
+  IconRefresh,
+} from "@/components/admin/AdminIcons";
 import { Kosi } from "@/components/ui/Kosi";
 import { formatRupiah } from "@/lib/domain/codes";
+import {
+  formatMinutesRemaining,
+  formatTimeJkt,
+  formatWaitingDuration,
+  getDateJkt,
+  getStationGroup,
+  naturalCompareNames,
+} from "@/lib/admin/normalize";
 
 interface AdminBooking {
   id: string;
   code: string;
   station_id: string;
+  station_name?: string;
   customer_name: string;
   customer_phone?: string;
   start_at: string;
   end_at: string;
+  start_ms: number;
+  end_ms: number;
   status: string;
   payment_status: string;
-  total_price_idr?: number;
-  price_idr?: number;
+  amount_idr: number;
+  created_at?: string;
 }
 
 interface AdminStation {
   id: string;
   name: string;
-  zone?: string;
-  platform?: string;
+  type?: string;
+  console?: string;
+  capacity?: number;
+  price_per_hour?: number;
+}
+
+interface FoodItem {
+  id?: string;
+  name?: string;
+  qty?: number;
+  price?: number;
+  shopId?: string;
+}
+
+interface ShopOrder {
+  shopId: string;
+  shopName: string;
+  status: string;
+  eta?: string;
+  note?: string;
+  items?: FoodItem[];
+  subtotal?: number;
 }
 
 interface AdminFoodOrder {
   id: string;
   code: string;
-  booking_code?: string;
+  booking_code?: string | null;
   station_id?: string;
+  station_name?: string;
+  customer_name?: string;
   total_idr: number;
   status: string;
   payment_status?: string;
+  payment_label?: string;
+  note?: string;
   created_at: string;
-  shop_orders?: { shopId: string; shopName: string; status: string; eta?: string; note?: string; items?: { name: string; qty: number }[] }[];
+  shop_orders?: ShopOrder[];
 }
 
 interface AdminAuditLog {
@@ -47,7 +89,34 @@ interface AdminAuditLog {
   created_at: string;
 }
 
-const FOOD_FLOW = ["diterima", "disiapkan", "diantar", "sampai"] as const;
+const FOOD_TABS = [
+  { key: "diterima", label: "Diterima", next: "disiapkan", cta: "Mulai siapkan" },
+  { key: "disiapkan", label: "Disiapkan", next: "diantar", cta: "Antar" },
+  { key: "diantar", label: "Diantar", next: "sampai", cta: "Selesai" },
+  { key: "sampai", label: "Sampai", next: null, cta: null },
+] as const;
+
+type FoodTabKey = (typeof FOOD_TABS)[number]["key"];
+
+type StationStateKind = "kosong" | "dibooking" | "dimainkan" | "hampir_habis";
+
+interface ComputedStationState {
+  station: AdminStation;
+  kind: StationStateKind;
+  activeBooking: AdminBooking | null;
+  nextBooking: AdminBooking | null;
+}
+
+function formatShortDate(iso?: string) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "short",
+  }).format(d);
+}
 
 export default function InternalAdminPage() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -55,7 +124,7 @@ export default function InternalAdminPage() {
   const [displayName, setDisplayName] = useState("");
   const [section, setSection] = useState<AdminSection>("dashboard");
 
-  // Login form
+  // Login form (preserved untouched)
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -65,6 +134,9 @@ export default function InternalAdminPage() {
   const [loginLoading, setLoginLoading] = useState(false);
 
   // Overview data
+  const [serverNowMs, setServerNowMs] = useState<number>(() => Date.now());
+  const [todayJkt, setTodayJkt] = useState<string>("");
+  const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState({
     totalStations: 0,
     occupiedStations: 0,
@@ -82,8 +154,15 @@ export default function InternalAdminPage() {
   const [bookingStatusFilter, setBookingStatusFilter] = useState("all");
   const [actionMsg, setActionMsg] = useState<string | null>(null);
 
+  // Denah selection & move state
+  const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
+  const [moveTargetId, setMoveTargetId] = useState<string>("");
+
+  // Tal.Food active status tab
+  const [foodTab, setFoodTab] = useState<FoodTabKey>("diterima");
+
   // Scan state
-  const [scanInput, setScanInput] = useState("");
+  const [scanBusy, setScanBusy] = useState(false);
   const [scanResult, setScanResult] = useState<{
     ok: boolean;
     message: string;
@@ -92,24 +171,34 @@ export default function InternalAdminPage() {
     bookingCode?: string;
     customerName?: string;
     stationName?: string;
+    startAt?: string;
+    endAt?: string;
+    paymentStatus?: string;
   } | null>(null);
 
   const loadData = useCallback(async (scope = "dashboard") => {
-    const res = await fetch(`/api/admin/overview?scope=${scope}`, { cache: "no-store" });
-    if (res.status === 401) {
-      setIsAuthenticated(false);
-      return;
+    setRefreshing(true);
+    try {
+      const res = await fetch(`/api/admin/overview?scope=${scope}`, { cache: "no-store" });
+      if (res.status === 401) {
+        setIsAuthenticated(false);
+        return;
+      }
+      if (!res.ok) return;
+      const json = await res.json();
+      setIsAuthenticated(true);
+      setDisplayName(json.displayName ?? "Admin");
+      setServerNowMs(json.serverNow ? Date.parse(json.serverNow) : Date.now());
+      setTodayJkt(json.todayJkt ?? "");
+      setStats(json.stats);
+      setStations(json.stations ?? []);
+      setBookings(json.bookings ?? []);
+      setFoodOrders(json.foodOrders ?? []);
+      setGames(json.games ?? []);
+      if (scope === "logs") setAuditLogs(json.auditLogs ?? []);
+    } finally {
+      setRefreshing(false);
     }
-    if (!res.ok) return;
-    const json = await res.json();
-    setIsAuthenticated(true);
-    setDisplayName(json.displayName ?? "Admin");
-    setStats(json.stats);
-    setStations(json.stations ?? []);
-    setBookings(json.bookings ?? []);
-    setFoodOrders(json.foodOrders ?? []);
-    setGames(json.games ?? []);
-    if (scope === "logs") setAuditLogs(json.auditLogs ?? []);
   }, []);
 
   useEffect(() => {
@@ -131,6 +220,13 @@ export default function InternalAdminPage() {
       cancelled = true;
     };
   }, [loadData]);
+
+  // Auto-refresh clock tick every 30s so remaining time stays accurate
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const id = window.setInterval(() => setServerNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, [isAuthenticated]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,93 +266,120 @@ export default function InternalAdminPage() {
     setSection("dashboard");
   };
 
-  const handleBookingAction = async (
-    bookingId: string,
-    action: "mark_paid" | "checkin" | "complete" | "cancel" | "extend",
-    extra?: { reason?: string; extraMinutes?: number }
-  ) => {
-    setActionMsg(null);
-    const res = await fetch("/api/admin/bookings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bookingId, action, ...extra }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.ok) {
-      setActionMsg(json.error ?? "Aksi gagal.");
-      return;
-    }
-    setActionMsg("Berhasil diperbarui.");
-    await loadData(section === "log" ? "logs" : "dashboard");
-  };
-
-  const handleScan = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!scanInput.trim()) return;
-    const res = await fetch("/api/admin/scan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ input: scanInput.trim() }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && json.ok) {
-      setScanResult({
-        ok: true,
-        message: json.message ?? "Check-in berhasil",
-        bookingCode: json.booking?.code ?? json.orderId,
-        customerName: json.booking?.customerName,
-        stationName: json.booking?.stationName,
+  const handleBookingAction = useCallback(
+    async (
+      bookingId: string,
+      action: "mark_paid" | "checkin" | "complete" | "cancel" | "extend" | "move",
+      extra?: { reason?: string; extraMinutes?: number; targetStationId?: string }
+    ) => {
+      setActionMsg(null);
+      const res = await fetch("/api/admin/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId, action, ...extra }),
       });
-      setScanInput("");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        setActionMsg(json.error ?? "Aksi gagal.");
+        return false;
+      }
+      setActionMsg("Berhasil diperbarui.");
+      setMoveTargetId("");
+      await loadData(section === "log" ? "logs" : "dashboard");
+      return true;
+    },
+    [loadData, section]
+  );
+
+  const handleScanCode = useCallback(
+    async (rawCode: string) => {
+      const code = rawCode.trim();
+      if (!code || scanBusy) return;
+      setScanBusy(true);
+      try {
+        const res = await fetch("/api/admin/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ input: code }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) {
+          setScanResult({
+            ok: true,
+            message: json.message ?? "Check-in berhasil",
+            bookingCode: json.booking?.code ?? json.orderId,
+            customerName: json.booking?.customerName ?? json.customerName,
+            stationName: json.booking?.stationName,
+            startAt: json.booking?.startAt,
+            endAt: json.booking?.endAt,
+            paymentStatus: json.booking?.paymentStatus ?? json.paymentStatus ?? "paid",
+          });
+          await loadData("dashboard");
+        } else {
+          setScanResult({
+            ok: false,
+            message: json.error ?? "QR atau kode tidak valid.",
+            unpaid: Boolean(json.unpaid),
+            bookingId: json.bookingId,
+            bookingCode: json.bookingCode,
+            customerName: json.customerName,
+            stationName: json.stationName,
+            startAt: json.startAt,
+            endAt: json.endAt,
+            paymentStatus: json.paymentStatus,
+          });
+        }
+      } finally {
+        setScanBusy(false);
+      }
+    },
+    [loadData, scanBusy]
+  );
+
+  const handleFoodStatus = useCallback(
+    async (orderId: string, shopId: string, status: string, reason?: string) => {
+      setActionMsg(null);
+      const res = await fetch("/api/admin/food-orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, shopId, status, reason }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        setActionMsg(json.error ?? "Gagal mengubah status pesanan.");
+        return;
+      }
+      setActionMsg(`Pesanan ${orderId} dipindahkan ke "${status}".`);
       await loadData("dashboard");
-    } else {
-      setScanResult({
-        ok: false,
-        message: json.error ?? "QR tidak valid.",
-        unpaid: Boolean(json.unpaid),
-        bookingId: json.bookingId,
-        bookingCode: json.bookingCode,
-        customerName: json.customerName,
-      });
-    }
-  };
-
-  const handleFoodStatus = async (orderId: string, shopId: string, status: string, reason?: string) => {
-    setActionMsg(null);
-    const res = await fetch("/api/admin/food-orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, shopId, status, reason }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.ok) {
-      setActionMsg(json.error ?? "Gagal mengubah status pesanan.");
-      return;
-    }
-    await loadData("dashboard");
-  };
+    },
+    [loadData]
+  );
 
   const exportCsv = () => {
     const rows = [
-      ["Tipe", "Kode", "Nama", "Status", "Bayar", "Total IDR"],
+      ["Tipe", "Kode", "Nama", "Jadwal", "Status", "Bayar", "Total IDR"],
       ...bookings.map((b) => [
         "PS",
         b.code,
         b.customer_name,
+        b.start_at ? `${formatShortDate(b.start_at)} ${formatTimeJkt(b.start_at)}-${formatTimeJkt(b.end_at)}` : "",
         b.status,
         b.payment_status,
-        String(b.total_price_idr ?? b.price_idr ?? 0),
+        String(b.amount_idr || 0),
       ]),
       ...foodOrders.map((f) => [
         "Tal.Food",
         f.code,
         f.booking_code ?? "",
+        formatShortDate(f.created_at),
         f.status,
         f.payment_status ?? "unpaid",
-        String(f.total_idr),
+        String(f.total_idr || 0),
       ]),
     ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = rows
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -265,6 +388,205 @@ export default function InternalAdminPage() {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  // Compute time-accurate station statuses (Asia/Jakarta, ignore past bookings!)
+  const stationStates = useMemo<ComputedStationState[]>(() => {
+    const activeDay = todayJkt || getDateJkt(serverNowMs);
+    return stations.map((st) => {
+      const relevant = bookings
+        .filter((b) => b.station_id === st.id && b.status !== "cancelled" && b.status !== "completed" && b.status !== "expired")
+        .sort((a, b) => a.start_ms - b.start_ms);
+
+      // Currently playing (checked_in and not yet ended)
+      const playing = relevant.find((b) => b.status === "checked_in" && b.end_ms > serverNowMs) ?? null;
+
+      // Today's upcoming or current-window confirmed/pending booking (must NOT have ended already!)
+      const upcomingToday =
+        relevant.find(
+          (b) =>
+            b.id !== playing?.id &&
+            b.end_ms > serverNowMs &&
+            getDateJkt(b.start_at) === activeDay
+        ) ?? null;
+
+      if (playing) {
+        const remainingMin = (playing.end_ms - serverNowMs) / 60000;
+        return {
+          station: st,
+          kind: remainingMin <= 15 ? "hampir_habis" : "dimainkan",
+          activeBooking: playing,
+          nextBooking: upcomingToday,
+        };
+      }
+
+      // Show "dibooking" ONLY if booking window is active right now or starts within next 2 hours today
+      if (upcomingToday && upcomingToday.start_ms <= serverNowMs + 2 * 60 * 60 * 1000) {
+        return {
+          station: st,
+          kind: "dibooking",
+          activeBooking: upcomingToday,
+          nextBooking: null,
+        };
+      }
+
+      return {
+        station: st,
+        kind: "kosong",
+        activeBooking: null,
+        nextBooking: upcomingToday,
+      };
+    });
+  }, [stations, bookings, serverNowMs, todayJkt]);
+
+  const groupedStations = useMemo(() => {
+    const groups: { title: "VIP Room" | "PS4" | "Meja Board"; items: ComputedStationState[] }[] = [
+      { title: "VIP Room", items: [] },
+      { title: "PS4", items: [] },
+      { title: "Meja Board", items: [] },
+    ];
+    for (const s of stationStates) {
+      const g = getStationGroup(s.station.name, s.station.type);
+      groups.find((x) => x.title === g)?.items.push(s);
+    }
+    for (const g of groups) {
+      g.items.sort((a, b) => naturalCompareNames(a.station.name, b.station.name));
+    }
+    return groups;
+  }, [stationStates]);
+
+  // Flatten food shop orders for tab counts and display
+  const flatFoodEntries = useMemo(() => {
+    return foodOrders.flatMap((o) => {
+      const shops =
+        o.shop_orders && o.shop_orders.length > 0
+          ? o.shop_orders
+          : [{ shopId: "official-rentalin", shopName: "Tal.Food", status: o.status, items: [] }];
+      return shops.map((shop) => ({ order: o, shop }));
+    });
+  }, [foodOrders]);
+
+  const foodCounts = useMemo(() => {
+    const c: Record<FoodTabKey, number> = {
+      diterima: 0,
+      disiapkan: 0,
+      diantar: 0,
+      sampai: 0,
+    };
+    for (const { shop } of flatFoodEntries) {
+      if (shop.status in c) c[shop.status as FoodTabKey] += 1;
+    }
+    return c;
+  }, [flatFoodEntries]);
+
+  // Dashboard operational lists
+  const needActionItems = useMemo(() => {
+    const list: {
+      id: string;
+      tag: string;
+      tagClass: string;
+      title: string;
+      subtitle: string;
+      cta: string;
+      onClick: () => void;
+    }[] = [];
+
+    const activeDay = todayJkt || getDateJkt(serverNowMs);
+
+    // 1. Waktu hampir habis (≤ 15 menit)
+    for (const st of stationStates) {
+      if (st.kind === "hampir_habis" && st.activeBooking) {
+        const b = st.activeBooking;
+        list.push({
+          id: `exp-${b.id}`,
+          tag: "Hampir habis",
+          tagClass: "bg-rose-500/20 text-rose-300",
+          title: `${b.customer_name} · ${st.station.name}`,
+          subtitle: `Sisa ${formatMinutesRemaining(b.end_ms, serverNowMs)} (sampai ${formatTimeJkt(b.end_at)})`,
+          cta: "Akhiri",
+          onClick: () => void handleBookingAction(b.id, "complete"),
+        });
+      }
+    }
+
+    // 2. Pesanan Tal.Food belum diproses (diterima)
+    for (const { order, shop } of flatFoodEntries) {
+      if (shop.status === "diterima") {
+        list.push({
+          id: `food-${order.code}-${shop.shopId}`,
+          tag: "Pesanan baru",
+          tagClass: "bg-[#FFD60A]/20 text-[#FFD60A]",
+          title: `${shop.shopName} · ${order.station_name ?? "Meja"}`,
+          subtitle: `${order.code} · ${formatWaitingDuration(order.created_at, serverNowMs)} · ${formatRupiah(order.total_idr)}`,
+          cta: "Mulai siapkan",
+          onClick: () => void handleFoodStatus(order.code, shop.shopId, "disiapkan"),
+        });
+      }
+    }
+
+    // 3. Belum bayar (booking aktif hari ini/mendatang)
+    for (const b of bookings) {
+      if (
+        b.payment_status !== "paid" &&
+        b.status !== "cancelled" &&
+        b.status !== "completed" &&
+        b.end_ms > serverNowMs
+      ) {
+        list.push({
+          id: `pay-${b.id}`,
+          tag: "Belum bayar",
+          tagClass: "bg-amber-500/20 text-amber-200",
+          title: `${b.customer_name} · ${b.station_name}`,
+          subtitle: `${formatShortDate(b.start_at)} ${formatTimeJkt(b.start_at)}–${formatTimeJkt(b.end_at)} · ${formatRupiah(b.amount_idr)}`,
+          cta: "Terima bayar",
+          onClick: () => void handleBookingAction(b.id, "mark_paid"),
+        });
+      }
+    }
+
+    // 4. Menunggu check-in (lunas, jadwal hari ini & sudah masuk 15 mnt sebelum mulai)
+    for (const b of bookings) {
+      if (
+        b.status === "confirmed" &&
+        b.payment_status === "paid" &&
+        getDateJkt(b.start_at) === activeDay &&
+        b.end_ms > serverNowMs &&
+        serverNowMs >= b.start_ms - 15 * 60 * 1000
+      ) {
+        list.push({
+          id: `ci-${b.id}`,
+          tag: "Siap check-in",
+          tagClass: "bg-[#38BDF8]/20 text-[#7FE3FF]",
+          title: `${b.customer_name} · ${b.station_name}`,
+          subtitle: `${formatTimeJkt(b.start_at)}–${formatTimeJkt(b.end_at)} · Kode ${b.code}`,
+          cta: "Check-in",
+          onClick: () => void handleBookingAction(b.id, "checkin"),
+        });
+      }
+    }
+
+    return list;
+  }, [stationStates, flatFoodEntries, bookings, serverNowMs, todayJkt, handleBookingAction, handleFoodStatus]);
+
+  const playingNow = useMemo(
+    () => stationStates.filter((s) => s.kind === "dimainkan" || s.kind === "hampir_habis"),
+    [stationStates]
+  );
+
+  const upcomingBookings = useMemo(() => {
+    return bookings
+      .filter(
+        (b) =>
+          (b.status === "confirmed" || b.status === "pending") &&
+          b.end_ms > serverNowMs
+      )
+      .sort((a, b) => a.start_ms - b.start_ms)
+      .slice(0, 6);
+  }, [bookings, serverNowMs]);
+
+  const selectedStationState = useMemo(
+    () => stationStates.find((s) => s.station.id === selectedStationId) ?? null,
+    [stationStates, selectedStationId]
+  );
 
   if (!authChecked) {
     return (
@@ -284,11 +606,7 @@ export default function InternalAdminPage() {
   if (!isAuthenticated) {
     return (
       <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#0B0F17] px-4 py-10">
-        {/* Subtle studio ambiance */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-dark-grid opacity-55"
-        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-dark-grid opacity-55" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[680px] -translate-x-1/2 rounded-full bg-[#38BDF8]/[0.11] blur-[110px]"
@@ -299,7 +617,6 @@ export default function InternalAdminPage() {
         />
 
         <div className="relative z-10 w-full max-w-[360px]">
-          {/* Brand header */}
           <div className="mb-8 flex flex-col items-center text-center">
             <Kosi size={56} mood="happy" />
             <h1 className="mt-4 font-display text-[28px] font-extrabold leading-tight tracking-tight text-white">
@@ -310,152 +627,138 @@ export default function InternalAdminPage() {
             </p>
           </div>
 
-          {/* Login form (no card wrapper) */}
           <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="admin-identifier"
-                  className="mb-1.5 block text-[12px] font-bold tracking-wide text-slate-200"
-                >
-                  Username / Email Staf
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <circle cx="12" cy="8" r="4" />
-                      <path d="M20 21a8 8 0 0 0-16 0" />
-                    </svg>
-                  </span>
-                  <input
-                    id="admin-identifier"
-                    type="text"
-                    required
-                    autoComplete="username"
-                    placeholder="Masukkan username staf"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-[#232A38] bg-[#0B0F17]/85 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-600 outline-none transition-all focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="admin-password"
-                  className="mb-1.5 block text-[12px] font-bold tracking-wide text-slate-200"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="4" y="11" width="16" height="10" rx="2" />
-                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                    </svg>
-                  </span>
-                  <input
-                    id="admin-password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    autoComplete="current-password"
-                    placeholder="••••••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-[#232A38] bg-[#0B0F17]/85 pl-10 pr-11 text-sm text-white placeholder:text-slate-600 outline-none transition-all focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
-                    className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-slate-500 transition-colors hover:text-slate-200"
-                  >
-                    {showPassword ? (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                        <line x1="1" y1="1" x2="23" y2="23" />
-                      </svg>
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {mfaRequired && (
-                <div className="pt-0.5">
-                  <label
-                    htmlFor="admin-totp"
-                    className="mb-1.5 flex items-center justify-between text-[12px] font-bold tracking-wide text-[#FFD60A]"
-                  >
-                    <span>Kode 2FA Authenticator</span>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400">6 digit</span>
-                  </label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#FFD60A]/80">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                        <path d="m9 12 2 2 4-4" />
-                      </svg>
-                    </span>
-                    <input
-                      id="admin-totp"
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      required
-                      placeholder="000000"
-                      value={totpCode}
-                      onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
-                      className="h-11 w-full rounded-xl border border-[#FFD60A]/45 bg-[#0B0F17]/85 pl-10 pr-4 text-center font-mono text-base font-bold tracking-[0.35em] text-[#FFD60A] placeholder:tracking-[0.25em] placeholder:text-slate-600 outline-none transition-all focus:border-[#FFD60A] focus:ring-2 focus:ring-[#FFD60A]/20"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {loginError && (
-                <div
-                  role="alert"
-                  className="flex items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-300"
-                >
-                  <svg className="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="12" y1="8" x2="12" y2="12" />
-                    <line x1="12" y1="16" x2="12.01" y2="16" />
+            <div>
+              <label htmlFor="admin-identifier" className="mb-1.5 block text-[12px] font-bold tracking-wide text-slate-200">
+                Username / Email Staf
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M20 21a8 8 0 0 0-16 0" />
                   </svg>
-                  <span>{loginError}</span>
-                </div>
-              )}
+                </span>
+                <input
+                  id="admin-identifier"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  placeholder="Masukkan username staf"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-[#232A38] bg-[#0B0F17]/85 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-600 outline-none transition-all focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20"
+                />
+              </div>
+            </div>
 
-              <button
-                type="submit"
-                disabled={loginLoading}
-                className="mt-1 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#38BDF8] to-[#7FE3FF] text-sm font-extrabold text-[#0B0F17] shadow-[0_8px_24px_-8px_rgba(56,189,248,0.55)] transition-all hover:brightness-105 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loginLoading ? (
-                  <>
-                    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3.5" />
-                      <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3.5A4.5 4.5 0 0 0 7.5 12H4Z" />
+            <div>
+              <label htmlFor="admin-password" className="mb-1.5 block text-[12px] font-bold tracking-wide text-slate-200">
+                Password
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="admin-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-[#232A38] bg-[#0B0F17]/85 pl-10 pr-11 text-sm text-white placeholder:text-slate-600 outline-none transition-all focus:border-[#38BDF8] focus:ring-2 focus:ring-[#38BDF8]/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                  className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-slate-500 transition-colors hover:text-slate-200"
+                >
+                  {showPassword ? (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
                     </svg>
-                    <span>Memverifikasi...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Masuk Admin</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M5 12h14" />
-                      <path d="m13 6 6 6-6 6" />
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+                      <circle cx="12" cy="12" r="3" />
                     </svg>
-                  </>
-                )}
-              </button>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {mfaRequired && (
+              <div className="pt-0.5">
+                <label htmlFor="admin-totp" className="mb-1.5 flex items-center justify-between text-[12px] font-bold tracking-wide text-[#FFD60A]">
+                  <span>Kode 2FA Authenticator</span>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400">6 digit</span>
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#FFD60A]/80">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <input
+                    id="admin-totp"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    placeholder="000000"
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                    className="h-11 w-full rounded-xl border border-[#FFD60A]/45 bg-[#0B0F17]/85 pl-10 pr-4 text-center font-mono text-base font-bold tracking-[0.35em] text-[#FFD60A] placeholder:tracking-[0.25em] placeholder:text-slate-600 outline-none transition-all focus:border-[#FFD60A] focus:ring-2 focus:ring-[#FFD60A]/20"
+                  />
+                </div>
+              </div>
+            )}
+
+            {loginError && (
+              <div role="alert" className="flex items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-300">
+                <svg className="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>{loginError}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loginLoading}
+              className="mt-1 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#38BDF8] to-[#7FE3FF] text-sm font-extrabold text-[#0B0F17] shadow-[0_8px_24px_-8px_rgba(56,189,248,0.55)] transition-all hover:brightness-105 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loginLoading ? (
+                <>
+                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3.5" />
+                    <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3.5A4.5 4.5 0 0 0 7.5 12H4Z" />
+                  </svg>
+                  <span>Memverifikasi...</span>
+                </>
+              ) : (
+                <>
+                  <span>Masuk Admin</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="m13 6 6 6-6 6" />
+                  </svg>
+                </>
+              )}
+            </button>
           </form>
 
-          {/* Footer security meta */}
           <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -474,25 +777,201 @@ export default function InternalAdminPage() {
       !q ||
       b.code.toLowerCase().includes(q) ||
       String(b.customer_name ?? "").toLowerCase().includes(q) ||
-      String(b.customer_phone ?? "").toLowerCase().includes(q);
+      String(b.customer_phone ?? "").toLowerCase().includes(q) ||
+      String(b.station_name ?? "").toLowerCase().includes(q);
     const okS = bookingStatusFilter === "all" || b.status === bookingStatusFilter;
     return okQ && okS;
   });
+
+  const renderStationDetailContent = (st: ComputedStationState) => {
+    const b = st.activeBooking;
+    const otherStations = stations.filter((x) => x.id !== st.station.id);
+    return (
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {getStationGroup(st.station.name, st.station.type)}
+            </p>
+            <h2 className="font-display text-xl font-extrabold text-white">
+              {st.station.name}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedStationId(null)}
+            className="cursor-pointer rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-white/15"
+          >
+            Tutup
+          </button>
+        </div>
+
+        <div
+          className={`rounded-xl border p-3.5 text-xs ${
+            st.kind === "hampir_habis"
+              ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
+              : st.kind === "dimainkan"
+                ? "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#CFE8FF]"
+                : st.kind === "dibooking"
+                  ? "border-[#FFD60A]/40 bg-[#FFD60A]/10 text-[#FEF08A]"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+          }`}
+        >
+          <p className="font-extrabold uppercase tracking-wide">
+            {st.kind === "hampir_habis"
+              ? "Waktu Hampir Habis"
+              : st.kind === "dimainkan"
+                ? "Sedang Dimainkan"
+                : st.kind === "dibooking"
+                  ? "Sudah Dibooking"
+                  : "Meja Kosong"}
+          </p>
+          {st.kind === "kosong" && (
+            <p className="mt-1">
+              {st.nextBooking
+                ? `Bebas sampai ${formatTimeJkt(st.nextBooking.start_at)} WIB (${st.nextBooking.customer_name}).`
+                : "Bebas sepanjang sisa hari ini."}
+            </p>
+          )}
+          {b && (
+            <div className="mt-2 space-y-1 text-white">
+              <p className="font-bold">{b.customer_name}</p>
+              <p className="font-mono text-[11px] text-slate-300">
+                Kode: {b.code} · {formatTimeJkt(b.start_at)}–{formatTimeJkt(b.end_at)} WIB
+              </p>
+              <p className="text-[11px]">
+                Bayar:{" "}
+                <strong className={b.payment_status === "paid" ? "text-emerald-300" : "text-amber-300"}>
+                  {b.payment_status === "paid" ? "Lunas" : "Belum bayar"}
+                </strong>
+                {b.amount_idr > 0 ? ` · ${formatRupiah(b.amount_idr)}` : ""}
+              </p>
+              {(st.kind === "dimainkan" || st.kind === "hampir_habis") && (
+                <p className="font-mono text-xs font-extrabold text-[#FFD60A]">
+                  Sisa waktu: {formatMinutesRemaining(b.end_ms, serverNowMs)}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {b && (
+          <div className="space-y-2.5">
+            {b.payment_status !== "paid" && (
+              <button
+                type="button"
+                onClick={() => void handleBookingAction(b.id, "mark_paid")}
+                className="w-full cursor-pointer rounded-xl bg-[#FFD60A] py-2.5 text-xs font-extrabold text-[#0B0F17]"
+              >
+                Terima Pembayaran
+              </button>
+            )}
+
+            {b.status === "confirmed" && (
+              <button
+                type="button"
+                onClick={() => void handleBookingAction(b.id, "checkin")}
+                className="w-full cursor-pointer rounded-xl bg-[#38BDF8] py-2.5 text-xs font-extrabold text-[#0B0F17]"
+              >
+                Mulai Sesi (Check-in)
+              </button>
+            )}
+
+            {(b.status === "checked_in" || b.status === "confirmed") && (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleBookingAction(b.id, "extend", { extraMinutes: 30 })}
+                  className="cursor-pointer rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 py-2 text-xs font-bold text-[#7FE3FF]"
+                >
+                  Perpanjang +30 mnt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleBookingAction(b.id, "extend", { extraMinutes: 60 })}
+                  className="cursor-pointer rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 py-2 text-xs font-bold text-[#7FE3FF]"
+                >
+                  Perpanjang +1 jam
+                </button>
+              </div>
+            )}
+
+            {/* Move table */}
+            <div className="space-y-2 rounded-xl border border-[#232A38] bg-[#0B0F17] p-3">
+              <p className="text-[11px] font-bold text-slate-300">Pindah ke meja lain</p>
+              <div className="flex gap-2">
+                <select
+                  value={moveTargetId}
+                  onChange={(e) => setMoveTargetId(e.target.value)}
+                  className="min-w-0 flex-1 rounded-lg border border-[#232A38] bg-[#121722] px-2.5 py-2 text-xs text-white"
+                >
+                  <option value="">Pilih meja...</option>
+                  {otherStations.map((os) => (
+                    <option key={os.id} value={os.id}>
+                      {os.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!moveTargetId}
+                  onClick={() =>
+                    void handleBookingAction(b.id, "move", { targetStationId: moveTargetId })
+                  }
+                  className="cursor-pointer rounded-lg bg-white/15 px-3 py-2 text-xs font-bold text-white disabled:opacity-40"
+                >
+                  Pindah
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleBookingAction(b.id, "complete")}
+              className="w-full cursor-pointer rounded-xl border border-rose-500/30 bg-rose-500/10 py-2.5 text-xs font-extrabold text-rose-300"
+            >
+              Akhiri Sesi
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const activeFoodCountTab = foodCounts.diterima + foodCounts.disiapkan + foodCounts.diantar;
 
   return (
     <AdminShell
       displayName={displayName}
       active={section}
+      badges={{
+        dashboard: needActionItems.length,
+        pesanan: activeFoodCountTab,
+      }}
       onSelect={(s) => {
         setSection(s);
         setActionMsg(null);
+        if (s !== "denah") setSelectedStationId(null);
         void loadData(s === "log" ? "logs" : "dashboard");
       }}
       onLogout={handleLogout}
+      detailPanel={
+        section === "denah" && selectedStationState
+          ? renderStationDetailContent(selectedStationState)
+          : undefined
+      }
     >
+      {/* Action Feedback Toast */}
       {actionMsg && (
-        <div className="mb-4 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-2 text-xs font-bold text-[#CFE8FF]">
-          {actionMsg}
+        <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3.5 py-2.5 text-xs font-bold text-[#CFE8FF]">
+          <span>{actionMsg}</span>
+          <button
+            type="button"
+            onClick={() => setActionMsg(null)}
+            className="cursor-pointer text-[11px] opacity-70 hover:opacity-100"
+          >
+            Tutup
+          </button>
         </div>
       )}
 
@@ -503,23 +982,72 @@ export default function InternalAdminPage() {
             scanResult.ok ? "bg-emerald-950/95" : "bg-rose-950/95"
           }`}
         >
+          <div
+            className={`mb-4 flex h-16 w-16 items-center justify-center rounded-full text-3xl font-black ${
+              scanResult.ok
+                ? "bg-emerald-400 text-[#0B0F17]"
+                : "bg-rose-400 text-[#0B0F17]"
+            }`}
+          >
+            {scanResult.ok ? "✓" : "✕"}
+          </div>
           <h2 className="font-display text-3xl font-extrabold text-white">
-            {scanResult.ok ? "✓ Check-in Berhasil" : "✕ Gagal Check-in"}
+            {scanResult.ok ? "Berhasil" : "Ditolak"}
           </h2>
-          <p className="mt-2 max-w-md text-sm text-white/90">{scanResult.message}</p>
-          {scanResult.customerName && (
-            <p className="mt-4 font-mono text-sm font-bold text-[#FFD60A]">
-              {scanResult.bookingCode} · {scanResult.customerName}
-              {scanResult.stationName ? ` · ${scanResult.stationName}` : ""}
-            </p>
+          <p className="mt-2 max-w-md text-sm font-medium text-white/90">
+            {scanResult.message}
+          </p>
+
+          {(scanResult.customerName || scanResult.stationName || scanResult.bookingCode) && (
+            <div className="mt-5 w-full max-w-sm space-y-1.5 rounded-2xl border border-white/15 bg-black/30 p-4 text-left text-xs">
+              {scanResult.bookingCode && (
+                <p className="flex justify-between">
+                  <span className="text-white/60">Kode</span>
+                  <span className="font-mono font-bold text-[#FFD60A]">{scanResult.bookingCode}</span>
+                </p>
+              )}
+              {scanResult.customerName && (
+                <p className="flex justify-between">
+                  <span className="text-white/60">Nama</span>
+                  <span className="font-bold text-white">{scanResult.customerName}</span>
+                </p>
+              )}
+              {scanResult.stationName && (
+                <p className="flex justify-between">
+                  <span className="text-white/60">Meja</span>
+                  <span className="font-bold text-white">{scanResult.stationName}</span>
+                </p>
+              )}
+              {scanResult.startAt && (
+                <p className="flex justify-between">
+                  <span className="text-white/60">Jadwal</span>
+                  <span className="font-mono text-white">
+                    {formatShortDate(scanResult.startAt)} · {formatTimeJkt(scanResult.startAt)}–{formatTimeJkt(scanResult.endAt)} WIB
+                  </span>
+                </p>
+              )}
+              {scanResult.paymentStatus && (
+                <p className="flex justify-between">
+                  <span className="text-white/60">Pembayaran</span>
+                  <span
+                    className={`font-bold ${
+                      scanResult.paymentStatus === "paid" ? "text-emerald-300" : "text-amber-300"
+                    }`}
+                  >
+                    {scanResult.paymentStatus === "paid" ? "Lunas" : "Belum bayar"}
+                  </span>
+                </p>
+              )}
+            </div>
           )}
+
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {scanResult.unpaid && scanResult.bookingId && (
               <button
                 type="button"
                 onClick={async () => {
-                  await handleBookingAction(scanResult.bookingId!, "mark_paid");
-                  setScanResult(null);
+                  const ok = await handleBookingAction(scanResult.bookingId!, "mark_paid");
+                  if (ok) setScanResult(null);
                 }}
                 className="cursor-pointer rounded-full bg-[#FFD60A] px-6 py-2.5 text-xs font-extrabold text-[#0B0F17]"
               >
@@ -537,190 +1065,574 @@ export default function InternalAdminPage() {
         </div>
       )}
 
+      {/* Mobile bottom sheet for Denah detail */}
+      {section === "denah" && selectedStationState && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end bg-black/70 xl:hidden"
+          onClick={() => setSelectedStationId(null)}
+        >
+          <div
+            className="max-h-[82dvh] w-full overflow-y-auto rounded-t-3xl border-t border-[#232A38] bg-[#121722] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" />
+            {renderStationDetailContent(selectedStationState)}
+          </div>
+        </div>
+      )}
+
       {/* 1. DASHBOARD */}
       {section === "dashboard" && (
-        <div className="space-y-6">
-          <h1 className="font-display text-2xl font-extrabold">Dashboard Operasional</h1>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-xl border border-[#232A38] bg-[#121722] p-4">
-              <p className="text-[11px] font-bold text-slate-400">Meja Terpakai</p>
-              <p className="mt-1 font-mono text-2xl font-extrabold text-[#38BDF8]">
-                {stats.occupiedStations}/{stats.totalStations}
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="font-display text-2xl font-extrabold">Dashboard Operasional</h1>
+              <p className="text-xs text-slate-400">
+                Waktu server: {formatTimeJkt(serverNowMs)} WIB · {todayJkt || "Hari ini"}
               </p>
             </div>
-            <div className="rounded-xl border border-[#232A38] bg-[#121722] p-4">
-              <p className="text-[11px] font-bold text-slate-400">Booking Hari Ini</p>
-              <p className="mt-1 font-mono text-2xl font-extrabold text-white">
-                {stats.todayBookingsCount}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#232A38] bg-[#121722] p-4">
-              <p className="text-[11px] font-bold text-slate-400">Tal.Food Aktif</p>
-              <p className="mt-1 font-mono text-2xl font-extrabold text-[#FFD60A]">
-                {stats.activeFoodCount}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#232A38] bg-[#121722] p-4">
-              <p className="text-[11px] font-bold text-slate-400">Omzet Hari Ini (PS + Food)</p>
-              <p className="mt-1 font-mono text-sm font-extrabold text-emerald-400">
-                PS: {formatRupiah(stats.psRevenueToday)}
-              </p>
-              <p className="font-mono text-sm font-extrabold text-[#FFD60A]">
-                Food: {formatRupiah(stats.foodRevenueToday)}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={() => void loadData("dashboard")}
+              className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
+            >
+              <IconRefresh size={14} className={refreshing ? "animate-spin" : ""} />
+              <span>Segarkan</span>
+            </button>
           </div>
 
-          <div className="rounded-xl border border-[#232A38] bg-[#121722] p-4">
-            <h2 className="mb-3 text-sm font-extrabold text-white">Perlu Tindakan</h2>
-            <div className="divide-y divide-white/10 text-xs">
-              {bookings
-                .filter((b) => b.payment_status !== "paid" && b.status !== "cancelled")
-                .slice(0, 6)
-                .map((b) => (
-                  <div key={b.id} className="flex items-center justify-between gap-2 py-2.5">
-                    <span>
-                      <strong className="font-mono text-[#38BDF8]">{b.code}</strong> · {b.customer_name} (Belum lunas)
-                    </span>
+          {/* Compact clickable stats strip */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => setSection("denah")}
+              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#232A38] bg-[#121722] px-3.5 py-2.5 text-left transition-colors hover:border-[#38BDF8]/50"
+            >
+              <span className="text-[11px] font-bold text-slate-400">Meja Main</span>
+              <span className="font-mono text-sm font-extrabold text-[#38BDF8]">
+                {playingNow.length}/{stats.totalStations}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection("booking")}
+              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#232A38] bg-[#121722] px-3.5 py-2.5 text-left transition-colors hover:border-white/30"
+            >
+              <span className="text-[11px] font-bold text-slate-400">Booking Hari Ini</span>
+              <span className="font-mono text-sm font-extrabold text-white">
+                {stats.todayBookingsCount}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection("pesanan")}
+              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#232A38] bg-[#121722] px-3.5 py-2.5 text-left transition-colors hover:border-[#FFD60A]/50"
+            >
+              <span className="text-[11px] font-bold text-slate-400">Tal.Food Aktif</span>
+              <span className="font-mono text-sm font-extrabold text-[#FFD60A]">
+                {activeFoodCountTab}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection("laporan")}
+              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#232A38] bg-[#121722] px-3.5 py-2.5 text-left transition-colors hover:border-emerald-400/50"
+            >
+              <span className="text-[11px] font-bold text-slate-400">Omzet Hari Ini</span>
+              <span className="font-mono text-sm font-extrabold text-emerald-400">
+                {formatRupiah(stats.psRevenueToday + stats.foodRevenueToday)}
+              </span>
+            </button>
+          </div>
+
+          {/* Perlu Tindakan */}
+          <section className="rounded-2xl border border-[#232A38] bg-[#121722] p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-white">Perlu Tindakan</h2>
+              <span className="rounded-full bg-[#FFD60A]/15 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-[#FFD60A]">
+                {needActionItems.length}
+              </span>
+            </div>
+
+            {needActionItems.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-white/10 py-6 text-center text-xs font-medium text-slate-400">
+                Tidak ada yang perlu dikerjakan
+              </p>
+            ) : (
+              <div className="divide-y divide-white/[0.06]">
+                {needActionItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${item.tagClass}`}>
+                          {item.tag}
+                        </span>
+                        <p className="truncate text-xs font-extrabold text-white">
+                          {item.title}
+                        </p>
+                      </div>
+                      <p className="mt-1 text-[11px] text-slate-400">{item.subtitle}</p>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => handleBookingAction(b.id, "mark_paid")}
-                      className="cursor-pointer rounded-full bg-[#FFD60A] px-3 py-1 text-[11px] font-extrabold text-[#0B0F17]"
+                      onClick={item.onClick}
+                      className="shrink-0 cursor-pointer rounded-xl bg-[#FFD60A] px-3.5 py-2 text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-95"
                     >
-                      Konfirmasi Lunas
+                      {item.cta}
                     </button>
                   </div>
                 ))}
-            </div>
+              </div>
+            )}
+          </section>
+
+          {/* 2-col: Sedang Bermain & Booking Berikutnya */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <section className="rounded-2xl border border-[#232A38] bg-[#121722] p-4 sm:p-5">
+              <h2 className="mb-3 text-sm font-extrabold text-white">Sedang Bermain</h2>
+              {playingNow.length === 0 ? (
+                <p className="py-5 text-center text-xs text-slate-400">
+                  Belum ada meja yang sedang dimainkan.
+                </p>
+              ) : (
+                <div className="divide-y divide-white/[0.06]">
+                  {playingNow.map((st) => (
+                    <div key={st.station.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div>
+                        <p className="text-xs font-extrabold text-white">
+                          {st.station.name} · {st.activeBooking?.customer_name}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Sampai {formatTimeJkt(st.activeBooking?.end_at)} WIB
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-extrabold ${
+                          st.kind === "hampir_habis"
+                            ? "bg-rose-500/20 text-rose-300"
+                            : "bg-[#38BDF8]/15 text-[#7FE3FF]"
+                        }`}
+                      >
+                        Sisa {formatMinutesRemaining(st.activeBooking!.end_ms, serverNowMs)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-[#232A38] bg-[#121722] p-4 sm:p-5">
+              <h2 className="mb-3 text-sm font-extrabold text-white">Booking Berikutnya</h2>
+              {upcomingBookings.length === 0 ? (
+                <p className="py-5 text-center text-xs text-slate-400">
+                  Belum ada jadwal booking mendatang.
+                </p>
+              ) : (
+                <div className="divide-y divide-white/[0.06]">
+                  {upcomingBookings.map((b) => (
+                    <div key={b.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-extrabold text-white">
+                          {b.station_name} · {b.customer_name}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {formatShortDate(b.start_at)} · {formatTimeJkt(b.start_at)}–{formatTimeJkt(b.end_at)} WIB
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                          b.payment_status === "paid"
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-amber-500/15 text-amber-300"
+                        }`}
+                      >
+                        {b.payment_status === "paid" ? "Lunas" : "Belum bayar"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         </div>
       )}
 
       {/* 2. DENAH LIVE */}
       {section === "denah" && (
-        <div className="space-y-4">
-          <h1 className="font-display text-2xl font-extrabold">Denah Live Meja</h1>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {stations.map((st) => {
-              const active = bookings.find(
-                (b) => b.station_id === st.id && b.status === "checked_in"
-              );
-              const booked = bookings.find(
-                (b) => b.station_id === st.id && b.status === "confirmed"
-              );
-              const colorClass = active
-                ? "border-[#38BDF8] bg-[#38BDF8]/15"
-                : booked
-                  ? "border-[#FFD60A] bg-[#FFD60A]/10"
-                  : "border-[#232A38] bg-[#121722]";
-              return (
-                <div key={st.id} className={`rounded-xl border p-4 ${colorClass}`}>
-                  <p className="font-display text-base font-extrabold">{st.name}</p>
-                  <p className="mt-0.5 text-[11px] font-bold text-slate-300">
-                    {active ? "Dimainkan" : booked ? "Dibooking" : "Kosong"}
-                  </p>
-                  {active && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleBookingAction(active.id, "extend", { extraMinutes: 60 })}
-                        className="cursor-pointer rounded bg-[#38BDF8] px-2.5 py-1 text-[10px] font-extrabold text-[#0B0F17]"
-                      >
-                        +1 Jam
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleBookingAction(active.id, "complete")}
-                        className="cursor-pointer rounded bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white"
-                      >
-                        Akhiri
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="font-display text-2xl font-extrabold">Denah Live Meja</h1>
+              <p className="text-xs text-slate-400">
+                Status dihitung otomatis dari waktu sekarang ({formatTimeJkt(serverNowMs)} WIB). Booking lama tidak ikut.
+              </p>
+            </div>
+            {/* Color Legend */}
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> Kosong
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FFD60A]" /> Dibooking
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" /> Dimainkan
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /> Hampir habis
+              </span>
+            </div>
           </div>
+
+          {groupedStations.map((group) => (
+            <section key={group.title} className="space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                {group.title === "VIP Room" ? (
+                  <IconCrown size={15} className="text-[#FFD60A]" />
+                ) : group.title === "Meja Board" ? (
+                  <IconDice size={15} className="text-[#38BDF8]" />
+                ) : (
+                  <IconGamepad size={15} className="text-[#7FE3FF]" />
+                )}
+                <span>{group.title}</span>
+                <span className="font-mono text-slate-500">({group.items.length})</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                {group.items.map((st) => {
+                  const isSelected = selectedStationId === st.station.id;
+                  const styleClass =
+                    st.kind === "hampir_habis"
+                      ? "border-rose-500/50 bg-rose-500/10"
+                      : st.kind === "dimainkan"
+                        ? "border-[#38BDF8]/50 bg-[#38BDF8]/10"
+                        : st.kind === "dibooking"
+                          ? "border-[#FFD60A]/50 bg-[#FFD60A]/10"
+                          : "border-[#232A38] bg-[#121722] hover:border-emerald-400/40";
+                  const dotClass =
+                    st.kind === "hampir_habis"
+                      ? "bg-rose-400"
+                      : st.kind === "dimainkan"
+                        ? "bg-[#38BDF8]"
+                        : st.kind === "dibooking"
+                          ? "bg-[#FFD60A]"
+                          : "bg-emerald-400";
+
+                  return (
+                    <button
+                      key={st.station.id}
+                      type="button"
+                      onClick={() => setSelectedStationId(st.station.id)}
+                      className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${styleClass} ${
+                        isSelected ? "ring-2 ring-white/60" : ""
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-sm font-extrabold text-white">
+                          {st.station.name}
+                        </span>
+                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} />
+                      </div>
+
+                      <div className="mt-2 space-y-0.5 text-[11px]">
+                        {st.kind === "kosong" && (
+                          <p className="font-semibold text-emerald-300">
+                            {st.nextBooking
+                              ? `Bebas sampai ${formatTimeJkt(st.nextBooking.start_at)}`
+                              : "Bebas hari ini"}
+                          </p>
+                        )}
+                        {st.kind === "dibooking" && st.activeBooking && (
+                          <>
+                            <p className="truncate font-bold text-[#FEF08A]">
+                              {st.activeBooking.customer_name}
+                            </p>
+                            <p className="font-mono text-slate-300">
+                              {formatTimeJkt(st.activeBooking.start_at)}–{formatTimeJkt(st.activeBooking.end_at)}
+                            </p>
+                          </>
+                        )}
+                        {(st.kind === "dimainkan" || st.kind === "hampir_habis") && st.activeBooking && (
+                          <>
+                            <p className="truncate font-bold text-white">
+                              {st.activeBooking.customer_name}
+                            </p>
+                            <p
+                              className={`font-mono font-bold ${
+                                st.kind === "hampir_habis" ? "text-rose-300" : "text-[#7FE3FF]"
+                              }`}
+                            >
+                              Sisa {formatMinutesRemaining(st.activeBooking.end_ms, serverNowMs)}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
-      {/* 3. BOOKING */}
+      {/* 3. PESANAN TAL.FOOD (Status tabs with counts + big next-step CTA) */}
+      {section === "pesanan" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="font-display text-2xl font-extrabold">Pesanan Tal.Food</h1>
+            <button
+              type="button"
+              onClick={() => void loadData("dashboard")}
+              className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
+            >
+              <IconRefresh size={14} className={refreshing ? "animate-spin" : ""} />
+              <span>Segarkan</span>
+            </button>
+          </div>
+
+          {/* Status tabs with counts */}
+          <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-[#232A38] bg-[#121722] p-1.5">
+            {FOOD_TABS.map((t) => {
+              const activeTab = foodTab === t.key;
+              const cnt = foodCounts[t.key];
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setFoodTab(t.key)}
+                  className={`flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-xs font-extrabold transition-colors sm:flex-row sm:gap-2 ${
+                    activeTab
+                      ? "bg-[#FFD60A] text-[#0B0F17]"
+                      : "text-slate-300 hover:bg-white/5"
+                  }`}
+                >
+                  <span>{t.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-black ${
+                      activeTab ? "bg-[#0B0F17]/15 text-[#0B0F17]" : "bg-white/10 text-slate-200"
+                    }`}
+                  >
+                    {cnt}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Cards for selected status tab */}
+          {(() => {
+            const tabMeta = FOOD_TABS.find((t) => t.key === foodTab)!;
+            const visible = flatFoodEntries.filter(({ shop }) => shop.status === foodTab);
+            if (visible.length === 0) {
+              return (
+                <div className="rounded-2xl border border-dashed border-white/10 bg-[#121722]/50 py-12 text-center text-sm font-medium text-slate-400">
+                  Tidak ada pesanan di status <strong className="text-white">{tabMeta.label}</strong>.
+                </div>
+              );
+            }
+            return (
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {visible.map(({ order, shop }) => (
+                  <div
+                    key={`${order.code}-${shop.shopId}`}
+                    className="flex flex-col justify-between gap-4 rounded-2xl border border-[#232A38] bg-[#121722] p-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-display text-base font-extrabold text-white">
+                            {shop.shopName}
+                          </p>
+                          <p className="text-xs font-semibold text-[#38BDF8]">
+                            {order.station_name ?? "Meja"} · {order.customer_name || "Pelanggan"}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-mono text-[11px] font-bold text-slate-300">
+                            {order.code}
+                          </p>
+                          <p className="text-[11px] text-amber-300">
+                            {formatWaitingDuration(order.created_at, serverNowMs)}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Item list */}
+                      <div className="space-y-1 rounded-xl bg-[#0B0F17] p-3 text-xs">
+                        {(shop.items ?? []).length === 0 ? (
+                          <p className="text-slate-400">Rincian item tidak tercatat.</p>
+                        ) : (
+                          (shop.items ?? []).map((it, idx) => (
+                            <div key={idx} className="flex justify-between gap-2">
+                              <span className="text-slate-200">
+                                <strong className="font-mono text-[#FFD60A]">{it.qty ?? 1}×</strong>{" "}
+                                {it.name}
+                              </span>
+                              <span className="font-mono text-slate-400">
+                                {formatRupiah((Number(it.price) || 0) * (Number(it.qty) || 1))}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+
+                      {(shop.note || order.note) && (
+                        <p className="text-[11px] text-slate-400">
+                          Catatan: <span className="text-slate-200">{shop.note || order.note}</span>
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between text-xs">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                            order.payment_status === "paid"
+                              ? "bg-emerald-500/15 text-emerald-300"
+                              : "bg-amber-500/15 text-amber-300"
+                          }`}
+                        >
+                          {order.payment_status === "paid"
+                            ? "Lunas"
+                            : `Belum bayar (${order.payment_label ?? "Tunai"})`}
+                        </span>
+                        <span className="font-mono text-sm font-extrabold text-white">
+                          {formatRupiah(shop.subtotal || order.total_idr)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {tabMeta.next && tabMeta.cta && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleFoodStatus(order.code, shop.shopId, tabMeta.next!)
+                        }
+                        className="h-11 w-full cursor-pointer rounded-xl bg-[#38BDF8] text-sm font-extrabold text-[#0B0F17] transition-all hover:brightness-105 active:scale-[0.99]"
+                      >
+                        {tabMeta.cta} →
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* 4. SCAN QR (3 methods: Camera, Upload Photo, Manual) */}
+      {section === "scan" && (
+        <div className="mx-auto max-w-lg space-y-4">
+          <div>
+            <h1 className="font-display text-2xl font-extrabold">Scan QR / Check-In</h1>
+            <p className="text-xs text-slate-400">
+              Pilih kamera langsung, upload foto QR, atau ketik kode booking / Order ID.
+            </p>
+          </div>
+          <AdminQrScanner onSubmitCode={handleScanCode} busy={scanBusy} />
+        </div>
+      )}
+
+      {/* 5. BOOKING */}
       {section === "booking" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="font-display text-2xl font-extrabold">Manajemen Booking</h1>
-            <div className="flex gap-2">
+            <h1 className="font-display text-2xl font-extrabold">Daftar Booking</h1>
+            <div className="flex flex-wrap gap-2">
               <input
                 type="search"
                 value={bookingQuery}
                 onChange={(e) => setBookingQuery(e.target.value)}
-                placeholder="Cari nama / WA / kode..."
-                className="rounded-lg border border-[#232A38] bg-[#121722] px-3 py-1.5 text-xs text-white outline-none focus:border-[#38BDF8]"
+                placeholder="Cari nama / WA / meja / kode..."
+                className="rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs text-white outline-none focus:border-[#38BDF8]"
               />
               <select
                 value={bookingStatusFilter}
                 onChange={(e) => setBookingStatusFilter(e.target.value)}
-                className="rounded-lg border border-[#232A38] bg-[#121722] px-2.5 py-1.5 text-xs text-white"
+                className="rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs text-white"
               >
-                <option value="all">Semua</option>
-                <option value="pending">Menunggu</option>
-                <option value="confirmed">Lunas</option>
-                <option value="checked_in">Check-In</option>
+                <option value="all">Semua status</option>
+                <option value="pending">Menunggu bayar</option>
+                <option value="confirmed">Terkonfirmasi</option>
+                <option value="checked_in">Sedang main</option>
                 <option value="completed">Selesai</option>
-                <option value="cancelled">Batal</option>
+                <option value="cancelled">Dibatalkan</option>
               </select>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-[#232A38] bg-[#121722]">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#232A38] text-[10px] uppercase text-slate-400">
+          <div className="overflow-x-auto rounded-2xl border border-[#232A38] bg-[#121722]">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="border-b border-[#232A38] text-[10px] uppercase tracking-wider text-slate-400">
                 <tr>
                   <th className="p-3">Kode</th>
                   <th className="p-3">Pelanggan</th>
+                  <th className="p-3">Meja</th>
+                  <th className="p-3">Jadwal (WIB)</th>
+                  <th className="p-3">Total</th>
                   <th className="p-3">Status</th>
-                  <th className="p-3">Bayar</th>
                   <th className="p-3">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-white/[0.05]">
                 {filteredBookings.map((b) => (
                   <tr key={b.id}>
                     <td className="p-3 font-mono font-bold text-[#38BDF8]">{b.code}</td>
-                    <td className="p-3 font-semibold text-white">{b.customer_name}</td>
-                    <td className="p-3">{b.status}</td>
-                    <td className="p-3">{b.payment_status}</td>
-                    <td className="flex flex-wrap gap-1.5 p-3">
-                      {b.payment_status !== "paid" && b.status !== "cancelled" && (
-                        <button
-                          type="button"
-                          onClick={() => handleBookingAction(b.id, "mark_paid")}
-                          className="cursor-pointer rounded bg-[#FFD60A] px-2 py-1 text-[10px] font-extrabold text-[#0B0F17]"
-                        >
-                          Lunas
-                        </button>
-                      )}
-                      {b.status === "confirmed" && (
-                        <button
-                          type="button"
-                          onClick={() => handleBookingAction(b.id, "checkin")}
-                          className="cursor-pointer rounded bg-emerald-400 px-2 py-1 text-[10px] font-extrabold text-[#0B0F17]"
-                        >
-                          Check-in
-                        </button>
-                      )}
-                      {b.status !== "cancelled" && b.status !== "completed" && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const r = window.prompt("Alasan pembatalan:");
-                            if (r?.trim()) void handleBookingAction(b.id, "cancel", { reason: r.trim() });
-                          }}
-                          className="cursor-pointer rounded bg-rose-500/20 px-2 py-1 text-[10px] font-bold text-rose-300"
-                        >
-                          Batal
-                        </button>
-                      )}
+                    <td className="p-3">
+                      <p className="font-bold text-white">{b.customer_name}</p>
+                      <p className="text-[11px] text-slate-400">{b.customer_phone ?? "—"}</p>
+                    </td>
+                    <td className="p-3 font-semibold text-slate-200">{b.station_name}</td>
+                    <td className="p-3 font-mono text-[11px] text-slate-300">
+                      {b.start_at
+                        ? `${formatShortDate(b.start_at)} · ${formatTimeJkt(b.start_at)}–${formatTimeJkt(b.end_at)}`
+                        : "—"}
+                    </td>
+                    <td className="p-3 font-mono font-bold text-white">
+                      {formatRupiah(b.amount_idr)}
+                    </td>
+                    <td className="p-3">
+                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                        {b.status} · {b.payment_status === "paid" ? "lunas" : "belum bayar"}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {b.payment_status !== "paid" && b.status !== "cancelled" && (
+                          <button
+                            type="button"
+                            onClick={() => void handleBookingAction(b.id, "mark_paid")}
+                            className="cursor-pointer rounded-lg bg-[#FFD60A] px-2.5 py-1 text-[10px] font-extrabold text-[#0B0F17]"
+                          >
+                            Lunas
+                          </button>
+                        )}
+                        {b.status === "confirmed" && b.payment_status === "paid" && (
+                          <button
+                            type="button"
+                            onClick={() => void handleBookingAction(b.id, "checkin")}
+                            className="cursor-pointer rounded-lg bg-emerald-400 px-2.5 py-1 text-[10px] font-extrabold text-[#0B0F17]"
+                          >
+                            Check-in
+                          </button>
+                        )}
+                        {b.status !== "cancelled" && b.status !== "completed" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const r = window.prompt("Alasan pembatalan:");
+                              if (r?.trim())
+                                void handleBookingAction(b.id, "cancel", { reason: r.trim() });
+                            }}
+                            className="cursor-pointer rounded-lg bg-rose-500/20 px-2.5 py-1 text-[10px] font-bold text-rose-300"
+                          >
+                            Batal
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -730,84 +1642,18 @@ export default function InternalAdminPage() {
         </div>
       )}
 
-      {/* 4. SCAN QR */}
-      {section === "scan" && (
-        <div className="mx-auto max-w-md space-y-4">
-          <h1 className="font-display text-2xl font-extrabold">Scan QR / Check-In</h1>
-          <p className="text-xs text-slate-400">
-            Tempelkan token QR bertanda tangan atau masukkan kode booking / Order ID Tal.Food.
-          </p>
-          <form onSubmit={handleScan} className="space-y-3 rounded-xl border border-[#232A38] bg-[#121722] p-4">
-            <input
-              type="text"
-              value={scanInput}
-              onChange={(e) => setScanInput(e.target.value)}
-              placeholder="Kode booking (mis. RN84A2) atau token QR..."
-              className="w-full rounded-lg border border-[#232A38] bg-[#0B0F17] px-3 py-2.5 font-mono text-sm text-white outline-none focus:border-[#FFD60A]"
-            />
-            <button
-              type="submit"
-              className="w-full cursor-pointer rounded-lg bg-[#FFD60A] py-2.5 text-sm font-extrabold text-[#0B0F17]"
-            >
-              Verifikasi Check-In
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* 5. TAL.FOOD ORDER BOARD */}
-      {section === "pesanan" && (
-        <div className="space-y-4">
-          <h1 className="font-display text-2xl font-extrabold">Papan Pesanan Tal.Food</h1>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-            {FOOD_FLOW.map((col) => (
-              <div key={col} className="space-y-2 rounded-xl border border-[#232A38] bg-[#121722] p-3">
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#FFD60A]">
-                  {col}
-                </h2>
-                {foodOrders
-                  .flatMap((o) =>
-                    (o.shop_orders && o.shop_orders.length > 0
-                      ? o.shop_orders
-                      : [{ shopId: "default", shopName: "Tal.Food", status: o.status }]
-                    ).map((s) => ({ order: o, shop: s }))
-                  )
-                  .filter(({ shop }) => shop.status === col)
-                  .map(({ order, shop }) => {
-                    const nextIdx = FOOD_FLOW.indexOf(col) + 1;
-                    const nextStatus = FOOD_FLOW[nextIdx];
-                    return (
-                      <div key={`${order.code}-${shop.shopId}`} className="space-y-2 rounded-lg border border-[#232A38] bg-[#0B0F17] p-3 text-xs">
-                        <p className="font-mono font-bold text-[#38BDF8]">{order.code}</p>
-                        <p className="font-bold text-white">{shop.shopName}</p>
-                        <p className="text-[11px] text-slate-400">
-                          Booking: {order.booking_code ?? "—"} · {formatRupiah(order.total_idr)}
-                        </p>
-                        {nextStatus && (
-                          <button
-                            type="button"
-                            onClick={() => handleFoodStatus(order.code, shop.shopId, nextStatus)}
-                            className="w-full cursor-pointer rounded bg-[#38BDF8] py-1.5 text-[11px] font-extrabold text-[#0B0F17]"
-                          >
-                            Lanjut → {nextStatus}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* 6. GAME */}
       {section === "game" && (
         <div className="space-y-4">
-          <h1 className="font-display text-2xl font-extrabold">Katalog Game ({games.length})</h1>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="font-display text-2xl font-extrabold">Katalog Game ({games.length})</h1>
+            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold text-amber-200">
+              Baru tampil daftar (form tambah/edit menyusul)
+            </span>
+          </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {games.map((g) => (
-              <div key={g.id} className="rounded-lg border border-[#232A38] bg-[#121722] p-3 text-xs font-bold text-white">
+              <div key={g.id} className="rounded-xl border border-[#232A38] bg-[#121722] p-3.5 text-xs font-bold text-white">
                 {g.title}
                 {g.genre && <span className="ml-2 text-slate-400">· {g.genre}</span>}
               </div>
@@ -816,13 +1662,29 @@ export default function InternalAdminPage() {
         </div>
       )}
 
-      {/* 7. PENGATURAN */}
+      {/* 7. PAKET & JAM BUKA */}
       {section === "pengaturan" && (
-        <div className="max-w-lg space-y-4 rounded-xl border border-[#232A38] bg-[#121722] p-5">
-          <h1 className="font-display text-xl font-extrabold">Jam Buka &amp; Zona Waktu</h1>
-          <p className="text-xs text-slate-300">Senin – Jumat: <strong>10.20 – 21.00 WIB</strong></p>
-          <p className="text-xs text-slate-300">Sabtu – Minggu: <strong>14.00 – 00.00 WIB</strong></p>
-          <p className="text-xs text-[#38BDF8]">Zona waktu server: <strong>Asia/Jakarta</strong></p>
+        <div className="max-w-lg space-y-4 rounded-2xl border border-[#232A38] bg-[#121722] p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="font-display text-xl font-extrabold">Paket &amp; Jam Buka</h1>
+            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
+              Hanya baca
+            </span>
+          </div>
+          <div className="space-y-2 text-xs text-slate-300">
+            <p className="flex justify-between rounded-xl bg-[#0B0F17] p-3">
+              <span>Senin – Jumat</span>
+              <strong className="font-mono text-white">10.20 – 21.00 WIB</strong>
+            </p>
+            <p className="flex justify-between rounded-xl bg-[#0B0F17] p-3">
+              <span>Sabtu – Minggu</span>
+              <strong className="font-mono text-white">14.00 – 00.00 WIB</strong>
+            </p>
+            <p className="flex justify-between rounded-xl bg-[#0B0F17] p-3">
+              <span>Zona waktu server</span>
+              <strong className="font-mono text-[#38BDF8]">Asia/Jakarta</strong>
+            </p>
+          </div>
         </div>
       )}
 
@@ -830,11 +1692,16 @@ export default function InternalAdminPage() {
       {section === "pelanggan" && (
         <div className="space-y-4">
           <h1 className="font-display text-2xl font-extrabold">Riwayat Pelanggan</h1>
-          <div className="divide-y divide-white/10 rounded-xl border border-[#232A38] bg-[#121722] px-4 text-xs">
-            {bookings.slice(0, 30).map((b) => (
-              <div key={b.id} className="flex justify-between py-3">
-                <span>{b.customer_name} · {b.customer_phone ?? "—"}</span>
-                <span className="font-mono text-[#38BDF8]">{b.code} ({b.status})</span>
+          <div className="divide-y divide-white/[0.06] rounded-2xl border border-[#232A38] bg-[#121722] px-4 text-xs">
+            {bookings.slice(0, 40).map((b) => (
+              <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <span>
+                  <strong className="text-white">{b.customer_name}</strong> ·{" "}
+                  <span className="text-slate-400">{b.customer_phone ?? "—"}</span>
+                </span>
+                <span className="font-mono text-[#38BDF8]">
+                  {b.code} ({b.status})
+                </span>
               </div>
             ))}
           </div>
@@ -844,24 +1711,24 @@ export default function InternalAdminPage() {
       {/* 9. LAPORAN & CSV */}
       {section === "laporan" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h1 className="font-display text-2xl font-extrabold">Laporan Pendapatan</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="font-display text-2xl font-extrabold">Omzet &amp; Ekspor CSV</h1>
             <button
               type="button"
               onClick={exportCsv}
-              className="cursor-pointer rounded-full bg-[#FFD60A] px-5 py-2 text-xs font-extrabold text-[#0B0F17]"
+              className="cursor-pointer rounded-xl bg-[#FFD60A] px-5 py-2.5 text-xs font-extrabold text-[#0B0F17]"
             >
-              Ekspor CSV
+              Unduh CSV
             </button>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#232A38] bg-[#121722] p-5">
+            <div className="rounded-2xl border border-[#232A38] bg-[#121722] p-5">
               <p className="text-xs text-slate-400">Pendapatan PS (Hari Ini)</p>
               <p className="mt-1 font-mono text-2xl font-extrabold text-[#38BDF8]">
                 {formatRupiah(stats.psRevenueToday)}
               </p>
             </div>
-            <div className="rounded-xl border border-[#232A38] bg-[#121722] p-5">
+            <div className="rounded-2xl border border-[#232A38] bg-[#121722] p-5">
               <p className="text-xs text-slate-400">Pendapatan Tal.Food (Hari Ini)</p>
               <p className="mt-1 font-mono text-2xl font-extrabold text-[#FFD60A]">
                 {formatRupiah(stats.foodRevenueToday)}
@@ -871,15 +1738,16 @@ export default function InternalAdminPage() {
         </div>
       )}
 
-      {/* 10. AUDIT LOG (READ-ONLY) */}
+      {/* 10. LOG AKTIVITAS */}
       {section === "log" && (
         <div className="space-y-4">
-          <h1 className="font-display text-2xl font-extrabold">Log Aktivitas Admin (Permanen)</h1>
-          <div className="divide-y divide-white/10 rounded-xl border border-[#232A38] bg-[#121722] px-4 text-xs">
+          <h1 className="font-display text-2xl font-extrabold">Log Aktivitas Admin</h1>
+          <div className="divide-y divide-white/[0.06] rounded-2xl border border-[#232A38] bg-[#121722] px-4 text-xs">
             {auditLogs.map((l) => (
               <div key={l.id} className="flex flex-wrap justify-between gap-2 py-3">
                 <span>
-                  <strong className="text-[#FFD60A]">{l.actor_role}</strong> · {l.action} ({l.entity} {l.entity_id ?? ""})
+                  <strong className="text-[#FFD60A]">{l.actor_role}</strong> · {l.action} ({l.entity}{" "}
+                  {l.entity_id ?? ""})
                 </span>
                 <span className="font-mono text-slate-400">
                   {new Date(l.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}
@@ -887,7 +1755,7 @@ export default function InternalAdminPage() {
               </div>
             ))}
             {auditLogs.length === 0 && (
-              <p className="py-6 text-center text-slate-400">Belum ada log tercatat.</p>
+              <p className="py-8 text-center text-slate-400">Belum ada log tercatat.</p>
             )}
           </div>
         </div>
