@@ -17,6 +17,7 @@ import {
 } from "@/components/admin/AdminReferencePrimitives";
 import { AdminReportView } from "@/components/admin/AdminReportView";
 import { AdminTodaySummary } from "@/components/admin/AdminTodaySummary";
+import { AdminMobileToday, type MobileZoneSummary } from "@/components/admin/AdminMobileToday";
 import { FilterPillDropdown } from "@/components/admin/FilterPillDropdown";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
@@ -1698,8 +1699,104 @@ export default function InternalAdminPage() {
             "Meja Board": "/covers/fc-25.webp",
           };
 
+          const yKey = getDateJkt(baseMs - 86400000);
+          const revYesterday =
+            bookings
+              .filter((b) => b.payment_status === "paid" && getDateJkt(b.start_at || b.created_at) === yKey)
+              .reduce((s, b) => s + b.amount_idr, 0) +
+            foodOrders
+              .filter((f) => f.payment_status === "paid" && getDateJkt(f.created_at) === yKey)
+              .reduce((s, f) => s + f.total_idr, 0);
+          const hourlyHours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+          const hourlyData = hourlyHours.map((h) => {
+            const ps = bookings
+              .filter((b) => b.payment_status === "paid" && getDateJkt(b.start_at || b.created_at) === baseDateStr)
+              .filter((b) => b.start_at && Number(formatTimeJkt(b.start_at).slice(0, 2)) === h)
+              .reduce((s, b) => s + b.amount_idr, 0);
+            const fd = foodOrders
+              .filter((f) => f.payment_status === "paid" && getDateJkt(f.created_at) === baseDateStr)
+              .filter((f) => Number(formatTimeJkt(f.created_at).slice(0, 2)) === h)
+              .reduce((s, f) => s + f.total_idr, 0);
+            return { label: `${String(h).padStart(2, "0")}`, total: ps + fd };
+          });
+          const unpaidCnt =
+            bookings.filter((b) => b.payment_status !== "paid" && b.status !== "cancelled" && b.status !== "done").length +
+            foodOrders.filter((f) => f.payment_status !== "paid" && f.status !== "cancelled").length;
+
+          const zoneColors: Record<ZoneKey, { body: string; tab: string }> = {
+            "VIP Room": { body: "#2A2142", tab: "#3A2E5C" },
+            PS4: { body: "#14283A", tab: "#1E3A55" },
+            "Meja Board": { body: "#33290F", tab: "#4A3B12" },
+          };
+
+          const mobileZones: MobileZoneSummary[] = groupedStations.map((group) => ({
+            zone: group.title,
+            occupied: group.items.filter((s) => s.kind === "dimainkan" || s.kind === "hampir_habis").length,
+            total: group.items.length,
+            body: zoneColors[group.title].body,
+            tab: zoneColors[group.title].tab,
+          }));
+
+          const mobileBookings = filteredDashBookings.map((b) => {
+            const st = stations.find((x) => x.id === b.station_id);
+            const zone = getStationGroup(String(st?.name ?? b.station_name ?? ""), st?.type);
+            return {
+              ...b,
+              cover_url: zoneCovers[zone],
+            };
+          });
+
           return (
-            <div className="space-y-7">
+            <>
+              {/* Mobile iOS HIG "Hari Ini" View (< 768px) */}
+              <AdminMobileToday
+                revenueToday={stats.psRevenueToday + stats.foodRevenueToday}
+                revenueYesterday={revYesterday}
+                occupied={playingNow.length}
+                totalStations={stats.totalStations}
+                todayBookingsCount={stats.todayBookingsCount}
+                unpaidCount={unpaidCnt}
+                hourlyData={hourlyData}
+                dayOffset={dashDayOffset}
+                onChangeDayOffset={setDashDayOffset}
+                statusFilter={dashStatusFilter}
+                onChangeStatusFilter={setDashStatusFilter}
+                zoneFilter={dashZoneFilter}
+                onChangeZoneFilter={setDashZoneFilter}
+                payFilter={dashPayFilter}
+                onChangePayFilter={setDashPayFilter}
+                needActions={needActionItems.map((i) => ({
+                  id: i.id,
+                  title: i.title,
+                  subtitle: i.subtitle,
+                  cta: i.cta,
+                  onClick: i.onClick,
+                }))}
+                zones={mobileZones}
+                bookings={mobileBookings}
+                serverNowMs={serverNowMs}
+                onOpenBooking={(b) => setSelectedBookingId(b.id)}
+                onQuickAction={(b) => {
+                  const raw = bookings.find((x) => x.id === b.id);
+                  if (!raw) return;
+                  if (raw.payment_status !== "paid") {
+                    setPayTarget({
+                      kind: "booking",
+                      id: raw.id,
+                      code: raw.code,
+                      title: `${raw.customer_name} · ${raw.station_name ?? "Meja"}`,
+                      amount: raw.amount_idr,
+                    });
+                  } else if (raw.status === "confirmed") {
+                    void handleBookingAction(raw.id, "checkin");
+                  } else {
+                    setSelectedBookingId(raw.id);
+                  }
+                }}
+              />
+
+              {/* PC "Hari Ini" View (unchanged >= 768px) */}
+              <div className="hidden space-y-7 md:block">
               {/* Row 1: Page title + Pill filters */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="font-display text-[28px] font-bold leading-tight text-white">
@@ -1772,46 +1869,17 @@ export default function InternalAdminPage() {
                 </div>
               </div>
 
-              {/* Row 1.5: Flat KPI summary + 140px hourly revenue chart (ZERO cards/borders) */}
-              {(() => {
-                const yKey = getDateJkt(baseMs - 86400000);
-                const revYesterday =
-                  bookings
-                    .filter((b) => b.payment_status === "paid" && getDateJkt(b.start_at || b.created_at) === yKey)
-                    .reduce((s, b) => s + b.amount_idr, 0) +
-                  foodOrders
-                    .filter((f) => f.payment_status === "paid" && getDateJkt(f.created_at) === yKey)
-                    .reduce((s, f) => s + f.total_idr, 0);
-                const hourlyHours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
-                const hourlyData = hourlyHours.map((h) => {
-                  const ps = bookings
-                    .filter((b) => b.payment_status === "paid" && getDateJkt(b.start_at || b.created_at) === baseDateStr)
-                    .filter((b) => b.start_at && Number(formatTimeJkt(b.start_at).slice(0, 2)) === h)
-                    .reduce((s, b) => s + b.amount_idr, 0);
-                  const fd = foodOrders
-                    .filter((f) => f.payment_status === "paid" && getDateJkt(f.created_at) === baseDateStr)
-                    .filter((f) => Number(formatTimeJkt(f.created_at).slice(0, 2)) === h)
-                    .reduce((s, f) => s + f.total_idr, 0);
-                  return { label: `${String(h).padStart(2, "0")}`, total: ps + fd };
-                });
-                const unpaidCnt =
-                  bookings.filter((b) => b.payment_status !== "paid" && b.status !== "cancelled" && b.status !== "done").length +
-                  foodOrders.filter((f) => f.payment_status !== "paid" && f.status !== "cancelled").length;
-
-                return (
-                  <AdminTodaySummary
-                    revenueToday={stats.psRevenueToday + stats.foodRevenueToday}
-                    revenueYesterday={revYesterday}
-                    occupied={playingNow.length}
-                    totalStations={stats.totalStations}
-                    todayBookingsCount={stats.todayBookingsCount}
-                    activeFoodCount={activeFoodCountTab}
-                    unpaidCount={unpaidCnt}
-                    hourlyData={hourlyData}
-                    onClickUnpaid={() => setDashPayFilter("unpaid")}
-                  />
-                );
-              })()}
+                <AdminTodaySummary
+                  revenueToday={stats.psRevenueToday + stats.foodRevenueToday}
+                  revenueYesterday={revYesterday}
+                  occupied={playingNow.length}
+                  totalStations={stats.totalStations}
+                  todayBookingsCount={stats.todayBookingsCount}
+                  activeFoodCount={activeFoodCountTab}
+                  unpaidCount={unpaidCnt}
+                  hourlyData={hourlyData}
+                  onClickUnpaid={() => setDashPayFilter("unpaid")}
+                />
 
               {/* Row 2: Folders (3 SVG curved-tab folders + 1 dashed "Walk-in baru") */}
               <section className="space-y-3">
@@ -1969,6 +2037,7 @@ export default function InternalAdminPage() {
                 </section>
               </div>
             </div>
+            </>
           );
         })()}
 

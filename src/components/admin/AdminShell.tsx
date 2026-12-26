@@ -4,18 +4,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Kosi } from "@/components/ui/Kosi";
 import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
+import { AdminMobileTabBar } from "@/components/admin/AdminMobileTabBar";
 import { adminJellyKeyframes, adminSpring } from "@/lib/admin/motion";
 import {
-  IconCalendar,
   IconChart,
-  IconFood,
   IconGamepad,
   IconHome,
   IconLogout,
   IconMap,
   IconMenu,
   IconQr,
-  IconSettings,
   IconUsers,
 } from "@/components/admin/AdminIcons";
 
@@ -361,19 +359,25 @@ export function AdminShell({
 
         {/* Main Content Area */}
         <div className="flex min-w-0 flex-1">
-          <main className="min-w-0 flex-1 overflow-x-hidden px-4 pt-4 pb-28 md:px-8 md:py-6">
-            {/* Mobile top brand bar */}
-            <div className="mb-4 flex items-center justify-between md:hidden">
-              <div className="flex items-center gap-2">
-                <Kosi size={26} mood="happy" />
-                <p className="font-display text-base font-extrabold">
-                  Rental<span className="text-[#FFD60A]">.in</span>
-                </p>
+          <main
+            className={`min-w-0 flex-1 overflow-x-hidden px-4 pb-28 md:px-8 md:py-6 ${
+              active === "dashboard" ? "pt-0" : "pt-4"
+            }`}
+          >
+            {/* Mobile top brand bar (hidden on dashboard because AdminMobileToday has its own collapsing header) */}
+            {active !== "dashboard" && (
+              <div className="mb-4 flex items-center justify-between md:hidden">
+                <div className="flex items-center gap-2">
+                  <Kosi size={26} mood="happy" />
+                  <p className="font-display text-base font-extrabold">
+                    Rental<span className="text-[#FFD60A]">.in</span>
+                  </p>
+                </div>
+                <span className="rounded-full bg-[#171E2C] px-2.5 py-0.5 text-[10px] font-bold text-[#38BDF8]">
+                  {displayName || "Admin"}
+                </span>
               </div>
-              <span className="rounded-full bg-[#171E2C] px-2.5 py-0.5 text-[10px] font-bold text-[#38BDF8]">
-                {displayName || "Admin"}
-              </span>
-            </div>
+            )}
             {children}
           </main>
 
@@ -386,118 +390,15 @@ export function AdminShell({
         </div>
       </div>
 
-      {/* Mobile Bottom Nav */}
-      <nav
-        aria-label="Navigasi admin"
-        className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 items-end border-t border-[#232A38] bg-[#0B0F17]/95 px-1 pt-2 pb-[calc(0.55rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md md:hidden"
-      >
-        <button
-          type="button"
-          onClick={() => selectAndClose("dashboard")}
-          className={`flex flex-col items-center gap-1 py-0.5 text-[10px] font-bold ${
-            active === "dashboard" ? "text-[#38BDF8]" : "text-[#8B93A3]"
-          }`}
-        >
-          <IconHome size={19} />
-          <span>Hari Ini</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => selectAndClose("denah")}
-          className={`flex flex-col items-center gap-1 py-0.5 text-[10px] font-bold ${
-            active === "denah" ? "text-[#38BDF8]" : "text-[#8B93A3]"
-          }`}
-        >
-          <IconMap size={19} />
-          <span>Jadwal</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => selectAndClose("scan")}
-          className="flex flex-col items-center gap-1 pb-0.5"
-        >
-          <span className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-[#FFD60A] text-[#0B0F17] ring-4 ring-[#0B0F17]">
-            <IconQr size={21} />
-          </span>
-          <span className="text-[10px] font-extrabold text-[#FFD60A]">Scan</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => selectAndClose("pesanan")}
-          className={`relative flex flex-col items-center gap-1 py-0.5 text-[10px] font-bold ${
-            active === "pesanan" ? "text-[#38BDF8]" : "text-[#8B93A3]"
-          }`}
-        >
-          <span className="relative">
-            <IconFood size={19} />
-            {(badges?.pesanan ?? 0) > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FFD60A] px-1 font-mono text-[9px] font-black text-[#0B0F17]">
-                {badges?.pesanan}
-              </span>
-            )}
-          </span>
-          <span>Pesanan</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMoreOpen((v) => !v)}
-          className={`flex flex-col items-center gap-1 py-0.5 text-[10px] font-bold ${
-            moreOpen ? "text-[#38BDF8]" : "text-[#8B93A3]"
-          }`}
-        >
-          <IconMenu size={19} />
-          <span>Lainnya</span>
-        </button>
-      </nav>
-
-      {/* Mobile "Lainnya" Sheet */}
-      {moreOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end bg-black/70 backdrop-blur-[2px] md:hidden"
-          onClick={() => setMoreOpen(false)}
-        >
-          <div
-            className="max-h-[82dvh] w-full overflow-y-auto rounded-t-3xl border-t border-[#232A38] bg-[#121722] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15" />
-            <div className="grid grid-cols-1 gap-1.5">
-              {[
-                { key: "booking" as AdminSection, label: "Daftar Booking", icon: <IconCalendar size={18} /> },
-                { key: "game" as AdminSection, label: "Menu & Game", icon: <IconGamepad size={18} /> },
-                { key: "pengaturan" as AdminSection, label: "Paket & Jam Buka", icon: <IconSettings size={18} /> },
-                { key: "pelanggan" as AdminSection, label: "Pelanggan", icon: <IconUsers size={18} /> },
-                { key: "laporan" as AdminSection, label: "Laporan", icon: <IconChart size={18} /> },
-                { key: "log" as AdminSection, label: "Log Aktivitas", icon: <IconMenu size={18} /> },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => selectAndClose(item.key)}
-                  className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3.5 py-2.5 text-left text-sm font-bold text-white"
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
-              ))}
-            </div>
-            <div className="mt-4 border-t border-[#232A38] pt-3">
-              <button
-                type="button"
-                onClick={onLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F87171]/15 py-3 text-sm font-bold text-[#F87171]"
-              >
-                <IconLogout size={18} />
-                <span>Keluar</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Mobile iOS HIG Tab Bar + Draggable "Lainnya" Settings Sheet */}
+      <AdminMobileTabBar
+        active={active}
+        foodBadge={badges?.pesanan ?? 0}
+        moreOpen={moreOpen}
+        onSetMoreOpen={setMoreOpen}
+        onSelect={selectAndClose}
+        onLogout={onLogout}
+      />
     </div>
   );
 }

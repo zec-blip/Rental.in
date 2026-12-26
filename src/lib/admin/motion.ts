@@ -63,3 +63,27 @@ export const adminRowVariants: Variants = {
     transition: { duration: 0.15 },
   },
 };
+
+// iOS HIG mobile motion presets (Section F)
+export const press = {
+  whileTap: { scale: 0.94 },
+  transition: { type: "spring" as const, stiffness: 500, damping: 20 },
+};
+
+export const jelly = {
+  scaleX: [1, 1.15, 0.93, 1.04, 1],
+  scaleY: [1, 0.87, 1.07, 0.97, 1],
+  transition: { duration: 0.5 },
+};
+
+export const sheet = {
+  type: "spring" as const,
+  stiffness: 320,
+  damping: 32,
+};
+
+export const slide = {
+  type: "spring" as const,
+  stiffness: 380,
+  damping: 32,
+};
