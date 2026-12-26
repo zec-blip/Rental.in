@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { BookingReceiptSkeleton } from "@/components/booking/BookingReceiptSkeleton";
-import { CancelledBookingSheet } from "@/components/booking/CancelledBookingSheet";
 import { RealBookingQr } from "@/components/booking/RealBookingQr";
 import { SessionCompanionPanel } from "@/components/booking/SessionCompanionPanel";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -446,33 +445,15 @@ function BookingTicketContent() {
     refund_status?: string | null;
     admin_whatsapp?: string | null;
   } | null;
-  const adminWaDigits = String(cancelledMeta?.admin_whatsapp ?? "62987654321").replace(/\D/g, "");
+  const adminWaDigits = String(cancelledMeta?.admin_whatsapp ?? "628123456789").replace(/\D/g, "");
   const adminWaFormatted = adminWaDigits
     ? adminWaDigits.startsWith("0")
       ? `62${adminWaDigits.slice(1)}`
       : adminWaDigits
-    : "62987654321";
+    : "628123456789";
   const adminWaHref = `https://wa.me/${adminWaFormatted}?text=${encodeURIComponent(
-    `Halo, saya mau tanya booking ${booking.code} yang dibatalkan.`
+    `Halo, saya mau konfirmasi pengembalian dana booking ${booking.code} yang dibatalkan.`
   )}`;
-
-  if (isCancelled || isNoShow) {
-    return (
-      <CancelledBookingSheet
-        bookingCode={booking.code}
-        stationName={station?.name ?? booking.station_id}
-        startDate={startDate}
-        endDate={endDate}
-        packageName={matchedPackage?.name ?? null}
-        paymentMethodName={selectedMethod.name}
-        totalPrice={totalPrice}
-        isPaid={isPaidServer}
-        cancelledAtIso={cancelledMeta?.cancelled_at ?? null}
-        cancelReason={cancelReason}
-        adminWhatsapp={cancelledMeta?.admin_whatsapp ?? null}
-      />
-    );
-  }
 
   return (
     <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>
@@ -645,7 +626,7 @@ function BookingTicketContent() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8">
             {/* RIGHT ON PC (STICKY), TOP ON HP: QR or Active Session / Cancelled (NO outer card/border wrapper) */}
             <div className="order-first lg:order-last lg:sticky lg:top-20">
-              <div className="py-2">
+              <div className="pt-0 pb-2">
                 {realtimeDisconnected && (
                   <p className="mb-3 rounded-lg bg-amber-500/15 px-3 py-2 text-center text-xs font-semibold text-amber-200">
                     Koneksi terputus — menyambung ulang...
@@ -655,36 +636,38 @@ function BookingTicketContent() {
                 {isCancelled || isNoShow ? (
                   <div className="space-y-5">
                     <div className="space-y-1.5">
-                      <span
-                        aria-hidden="true"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F87171]/15 text-sm font-black text-[#F87171]"
-                      >
-                        ✕
-                      </span>
-                      <h2 className="pt-1 font-display text-xl font-extrabold text-[#F87171]">
-                        Booking dibatalkan
+                      <h2 className="font-display text-2xl font-extrabold text-[#F87171]">
+                        Booking Dibatalkan
                       </h2>
-                      <p className="font-mono text-[11px] text-[#8B93A3]">
+                      <p className="font-mono text-xs text-[#8B93A3]">
                         {cancelledMeta?.cancelled_at
                           ? `Dibatalkan ${formatDateTimeWib(cancelledMeta.cancelled_at)}`
                           : "Status: Dibatalkan"}
                       </p>
                     </div>
 
-                    <div className="space-y-1 border-t border-[#232A38] pt-4">
-                      <p className="text-[11px] font-semibold text-[#8B93A3]">
+                    <div className="space-y-1.5 border-t border-[#232A38] pt-4">
+                      <p className="text-xs font-semibold text-[#8B93A3]">
                         Alasan pembatalan
                       </p>
-                      <p className="text-base font-bold leading-snug text-white">
+                      <p className="text-lg font-bold leading-snug text-white">
                         {cancelReason || "Alasan belum dicatat, hubungi admin"}
                       </p>
                     </div>
 
-                    {isPaidServer && (
-                      <p className="border-t border-[#232A38] pt-4 text-sm font-medium text-white">
-                        Untuk pengembalian dana, hubungi admin.
+                    <div className="space-y-1.5 border-t border-[#232A38] pt-4">
+                      <p className="text-xs font-semibold text-[#8B93A3]">
+                        {isPaidServer ? "Nominal pengembalian dana" : "Nominal booking"}
                       </p>
-                    )}
+                      <p className="font-mono text-3xl font-extrabold tracking-tight text-white">
+                        {formatRupiah(totalPrice)}
+                      </p>
+                      <p className="pt-1 text-sm leading-relaxed text-slate-200">
+                        {isPaidServer
+                          ? "Admin akan segera menghubungi Anda guna pengembalian dana. Apabila admin belum menghubungi, Anda dapat menghubungi admin terlebih dahulu guna konfirmasi dan tindak lanjutnya."
+                          : "Booking ini belum dibayar, jadi tidak ada dana yang perlu dikembalikan."}
+                      </p>
+                    </div>
 
                     <a
                       href={adminWaHref}
@@ -692,7 +675,7 @@ function BookingTicketContent() {
                       rel="noopener noreferrer"
                       className="flex h-11 w-full items-center justify-center rounded-full bg-[#CFE8FF] text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-[0.97]"
                     >
-                      Chat admin Rental.in
+                      Chat Admin via WhatsApp
                     </a>
                   </div>
                 ) : booking.status === "checked_in" ? (
@@ -762,7 +745,9 @@ function BookingTicketContent() {
                   <span
                     className={`text-xs font-bold ${
                       isCancelled || isNoShow
-                        ? "text-[#F87171]"
+                        ? paid
+                          ? "text-[#F87171]"
+                          : "text-amber-300"
                         : isScheduleExpired
                           ? "text-rose-400"
                           : paid
@@ -771,7 +756,9 @@ function BookingTicketContent() {
                     }`}
                   >
                     {isCancelled || isNoShow
-                      ? "Dibatalkan"
+                      ? paid
+                        ? "Pengembalian Dana"
+                        : "Belum bayar"
                       : isScheduleExpired
                         ? "Kedaluwarsa"
                         : paid

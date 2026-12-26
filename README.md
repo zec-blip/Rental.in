@@ -21,6 +21,24 @@ Di rental PS biasa, orang sering sudah berangkat dulu baru sadar semua unit penu
 
 Belum lagi kalau lapar di tengah pertandingan, kamu harus bangun ke kasir dan memutus permainan. Rental.in dan Tal.Food dibuat supaya pengecekan meja, jadwal, check-in, dan pesanan makan berjalan di satu tempat.
 
+## Akses untuk Juri
+
+Gunakan akun admin berikut untuk mencoba seluruh fitur operasional:
+
+- **Web pelanggan:** https://rentalin-chi.vercel.app/
+- **Panel admin:** https://rentalin-chi.vercel.app/bf626b0c347aa53a2dbf0566bc27371031c6fb697ad63d03
+- **Username / Email:** `caesaral051@gmail.com`
+- **Password:** `iniadminrentalin1234ZX`
+
+Langkah singkat untuk mencoba:
+
+1. Buka web pelanggan, pilih meja kosong di denah, lalu buat booking dan lakukan pembayaran simulasi hingga QR check-in muncul.
+2. Masuk ke panel admin menggunakan akun di atas untuk melihat booking yang baru masuk di tab **Hari Ini**.
+3. Konfirmasi pembayaran (jika metode tunai), lalu scan QR pelanggan lewat tab **Scan** (kamera, upload foto, atau ketik kode manual).
+4. Pesan makanan lewat **Tal.Food** dari sisi pelanggan, lalu proses statusnya di tab **Pesanan** admin sampai selesai.
+
+*(Catatan keamanan: jika repositori ini bersifat publik, sebaiknya ganti password atau kirim link panel admin secara terpisah ke panitia setelah penilaian selesai.)*
+
 ## Tampilan
 
 ### Untuk pelanggan
@@ -59,11 +77,81 @@ Setiap warung punya kategori makanan dan tampilan menu yang mudah dipindai. Kamu
   <img src="docs/screenshots/makanan-menu-pc.webp" width="100%" alt="Menu makanan Tal.Food" />
 </p>
 
-### Untuk staf
+### Untuk staf (Panel Admin)
 
-Staf tidak perlu lagi menebak jadwal dari buku catatan. Dari panel admin yang tersembunyi, semua booking hari ini, panggilan staf dari meja, dan pesanan makanan masuk dalam satu layar.
+Staf tidak perlu lagi menebak jadwal dari buku catatan. Dari panel admin yang tersembunyi, semua booking hari ini, panggilan staf dari meja, dan pesanan makanan masuk dalam satu layar dan terbarui otomatis tanpa memuat ulang halaman.
 
-Staf cukup memindai QR pelanggan lewat kamera HP atau upload foto saat check-in. Perubahan status meja, jadwal, dan laporan omzet langsung ikut diperbarui tanpa harus memuat ulang halaman.
+**Hari Ini**
+Ringkasan omzet harian, grafik pendapatan per jam, folder zona (`VIP Room`, `PS4`, `Meja Board`), serta daftar booking yang sedang berjalan dan akan datang. Filter pil (`Status`, `Zona`, `Tanggal`, `Bayar`) membantu menyaring antrean dengan cepat.
+
+<p align="center">
+  <img src="docs/screenshots/admin-hari-ini-pc.webp" width="100%" alt="Panel Admin Hari Ini" />
+</p>
+
+**Jadwal**
+Timeline horizontal dengan baris meja per zona dan kolom jam buka, lengkap dengan garis penunjuk waktu sekarang. Klik balok booking untuk melihat detail, check-in, perpanjang, pindah meja, atau batalkan jadwal.
+
+<p align="center">
+  <img src="docs/screenshots/admin-jadwal-pc.webp" width="100%" alt="Panel Admin Jadwal Timeline" />
+</p>
+
+**Pesanan Tal.Food**
+Papan pesanan dapur dengan tab status (`Baru`, `Disiapkan`, `Diantar`, `Selesai`, `Batal`) beserta jumlahnya. Staf memproses pesanan maju satu tombol berurutan dan perubahan langsung tampil di layar pelanggan.
+
+<p align="center">
+  <img src="docs/screenshots/admin-pesanan-pc.webp" width="100%" alt="Panel Admin Pesanan Tal.Food" />
+</p>
+
+**Scan QR Check-in**
+Mendukung tiga cara validasi lewat server yang sama: kamera langsung dengan deteksi otomatis, upload foto QR, atau input kode booking manual. Hasil verifikasi langsung menampilkan nama, meja, jam, dan status pembayaran.
+
+<p align="center">
+  <img src="docs/screenshots/admin-scan-pc.webp" width="100%" alt="Panel Admin Scan QR" />
+</p>
+
+**Booking**
+Tabel daftar seluruh booking dengan status jadwal dan status pembayaran yang dipisah jelas. Dari sini staf bisa mengonfirmasi pembayaran tunai, melakukan check-in, atau membatalkan booking dengan alasan wajib yang langsung terlihat di struk pelanggan.
+
+<p align="center">
+  <img src="docs/screenshots/admin-booking-pc.webp" width="100%" alt="Panel Admin Daftar Booking" />
+</p>
+
+**Menu & Katalog Game**
+Kelola katalog game PS5, PS4, dan board game lengkap dengan pencarian, filter genre, dan tipe perangkat. Staf bisa menambah, mengubah data, serta memasang atau melepas game dari setiap meja.
+
+<p align="center">
+  <img src="docs/screenshots/admin-menu-pc.webp" width="100%" alt="Panel Admin Katalog Game" />
+</p>
+
+**Pelanggan**
+Riwayat kunjungan, total transaksi, dan pencarian pelanggan berdasarkan nama atau nomor WhatsApp. Memudahkan staf melacak booking aktif dan pelanggan tetap.
+
+<p align="center">
+  <img src="docs/screenshots/admin-pelanggan-pc.webp" width="100%" alt="Panel Admin Pelanggan" />
+</p>
+
+**Laporan**
+Ringkasan pendapatan terpisah antara Rental.in (PS & board game) dan Tal.Food, grafik tren berdasarkan rentang tanggal, peringkat meja serta game terlaris, dan tombol ekspor CSV. Hanya pembayaran berstatus lunas yang dihitung ke omzet.
+
+<p align="center">
+  <img src="docs/screenshots/admin-laporan-pc.webp" width="100%" alt="Panel Admin Laporan" />
+</p>
+
+**Notifikasi Realtime**
+Panel notifikasi yang meluncur dari sidebar untuk memantau booking baru, pesanan makanan masuk, dan panggilan staf dari meja secara langsung. Bisa difilter (`Semua`, `Perlu tindakan`, `Belum dibaca`) dengan suara peringatan yang dapat dimatikan.
+
+<p align="center">
+  <img src="docs/screenshots/admin-notifikasi-pc.webp" width="100%" alt="Panel Admin Notifikasi" />
+</p>
+
+**Tampilan Admin di HP**
+Versi ponsel dirancang khusus dengan tab bar bawah (`Hari Ini`, `Jadwal`, `Scan`, `Pesanan`, `Lainnya`) supaya staf tetap nyaman memproses booking dan check-in sambil berdiri.
+
+<p align="center">
+  <img src="docs/screenshots/admin-hari-ini-hp.webp" width="31%" alt="Admin Hari Ini di HP" />
+  <img src="docs/screenshots/admin-jadwal-hp.webp" width="31%" alt="Admin Jadwal di HP" />
+  <img src="docs/screenshots/admin-pesanan-hp.webp" width="31%" alt="Admin Pesanan di HP" />
+</p>
 
 ## Cara pakai
 
