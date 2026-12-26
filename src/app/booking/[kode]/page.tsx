@@ -140,13 +140,15 @@ function BookingTicketContent() {
   );
   const showReceiptView = Boolean(
     booking &&
-      !isCancelled &&
-      !isNoShow &&
-      (isPaidServer || booking.status === "confirmed" || booking.status === "checked_in" || isDone)
+      (isPaidServer || booking.status === "confirmed" || booking.status === "checked_in" || isDone || isCancelled || isNoShow)
   );
   const cancelReason = (() => {
-    const p = (booking as { payment_payload?: { cancel_reason?: string } | null } | null)?.payment_payload;
-    return typeof p?.cancel_reason === "string" && p.cancel_reason.trim() ? p.cancel_reason.trim() : null;
+    const b = booking as { cancel_reason?: string | null; payment_payload?: { cancel_reason?: string } | null } | null;
+    if (typeof b?.cancel_reason === "string" && b.cancel_reason.trim()) return b.cancel_reason.trim();
+    if (typeof b?.payment_payload?.cancel_reason === "string" && b.payment_payload.cancel_reason.trim()) {
+      return b.payment_payload.cancel_reason.trim();
+    }
+    return null;
   })();
   const paid = isPaidServer;
 
@@ -433,22 +435,26 @@ function BookingTicketContent() {
         ? "Jadwal bermain sudah lewat sehingga tiket tidak lagi aktif."
         : "Waktu pembayaran 5 menit telah habis. Booking otomatis dibatalkan dan meja dibuka kembali.";
 
-  if (isCancelled || isNoShow) {
-    return (
-      <div className="mx-auto flex min-h-[70dvh] max-w-lg flex-col items-center justify-center px-4 py-12 text-center">
-        <div className="w-full space-y-4 rounded-3xl border border-rose-500/45 bg-rose-950/65 p-7 shadow-2xl">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/20 text-2xl font-black text-rose-400">
-            ✕
+  return (
+    <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>
+      {(isCancelled || isNoShow) && (
+        <div className="mb-6 w-full space-y-3 rounded-3xl border border-rose-500/45 bg-rose-950/75 p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-base font-black text-rose-300">
+              ✕
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-lg font-extrabold text-rose-200 sm:text-xl">
+                {cancelledTitle}
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-rose-100/85 sm:text-sm">
+                {cancelledDesc}
+              </p>
+            </div>
           </div>
-          <h1 className="font-display text-2xl font-extrabold text-rose-200 sm:text-3xl">
-            {cancelledTitle}
-          </h1>
-          <p className="text-sm leading-relaxed text-rose-100/85">
-            {cancelledDesc}
-          </p>
           {cancelReason && (
             <div className="rounded-2xl border border-rose-500/30 bg-black/35 px-4 py-3 text-left">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-rose-300">
                 Alasan Pembatalan
               </p>
               <p className="mt-1 text-sm font-semibold text-white">
@@ -456,30 +462,22 @@ function BookingTicketContent() {
               </p>
             </div>
           )}
-          <p className="text-xs text-rose-200/70">
-            Tiket ini sudah tidak aktif dan kode QR tidak dapat digunakan lagi.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-wrap gap-2.5 pt-1">
             <Link
               href="/denah"
-              className="inline-flex h-11 items-center justify-center rounded-full bg-white px-6 text-xs font-extrabold text-[#0B0F17]"
+              className="inline-flex h-10 items-center justify-center rounded-full bg-white px-5 text-xs font-extrabold text-[#0B0F17]"
             >
               Pilih Jadwal Baru
             </Link>
             <Link
               href="/akun"
-              className="inline-flex h-11 items-center justify-center rounded-full border border-rose-300/30 bg-rose-500/15 px-6 text-xs font-bold text-rose-100"
+              className="inline-flex h-10 items-center justify-center rounded-full border border-rose-300/30 bg-rose-500/15 px-5 text-xs font-bold text-rose-100"
             >
               Riwayat Pesanan
             </Link>
           </div>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>
+      )}
       {!showReceiptView ? (
         <motion.div
           key="checkout"

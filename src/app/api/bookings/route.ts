@@ -35,6 +35,10 @@ const CreateBookingSchema = z.object({
 
 function formatBookingRow(row: Record<string, unknown>) {
   const parsed = parsePgRange(row.during as string | null);
+  const payload =
+    typeof row.payment_payload === "object" && row.payment_payload
+      ? (row.payment_payload as { cancel_reason?: string; cancelled_at?: string })
+      : null;
   return {
     id: row.id as string,
     code: row.code as string,
@@ -54,7 +58,25 @@ function formatBookingRow(row: Record<string, unknown>) {
     paid_at: (row.paid_at as string | null) ?? null,
     customer_name: (row.customer_name as string | null) ?? null,
     customer_phone: (row.customer_phone as string | null) ?? null,
+    cancel_reason: payload?.cancel_reason ?? null,
   };
+}
+
+async function hydrateCancelReason(booking: ReturnType<typeof formatBookingRow>) {
+  if (booking.status !== "cancelled" || booking.cancel_reason) return booking;
+  const admin = getSupabaseAdminClient();
+  if (!admin) return booking;
+  const { data } = await admin
+    .from("admin_audit_logs")
+    .select("details")
+    .eq("entity", "bookings")
+    .eq("entity_id", booking.code)
+    .eq("action", "CANCEL")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const reason = (data?.details as { reason?: string } | null)?.reason;
+  return reason ? { ...booking, cancel_reason: String(reason) } : booking;
 }
 
 export async function GET(request: NextRequest) {
@@ -97,7 +119,7 @@ export async function GET(request: NextRequest) {
       if (!rows[0]) {
         return NextResponse.json({ ok: false, error: "Tiket tidak ditemukan." }, { status: 404 });
       }
-      return NextResponse.json({ ok: true, booking: rows[0] });
+      return NextResponse.json({ ok: true, booking: await hydrateCancelReason(rows[0]) });
     }
 
     return NextResponse.json({ ok: true, bookings: rows });
@@ -138,7 +160,7 @@ export async function GET(request: NextRequest) {
     if (!formatted[0]) {
       return NextResponse.json({ ok: false, error: "Tiket tidak ditemukan." }, { status: 404 });
     }
-    return NextResponse.json({ ok: true, booking: formatted[0] });
+    return NextResponse.json({ ok: true, booking: await hydrateCancelReason(formatted[0]) });
   }
 
   return NextResponse.json({ ok: true, bookings: formatted });
