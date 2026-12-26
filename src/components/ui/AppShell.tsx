@@ -49,6 +49,13 @@ const NavIcons = {
       <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
     </svg>
   ),
+  cart: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="21" r="1" />
+      <circle cx="20" cy="21" r="1" />
+      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+    </svg>
+  ),
 };
 
 const DESKTOP_ITEMS: GooeyNavItem[] = [
@@ -66,16 +73,16 @@ const MOBILE_ITEMS: GooeyNavItem[] = [
 ];
 
 const TALFOOD_DESKTOP_ITEMS: GooeyNavItem[] = [
-  { label: "Beranda", href: "/", icon: NavIcons.home },
-  { label: "Denah Live", href: "/denah", icon: NavIcons.map },
+  { label: "Home", href: "/", icon: NavIcons.home },
   { label: "Warung", href: "/makanan", icon: NavIcons.food },
+  { label: "Keranjang", href: "/makanan?tab=keranjang", icon: NavIcons.cart },
   { label: "Pesanan", href: "/akun", icon: NavIcons.account },
 ];
 
 const TALFOOD_MOBILE_ITEMS: GooeyNavItem[] = [
   { label: "Home", href: "/", icon: NavIcons.home },
-  { label: "Denah", href: "/denah", icon: NavIcons.map },
   { label: "Warung", href: "/makanan", icon: NavIcons.food },
+  { label: "Keranjang", href: "/makanan?tab=keranjang", icon: NavIcons.cart },
   { label: "Pesanan", href: "/akun", icon: NavIcons.account },
 ];
 

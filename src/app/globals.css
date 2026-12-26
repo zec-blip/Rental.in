@@ -60,38 +60,22 @@ html {
   display: none;
 }
 
-@keyframes official-sheen-sweep {
-  0% {
-    transform: translateX(-140%) skewX(-20deg);
-  }
-  55%,
-  100% {
-    transform: translateX(260%) skewX(-20deg);
-  }
-}
-
 .official-sheen {
   position: relative;
   overflow: hidden;
-  border-color: rgba(56, 189, 248, 0.38);
-}
-
-.official-sheen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 38%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.08) 45%,
-    rgba(186, 230, 253, 0.16) 50%,
-    rgba(255, 255, 255, 0.08) 55%,
-    transparent 100%
-  );
-  pointer-events: none;
-  z-index: 20;
-  animation: official-sheen-sweep 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  border: 1.5px solid transparent;
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    linear-gradient(#121722, #121722),
+    linear-gradient(125deg, #38BDF8 0%, #7FE3FF 45%, #FFD60A 100%);
+  background-origin: border-box;
+  background-clip: padding-box, padding-box, border-box;
 }
 
 body {

@@ -98,6 +98,8 @@ export const GameCarousel = memo(function GameCarousel({ games }: GameCarouselPr
     let prevTs = performance.now();
     let visible = true;
     const hiddenFlags = new Uint8Array(total).fill(2);
+    const lastZ = new Int16Array(total).fill(-1);
+    const lastPE = new Uint8Array(total).fill(2);
 
     const tickFrame = (ts: number) => {
       rafId = 0;
@@ -159,8 +161,15 @@ export const GameCarousel = memo(function GameCarousel({ games }: GameCarouselPr
 
         el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg) scale(${scale})`;
         el.style.opacity = String(opacity);
-        el.style.zIndex = String(zIndex);
-        el.style.pointerEvents = opacity > 0.25 ? "auto" : "none";
+        if (lastZ[i] !== zIndex) {
+          lastZ[i] = zIndex;
+          el.style.zIndex = String(zIndex);
+        }
+        const peFlag = opacity > 0.25 ? 1 : 0;
+        if (lastPE[i] !== peFlag) {
+          lastPE[i] = peFlag;
+          el.style.pointerEvents = peFlag ? "auto" : "none";
+        }
       }
 
       rafId = requestAnimationFrame(tickFrame);
