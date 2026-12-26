@@ -7,8 +7,10 @@ import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
 import {
   FOOD_MENU,
   FOOD_SHOPS,
+  SHOP_GROUPS,
   type FoodCategory,
   type FoodShop,
+  type ShopGroup,
 } from "@/data/foodMenu";
 import { formatRupiah } from "@/lib/domain/codes";
 import { useVenue } from "@/lib/realtime/VenueProvider";
@@ -33,6 +35,53 @@ const CATEGORIES: { key: "Semua" | FoodCategory; label: string }[] = [
   { key: "Paket", label: "Paket" },
 ];
 
+function GroupIcon({ group }: { group: ShopGroup }) {
+  switch (group) {
+    case "kantin":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 10h18M5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9M4 6l2-3h12l2 3v4H4V6Z" />
+        </svg>
+      );
+    case "mie":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 12h16a8 8 0 0 1-16 0ZM8 4l2 8M14 4l-1 8M18 6l-2 6" />
+        </svg>
+      );
+    case "kopi":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Z" />
+          <path d="M17 9h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2" />
+        </svg>
+      );
+    case "pedas":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3c2 3 5 4.8 5 9a5 5 0 0 1-10 0c0-2.5 1.2-4.2 2.2-5.4-.1 1.4.8 2.4 1.8 2.4-.2-2-.6-3.8 1-6Z" />
+        </svg>
+      );
+    case "cemilan":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 11a8 8 0 0 1 16 0v2a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2Z" />
+          <path d="M7 16v3M17 16v3" />
+        </svg>
+      );
+    case "all":
+    default:
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="2" />
+          <rect x="14" y="3" width="7" height="7" rx="2" />
+          <rect x="3" y="14" width="7" height="7" rx="2" />
+          <rect x="14" y="14" width="7" height="7" rx="2" />
+        </svg>
+      );
+  }
+}
+
 function TalFoodContent() {
   const searchParams = useSearchParams();
   const bookingParam = searchParams.get("booking")?.trim().toUpperCase() ?? "";
@@ -40,6 +89,8 @@ function TalFoodContent() {
   const { stations, bookings, currentUser } = useVenue();
 
   const [selectedShop, setSelectedShop] = useState<FoodShop | null>(null);
+  const [shopGroup, setShopGroup] = useState<ShopGroup>("all");
+  const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"Semua" | FoodCategory>("Semua");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [draftBookingCode, setDraftBookingCode] = useState<string | null>(null);
@@ -105,9 +156,7 @@ function TalFoodContent() {
     fetch("/api/food-orders")
       .then((res) => (res.ok ? res.json() : null))
       .then(
-        (
-          json: { ok?: boolean; orders?: FoodOrderRecord[] } | null
-        ) => {
+        (json: { ok?: boolean; orders?: FoodOrderRecord[] } | null) => {
           if (active && json?.ok && Array.isArray(json.orders)) {
             setOrders(json.orders);
           }
@@ -119,13 +168,35 @@ function TalFoodContent() {
     };
   }, []);
 
+  const filteredShops = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return FOOD_SHOPS.filter((s) => {
+      const matchGroup = shopGroup === "all" || s.group === shopGroup;
+      if (!matchGroup) return false;
+      if (!q) return true;
+      const inShop =
+        s.name.toLowerCase().includes(q) ||
+        s.subtitle.toLowerCase().includes(q);
+      const inMenu = FOOD_MENU.some(
+        (m) => m.shopId === s.id && m.name.toLowerCase().includes(q)
+      );
+      return inShop || inMenu;
+    });
+  }, [shopGroup, query]);
+
   const shopMenu = useMemo(() => {
     if (!selectedShop) return [];
+    const q = query.trim().toLowerCase();
     const byShop = FOOD_MENU.filter((m) => m.shopId === selectedShop.id);
-    return category === "Semua"
-      ? byShop
-      : byShop.filter((m) => m.category === category);
-  }, [selectedShop, category]);
+    return byShop.filter((m) => {
+      const matchCat = category === "Semua" || m.category === category;
+      const matchQ =
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.description.toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+  }, [selectedShop, category, query]);
 
   const cartItems = useMemo(() => {
     return FOOD_MENU.filter((m) => (cart[m.id] ?? 0) > 0).map((m) => ({
@@ -190,98 +261,240 @@ function TalFoodContent() {
     }
   };
 
+  const selectedStationName =
+    stations.find((s) => s.id === selectedStationId)?.name ?? "Pilih Meja";
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
-      {/* Header ringkas tanpa badge berlebihan */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <TalFoodMascot size={46} className="shrink-0" />
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl">
-              {selectedShop ? selectedShop.name : "Pilih Warung & Kantin"}
-            </h1>
-            <p className="text-xs sm:text-sm" style={{ color: "var(--ink-muted)" }}>
-              {selectedShop
-                ? `${selectedShop.distance} · Estimasi ${selectedShop.eta}`
-                : "Pesan langsung dari meja, bayar digabung ke kasir saat sesi selesai."}
-            </p>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-4 sm:px-6 sm:py-6">
+      {/* Top Delivery Header + Search (ala referensi dengan palet Dark Studio) */}
+      <div className="rounded-3xl border border-white/10 bg-[#13151C] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            {selectedShop ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedShop(null);
+                  setCategory("Semua");
+                }}
+                aria-label="Kembali ke daftar warung"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-200 transition-colors hover:bg-white/[0.1]"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </button>
+            ) : (
+              <TalFoodMascot size={46} className="shrink-0" />
+            )}
+
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#38BDF8]">
+                {selectedShop ? `${selectedShop.distance} · ${selectedShop.eta}` : "Antar ke Meja"}
+              </p>
+              <div className="mt-0.5 flex items-center gap-2">
+                {selectedShop ? (
+                  <h1 className="font-display text-2xl sm:text-3xl">
+                    {selectedShop.name}
+                  </h1>
+                ) : (
+                  <select
+                    value={selectedStationId}
+                    onChange={(e) => setDraftStationId(e.target.value)}
+                    aria-label="Pilih meja tujuan"
+                    className="font-display cursor-pointer bg-transparent text-xl text-white outline-none sm:text-2xl"
+                  >
+                    <option value="" className="bg-[#13151C] text-sm">
+                      Pilih Meja Tujuan
+                    </option>
+                    {stations.map((s) => (
+                      <option
+                        key={s.id}
+                        value={s.id}
+                        className="bg-[#13151C] text-sm"
+                      >
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full sm:w-80">
+            <div className="relative">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  selectedShop
+                    ? `Cari menu di ${selectedShop.shortName}...`
+                    : "Cari warung atau makanan..."
+                }
+                className="w-full rounded-full border border-white/10 bg-[#0B0C10] py-2.5 pr-4 pl-10 text-sm text-white outline-none placeholder:text-slate-500 focus:border-[#38BDF8]"
+              />
+            </div>
           </div>
         </div>
-        {selectedShop && (
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedShop(null);
-              setCategory("Semua");
-            }}
-            className="shrink-0 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.08]"
-          >
-            ← Semua Warung
-          </button>
-        )}
       </div>
 
-      {/* Mode 1: Daftar Warung (6 toko dengan jarak & gambar kanan ber-feather) */}
       {!selectedShop ? (
-        <div className="space-y-3.5">
-          {FOOD_SHOPS.map((shop) => (
-            <button
-              key={shop.id}
-              type="button"
-              onClick={() => setSelectedShop(shop)}
-              className="group relative flex w-full items-stretch overflow-hidden rounded-2xl border border-white/10 bg-[#13151C] text-left transition-colors hover:border-[#38BDF8]/45"
-            >
-              {/* Kiri: Info Warung */}
-              <div className="relative z-10 flex flex-1 flex-col justify-between gap-2 p-4 sm:p-5">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-base text-white sm:text-lg">
-                      {shop.name}
-                    </h2>
-                    {shop.tag && (
-                      <span className="rounded-full bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-bold text-[#7FE3FF]">
-                        {shop.tag}
-                      </span>
-                    )}
-                  </div>
-                  <p
-                    className="mt-1 line-clamp-2 text-xs leading-relaxed"
-                    style={{ color: "var(--ink-muted)" }}
+        <>
+          {/* Categories horizontal strip (ala referensi) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg text-white sm:text-xl">
+                Kategori
+              </h2>
+              <span className="text-xs font-semibold text-slate-400">
+                {filteredShops.length} warung tersedia
+              </span>
+            </div>
+
+            <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+              {SHOP_GROUPS.map((g) => {
+                const active = g.key === shopGroup;
+                return (
+                  <button
+                    key={g.key}
+                    type="button"
+                    onClick={() => setShopGroup(g.key)}
+                    className="flex shrink-0 flex-col items-center gap-2 text-center transition-transform hover:-translate-y-0.5"
                   >
-                    {shop.subtitle}
-                  </p>
-                </div>
+                    <span
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition-colors ${
+                        active
+                          ? "border-[#38BDF8] bg-[#38BDF8] text-[#0B0F17]"
+                          : "border-white/10 bg-[#13151C] text-slate-300 hover:border-white/25 hover:text-white"
+                      }`}
+                    >
+                      <GroupIcon group={g.key} />
+                    </span>
+                    <span
+                      className={`text-xs font-bold ${
+                        active ? "text-[#7FE3FF]" : "text-slate-400"
+                      }`}
+                    >
+                      {g.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                <div className="flex items-center gap-3 font-mono text-[11px] font-semibold text-slate-300">
-                  <span className="text-[#38BDF8]">{shop.distance}</span>
-                  <span className="text-slate-600">•</span>
-                  <span>{shop.eta}</span>
-                </div>
-              </div>
-
-              {/* Kanan: Gambar Warung + Feather Gradient ke Solid #13151C */}
-              <div className="relative w-32 shrink-0 overflow-hidden sm:w-44">
-                <Image
-                  src={shop.imageUrl}
-                  alt={shop.name}
-                  fill
-                  sizes="(max-width: 640px) 128px, 176px"
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(to right, #13151C 0%, rgba(19, 21, 28, 0.78) 32%, rgba(19, 21, 28, 0.15) 72%, transparent 100%)",
+          {/* Bento Grid Warung: Gambar WARUNG di KIRI + Feather ke Solid Kanan */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredShops.map((shop) => {
+              const isOfficial = Boolean(shop.isOfficial);
+              return (
+                <button
+                  key={shop.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedShop(shop);
+                    setQuery("");
                   }}
-                />
-              </div>
-            </button>
-          ))}
-        </div>
+                  className={`group relative flex min-h-[196px] w-full items-stretch overflow-hidden rounded-3xl border bg-[#13151C] text-left transition-transform duration-300 hover:-translate-y-0.5 ${
+                    isOfficial
+                      ? "official-sheen sm:col-span-2 lg:col-span-2"
+                      : "border-white/10 hover:border-[#38BDF8]/40"
+                  }`}
+                >
+                  {/* KIRI: Foto Warung + Feather ke Kanan (#13151C) */}
+                  <div
+                    className={`relative shrink-0 overflow-hidden ${
+                      isOfficial ? "w-[44%] sm:w-[46%]" : "w-[42%]"
+                    }`}
+                  >
+                    <Image
+                      src={shop.imageUrl}
+                      alt={shop.name}
+                      fill
+                      priority={isOfficial}
+                      sizes={
+                        isOfficial
+                          ? "(max-width: 640px) 45vw, 380px"
+                          : "(max-width: 640px) 42vw, 220px"
+                      }
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          "linear-gradient(to left, #13151C 0%, rgba(19, 21, 28, 0.8) 28%, rgba(19, 21, 28, 0.18) 68%, transparent 100%)",
+                      }}
+                    />
+                  </div>
+
+                  {/* KANAN: Info Warung Solid */}
+                  <div className="relative z-10 flex flex-1 flex-col justify-between p-4 sm:p-6">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {shop.tag && (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                              isOfficial
+                                ? "bg-[#38BDF8] text-[#0B0F17]"
+                                : "bg-white/[0.08] text-[#7FE3FF]"
+                            }`}
+                          >
+                            {shop.tag}
+                          </span>
+                        )}
+                      </div>
+                      <h3
+                        className={`font-display mt-2 text-white ${
+                          isOfficial ? "text-xl sm:text-2xl" : "text-lg"
+                        }`}
+                      >
+                        {shop.name}
+                      </h3>
+                      <p
+                        className="mt-1.5 line-clamp-2 text-xs leading-relaxed sm:text-sm"
+                        style={{ color: "var(--ink-muted)" }}
+                      >
+                        {shop.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 font-mono text-[11px] font-bold">
+                        <span className="text-[#38BDF8]">{shop.distance}</span>
+                        <span className="text-slate-600">•</span>
+                        <span className="text-slate-300">{shop.eta}</span>
+                      </div>
+                      <span className="text-xs font-bold text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-white">
+                        Lihat Menu →
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </>
       ) : (
-        /* Mode 2: Menu dari Warung Terpilih (list bersih tanpa card berlebihan) */
-        <div className="space-y-4">
+        /* Mode Menu Warung Terpilih: Foto Makanan WebP di KIRI */
+        <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => {
               const active = c.key === category;
@@ -302,65 +515,81 @@ function TalFoodContent() {
             })}
           </div>
 
-          <div className="divide-y divide-white/10 border-y border-white/10">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {shopMenu.map((item) => {
               const qty = cart[item.id] ?? 0;
               return (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-4 py-3.5"
+                  className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[#13151C] p-3"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-white">
-                        {item.name}
-                      </h3>
-                      {item.badge && (
-                        <span className="text-[10px] font-bold text-[#7FE3FF]">
-                          · {item.badge}
-                        </span>
-                      )}
-                    </div>
-                    <p
-                      className="mt-0.5 text-xs"
-                      style={{ color: "var(--ink-muted)" }}
-                    >
-                      {item.description}
-                    </p>
-                    <p className="font-mono mt-1 text-xs font-extrabold text-[#38BDF8]">
-                      {formatRupiah(item.price)}
-                    </p>
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#0B0C10]">
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.name}
+                      fill
+                      sizes="96px"
+                      loading="lazy"
+                      className="object-cover"
+                    />
                   </div>
 
-                  {qty === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => updateQty(item.id, 1)}
-                      className="shrink-0 rounded-full bg-[#CFE9FF] px-4 py-1.5 text-xs font-extrabold text-[#0B0F17] transition-transform hover:-translate-y-0.5"
-                    >
-                      + Tambah
-                    </button>
-                  ) : (
-                    <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-2 py-1">
-                      <button
-                        type="button"
-                        onClick={() => updateQty(item.id, -1)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white"
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="truncate text-sm font-bold text-white">
+                          {item.name}
+                        </h3>
+                        {item.badge && (
+                          <span className="text-[10px] font-bold text-[#7FE3FF]">
+                            · {item.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className="mt-0.5 line-clamp-2 text-xs"
+                        style={{ color: "var(--ink-muted)" }}
                       >
-                        −
-                      </button>
-                      <span className="font-mono min-w-5 text-center text-xs font-extrabold text-white">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateQty(item.id, 1)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8] text-xs font-bold text-[#0B0F17]"
-                      >
-                        +
-                      </button>
+                        {item.description}
+                      </p>
                     </div>
-                  )}
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-sm font-extrabold text-[#38BDF8]">
+                        {formatRupiah(item.price)}
+                      </span>
+
+                      {qty === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => updateQty(item.id, 1)}
+                          className="rounded-full bg-[#CFE9FF] px-3.5 py-1.5 text-xs font-extrabold text-[#0B0F17] transition-transform hover:-translate-y-0.5"
+                        >
+                          + Tambah
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-1.5 py-1">
+                          <button
+                            type="button"
+                            onClick={() => updateQty(item.id, -1)}
+                            className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white"
+                          >
+                            −
+                          </button>
+                          <span className="font-mono min-w-4 text-center text-xs font-extrabold text-white">
+                            {qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQty(item.id, 1)}
+                            className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8] text-xs font-bold text-[#0B0F17]"
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -372,34 +601,35 @@ function TalFoodContent() {
       {totalQty > 0 && (
         <form
           onSubmit={handleOrder}
-          className="space-y-4 rounded-2xl border border-[#38BDF8]/30 bg-[#13151C] p-5"
+          className="space-y-4 rounded-3xl border border-[#38BDF8]/30 bg-[#13151C] p-5 sm:p-6"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg">
-              Ringkasan Pesanan ({totalQty} item)
-            </h2>
-            <span className="font-mono text-base font-extrabold text-[#38BDF8]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg">
+                Ringkasan Pesanan ({totalQty} item)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Antar ke: <span className="font-semibold text-white">{selectedStationName}</span>
+              </p>
+            </div>
+            <span className="font-mono text-lg font-extrabold text-[#38BDF8]">
               {formatRupiah(totalIdr)}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="text-[11px] font-bold text-slate-400">
-                Meja Tujuan
+                Nama Pemesan
               </label>
-              <select
-                value={selectedStationId}
-                onChange={(e) => setDraftStationId(e.target.value)}
+              <input
+                type="text"
+                required
+                value={customerName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder="Nama kamu"
                 className="mt-1 w-full rounded-xl border border-white/10 bg-[#0B0C10] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
-              >
-                <option value="">Pilih Meja (Opsional)</option>
-                {stations.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <div>
               <label className="text-[11px] font-bold text-slate-400">
@@ -417,26 +647,13 @@ function TalFoodContent() {
             </div>
             <div>
               <label className="text-[11px] font-bold text-slate-400">
-                Nama Pemesan
-              </label>
-              <input
-                type="text"
-                required
-                value={customerName}
-                onChange={(e) => setDraftName(e.target.value)}
-                placeholder="Nama kamu"
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0B0C10] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-slate-400">
-                Catatan (Pedas / Es Sedikit)
+                Catatan
               </label>
               <input
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Opsional"
+                placeholder="Pedas / es sedikit"
                 className="mt-1 w-full rounded-xl border border-white/10 bg-[#0B0C10] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
               />
             </div>
