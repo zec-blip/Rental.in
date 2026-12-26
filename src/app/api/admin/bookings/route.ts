@@ -6,8 +6,9 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const BookingActionSchema = z.object({
   bookingId: z.string().min(1),
-  action: z.enum(["mark_paid", "checkin", "complete", "cancel", "no_show", "extend", "move"]),
+  action: z.enum(["mark_paid", "mark_refunded", "checkin", "complete", "cancel", "no_show", "extend", "move"]),
   reason: z.string().trim().max(240).optional(),
+  internalNote: z.string().trim().max(300).optional(),
   paymentMethod: z.string().trim().max(40).optional(),
   extraMinutes: z.number().int().min(30).max(180).optional(),
   targetStationId: z.string().min(1).optional(),
@@ -29,7 +30,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Payload booking tidak valid." }, { status: 400 });
   }
 
-  const { bookingId, action, reason, paymentMethod, extraMinutes, targetStationId } = parsed.data;
+  const { bookingId, action, reason, internalNote, paymentMethod, extraMinutes, targetStationId } = parsed.data;
   const { data: booking } = await admin
     .from("bookings")
     .select("*")
@@ -70,6 +71,16 @@ export async function PATCH(request: NextRequest) {
     updates = { status: "done" };
   } else if (action === "no_show") {
     updates = { status: "no_show" };
+  } else if (action === "mark_refunded") {
+    const nowIso = new Date().toISOString();
+    updates = {
+      payment_payload: {
+        ...(typeof booking.payment_payload === "object" && booking.payment_payload ? booking.payment_payload : {}),
+        refund_status: "refunded",
+        refunded_at: nowIso,
+        refunded_by: auth.session.displayName || auth.session.userId,
+      },
+    };
   } else if (action === "cancel") {
     updates = {
       status: "cancelled",
@@ -78,6 +89,7 @@ export async function PATCH(request: NextRequest) {
         cancel_reason: reason ?? "Dibatalkan oleh admin.",
         cancelled_at: new Date().toISOString(),
         cancelled_by: auth.session.displayName || auth.session.userId,
+        refund_status: booking.payment_status === "paid" ? "pending" : "none",
       },
     };
   } else if (action === "extend") {
@@ -155,6 +167,7 @@ export async function PATCH(request: NextRequest) {
     String(booking.code ?? booking.id),
     {
       reason: reason ?? null,
+      internalNote: internalNote ?? null,
       extraMinutes: extraMinutes ?? null,
       targetStationId: targetStationId ?? null,
     }

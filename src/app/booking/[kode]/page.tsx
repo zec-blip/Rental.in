@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { BookingReceiptSkeleton } from "@/components/booking/BookingReceiptSkeleton";
+import { CancelledBookingSheet } from "@/components/booking/CancelledBookingSheet";
 import { RealBookingQr } from "@/components/booking/RealBookingQr";
 import { SessionCompanionPanel } from "@/components/booking/SessionCompanionPanel";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -435,49 +436,33 @@ function BookingTicketContent() {
         ? "Jadwal bermain sudah lewat sehingga tiket tidak lagi aktif."
         : "Waktu pembayaran 5 menit telah habis. Booking otomatis dibatalkan dan meja dibuka kembali.";
 
+  if (isCancelled || isNoShow) {
+    const bMeta = booking as {
+      cancel_reason?: string | null;
+      cancelled_at?: string | null;
+      refund_status?: string | null;
+      admin_whatsapp?: string | null;
+    };
+    return (
+      <CancelledBookingSheet
+        bookingCode={booking.code}
+        stationName={station?.name ?? booking.station_id}
+        startDate={startDate}
+        endDate={endDate}
+        packageName={matchedPackage?.name ?? null}
+        paymentMethodName={selectedMethod.name}
+        totalPrice={totalPrice}
+        isPaid={isPaidServer}
+        refundStatus={bMeta.refund_status ?? null}
+        cancelledAtIso={bMeta.cancelled_at ?? null}
+        cancelReason={cancelReason}
+        adminWhatsapp={bMeta.admin_whatsapp ?? null}
+      />
+    );
+  }
+
   return (
     <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>
-      {(isCancelled || isNoShow) && (
-        <div className="mb-6 w-full space-y-3 rounded-3xl border border-rose-500/45 bg-rose-950/75 p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-base font-black text-rose-300">
-              ✕
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-display text-lg font-extrabold text-rose-200 sm:text-xl">
-                {cancelledTitle}
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-rose-100/85 sm:text-sm">
-                {cancelledDesc}
-              </p>
-            </div>
-          </div>
-          {cancelReason && (
-            <div className="rounded-2xl border border-rose-500/30 bg-black/35 px-4 py-3 text-left">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-rose-300">
-                Alasan Pembatalan
-              </p>
-              <p className="mt-1 text-sm font-semibold text-white">
-                {cancelReason}
-              </p>
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2.5 pt-1">
-            <Link
-              href="/denah"
-              className="inline-flex h-10 items-center justify-center rounded-full bg-white px-5 text-xs font-extrabold text-[#0B0F17]"
-            >
-              Pilih Jadwal Baru
-            </Link>
-            <Link
-              href="/akun"
-              className="inline-flex h-10 items-center justify-center rounded-full border border-rose-300/30 bg-rose-500/15 px-5 text-xs font-bold text-rose-100"
-            >
-              Riwayat Pesanan
-            </Link>
-          </div>
-        </div>
-      )}
       {!showReceiptView ? (
         <motion.div
           key="checkout"

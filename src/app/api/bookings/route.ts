@@ -37,7 +37,11 @@ function formatBookingRow(row: Record<string, unknown>) {
   const parsed = parsePgRange(row.during as string | null);
   const payload =
     typeof row.payment_payload === "object" && row.payment_payload
-      ? (row.payment_payload as { cancel_reason?: string; cancelled_at?: string })
+      ? (row.payment_payload as {
+          cancel_reason?: string;
+          cancelled_at?: string;
+          refund_status?: string;
+        })
       : null;
   return {
     id: row.id as string,
@@ -59,24 +63,42 @@ function formatBookingRow(row: Record<string, unknown>) {
     customer_name: (row.customer_name as string | null) ?? null,
     customer_phone: (row.customer_phone as string | null) ?? null,
     cancel_reason: payload?.cancel_reason ?? null,
+    cancelled_at: payload?.cancelled_at ?? null,
+    refund_status: payload?.refund_status ?? null,
+    admin_whatsapp: null as string | null,
   };
 }
 
 async function hydrateCancelReason(booking: ReturnType<typeof formatBookingRow>) {
-  if (booking.status !== "cancelled" || booking.cancel_reason) return booking;
+  if (booking.status !== "cancelled") return booking;
   const admin = getSupabaseAdminClient();
   if (!admin) return booking;
-  const { data } = await admin
-    .from("admin_audit_logs")
-    .select("details")
-    .eq("entity", "bookings")
-    .eq("entity_id", booking.code)
-    .eq("action", "CANCEL")
-    .order("created_at", { ascending: false })
-    .limit(1)
+  let next = booking;
+  if (!next.cancel_reason) {
+    const { data } = await admin
+      .from("admin_audit_logs")
+      .select("details, created_at")
+      .eq("entity", "bookings")
+      .eq("entity_id", booking.code)
+      .eq("action", "CANCEL")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const reason = (data?.details as { reason?: string } | null)?.reason;
+    if (reason) next = { ...next, cancel_reason: String(reason) };
+    if (!next.cancelled_at && data?.created_at) {
+      next = { ...next, cancelled_at: String(data.created_at) };
+    }
+  }
+  const { data: settings } = await admin
+    .from("venue_settings")
+    .select("value")
+    .eq("key", "operating_hours")
     .maybeSingle();
-  const reason = (data?.details as { reason?: string } | null)?.reason;
-  return reason ? { ...booking, cancel_reason: String(reason) } : booking;
+  const wa = (settings?.value as { admin_whatsapp?: string; whatsapp?: string } | null);
+  const adminWa = wa?.admin_whatsapp || wa?.whatsapp || null;
+  if (adminWa) next = { ...next, admin_whatsapp: String(adminWa) };
+  return next;
 }
 
 export async function GET(request: NextRequest) {

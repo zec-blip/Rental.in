@@ -1387,6 +1387,15 @@ export default function InternalAdminPage() {
                           </button>
                         </div>
                       )}
+                      {sb.status === "cancelled" && sb.payment_status === "paid" && (
+                        <button
+                          type="button"
+                          onClick={() => void handleBookingAction(sb.id, "mark_refunded")}
+                          className="h-10 w-full cursor-pointer rounded-full bg-[#34D399] text-xs font-extrabold text-[#0B0F17]"
+                        >
+                          Tandai dana dikembalikan
+                        </button>
+                      )}
                       {sb.status !== "cancelled" && sb.status !== "done" && (
                         <button
                           type="button"
@@ -1449,11 +1458,11 @@ export default function InternalAdminPage() {
         customerName={cancelTarget?.customer_name ?? ""}
         busy={cancelBusy}
         onClose={() => setCancelTarget(null)}
-        onConfirm={async (reason) => {
+        onConfirm={async (reason, internalNote) => {
           if (!cancelTarget) return;
           setCancelBusy(true);
           try {
-            await handleBookingAction(cancelTarget.id, "cancel", { reason });
+            await handleBookingAction(cancelTarget.id, "cancel", { reason, internalNote });
             setCancelTarget(null);
             setSelectedBookingId(null);
           } finally {
