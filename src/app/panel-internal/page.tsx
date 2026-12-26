@@ -12,6 +12,7 @@ import {
 } from "@/components/admin/AdminReferencePrimitives";
 import { AdminReportView } from "@/components/admin/AdminReportView";
 import { AdminTodaySummary } from "@/components/admin/AdminTodaySummary";
+import { FilterPillDropdown } from "@/components/admin/FilterPillDropdown";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   IconCrown,
@@ -1559,54 +1560,70 @@ export default function InternalAdminPage() {
                 <h1 className="font-display text-[28px] font-bold leading-tight text-white">
                   Hari Ini
                 </h1>
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Filter status"
+                <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 md:overflow-visible">
+                  <FilterPillDropdown
+                    label="Status"
                     value={dashStatusFilter}
-                    onChange={(e) => setDashStatusFilter(e.target.value)}
-                    className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#121722] px-3.5 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
-                  >
-                    <option value="all">Status: Semua</option>
-                    <option value="playing">Sedang main</option>
-                    <option value="upcoming">Akan datang</option>
-                    <option value="unpaid">Perlu tindakan</option>
-                  </select>
+                    defaultValue="all"
+                    onChange={setDashStatusFilter}
+                    options={[
+                      { value: "all", label: "Semua" },
+                      { value: "playing", label: "Sedang main" },
+                      { value: "upcoming", label: "Akan datang" },
+                      { value: "unpaid", label: "Perlu tindakan" },
+                    ]}
+                  />
 
-                  <select
-                    aria-label="Filter zona"
+                  <FilterPillDropdown
+                    label="Zona"
                     value={dashZoneFilter}
-                    onChange={(e) => setDashZoneFilter(e.target.value as ZoneKey | "all")}
-                    className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#121722] px-3.5 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
-                  >
-                    <option value="all">Zona: Semua</option>
-                    <option value="VIP Room">VIP Room</option>
-                    <option value="PS4">PS4</option>
-                    <option value="Meja Board">Meja Board</option>
-                  </select>
+                    defaultValue="all"
+                    onChange={(v) => setDashZoneFilter(v as ZoneKey | "all")}
+                    options={[
+                      { value: "all", label: "Semua" },
+                      { value: "VIP Room", label: "VIP Room" },
+                      { value: "PS4", label: "PS4" },
+                      { value: "Meja Board", label: "Meja Board" },
+                    ]}
+                  />
 
-                  <select
-                    aria-label="Filter tanggal"
+                  <FilterPillDropdown
+                    label="Tanggal"
                     value={dashDayOffset}
-                    onChange={(e) => setDashDayOffset(Number(e.target.value))}
-                    className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#121722] px-3.5 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
-                  >
-                    {dayLabels.map((lbl, idx) => (
-                      <option key={lbl} value={idx}>
-                        Tanggal: {lbl}
-                      </option>
-                    ))}
-                  </select>
+                    defaultValue={0}
+                    onChange={setDashDayOffset}
+                    options={dayLabels.map((lbl, idx) => ({ value: idx, label: lbl }))}
+                  />
 
-                  <select
-                    aria-label="Filter bayar"
+                  <FilterPillDropdown
+                    label="Bayar"
                     value={dashPayFilter}
-                    onChange={(e) => setDashPayFilter(e.target.value)}
-                    className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#121722] px-3.5 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
-                  >
-                    <option value="all">Bayar: Semua</option>
-                    <option value="paid">Lunas</option>
-                    <option value="unpaid">Belum bayar</option>
-                  </select>
+                    defaultValue="all"
+                    onChange={setDashPayFilter}
+                    options={[
+                      { value: "all", label: "Semua" },
+                      { value: "paid", label: "Lunas" },
+                      { value: "unpaid", label: "Belum bayar" },
+                    ]}
+                  />
+
+                  {(dashStatusFilter !== "all" ||
+                    dashZoneFilter !== "all" ||
+                    dashDayOffset !== 0 ||
+                    dashPayFilter !== "all") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDashStatusFilter("all");
+                        setDashZoneFilter("all");
+                        setDashDayOffset(0);
+                        setDashPayFilter("all");
+                      }}
+                      className="inline-flex h-[36px] shrink-0 cursor-pointer items-center rounded-full px-3 text-xs font-bold text-[#F87171] transition-opacity hover:opacity-85 active:scale-[0.96]"
+                    >
+                      Reset
+                    </button>
+                  )}
                 </div>
               </div>
 
