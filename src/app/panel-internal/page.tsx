@@ -204,7 +204,19 @@ export default function InternalAdminPage() {
   const [games, setGames] = useState<
     { id: string; title: string; genre?: string; cover_url?: string | null }[]
   >([]);
-  const [pinnedGameIds, setPinnedGameIds] = useState<string[]>([]);
+  const [pinnedGameIds, setPinnedGameIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem("rentalin_fav_games_admin");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.map(String);
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
   const [realtimeDisconnected, setRealtimeDisconnected] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -784,21 +796,6 @@ export default function InternalAdminPage() {
       .slice(0, 6);
   }, [bookings, serverNowMs]);
 
-  // Load per-account pinned favorite games from localStorage
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const key = `rentalin_fav_games_${(displayName || "admin").toLowerCase()}`;
-      const raw = window.localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setPinnedGameIds(parsed.map(String));
-      }
-    } catch {
-      // ignore
-    }
-  }, [displayName]);
-
   const handleTogglePinGame = useCallback(
     (gameId: string) => {
       setPinnedGameIds((prev) => {
@@ -806,8 +803,7 @@ export default function InternalAdminPage() {
           ? prev.filter((id) => id !== gameId)
           : [gameId, ...prev];
         try {
-          const key = `rentalin_fav_games_${(displayName || "admin").toLowerCase()}`;
-          window.localStorage.setItem(key, JSON.stringify(next));
+          window.localStorage.setItem("rentalin_fav_games_admin", JSON.stringify(next));
         } catch {
           // ignore
         }
