@@ -1036,27 +1036,23 @@ function TalFoodContent() {
             ref={catStripRef}
             onTouchStart={() => setStripTouched(true)}
             onPointerDown={() => setStripTouched(true)}
-            className="no-scrollbar relative -mx-4 overflow-x-auto scroll-px-4 px-4 pt-6 pb-3.5 sm:mx-0 sm:px-2"
+            className="no-scrollbar relative overflow-x-auto scroll-px-4 px-1 pt-6 pb-3.5 sm:px-2"
             style={{
               maskImage:
                 stripCanScrollLeft && stripCanScrollRight
-                  ? "linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%)"
+                  ? "linear-gradient(to right, transparent 0%, #000 36px, #000 calc(100% - 44px), transparent 100%)"
                   : stripCanScrollLeft
-                    ? "linear-gradient(to right, transparent 0%, #000 32px, #000 100%)"
-                    : stripCanScrollRight
-                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 32px), transparent 100%)"
-                      : undefined,
+                    ? "linear-gradient(to right, transparent 0%, #000 36px, #000 100%)"
+                    : "linear-gradient(to right, #000 0%, #000 calc(100% - 44px), transparent 100%)",
               WebkitMaskImage:
                 stripCanScrollLeft && stripCanScrollRight
-                  ? "linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%)"
+                  ? "linear-gradient(to right, transparent 0%, #000 36px, #000 calc(100% - 44px), transparent 100%)"
                   : stripCanScrollLeft
-                    ? "linear-gradient(to right, transparent 0%, #000 32px, #000 100%)"
-                    : stripCanScrollRight
-                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 32px), transparent 100%)"
-                      : undefined,
+                    ? "linear-gradient(to right, transparent 0%, #000 36px, #000 100%)"
+                    : "linear-gradient(to right, #000 0%, #000 calc(100% - 44px), transparent 100%)",
             }}
           >
-            <div className="relative flex w-max gap-5 sm:gap-7">
+            <div className="relative flex w-max gap-5 pr-10 sm:gap-7">
               {availableCategories.map((c) => {
                 const active = filterKey === c.key;
                 const tick = catTicks[c.key] ?? 0;

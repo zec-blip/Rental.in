@@ -156,7 +156,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "kentang",
     price: 13000,
     description: "Kentang shoestring tabur bumbu barbeque gurih.",
-    imageUrl: "/food/menu/fd-kentang-crispy.webp",
+    imageUrl: "/food/menu/off-kentang-bbq.webp",
   },
   {
     id: "off-kentang-balado",
@@ -166,7 +166,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "kentang",
     price: 13000,
     description: "Kentang renyah dengan balado manis pedas.",
-    imageUrl: "/food/menu/fd-kentang-crispy.webp",
+    imageUrl: "/food/menu/off-kentang-balado.webp",
   },
   {
     id: "off-kentang-truffle",
@@ -176,7 +176,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "kentang",
     price: 16000,
     description: "Kentang krispi dicocol saus garlic mayo lembut.",
-    imageUrl: "",
+    imageUrl: "/food/menu/off-kentang-truffle.webp",
   },
   {
     id: "off-sosis-bakar",
@@ -196,7 +196,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "camilan",
     price: 14000,
     description: "Nugget ayam hangat plus saus sambal & tomat.",
-    imageUrl: "",
+    imageUrl: "/food/menu/off-nugget-ayam.webp",
   },
   {
     id: "off-cireng-rujak",
@@ -256,7 +256,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "kopi",
     price: 13000,
     description: "Kopi susu dingin ringan biar melek sampai malam.",
-    imageUrl: "/food/menu/fd-kopi-kosi.webp",
+    imageUrl: "/food/menu/off-kopi-studio.webp",
   },
   {
     id: "off-paket-solo",
@@ -267,7 +267,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 18000,
     description: "Kombo praktis buat main sendiri 1–2 jam.",
     badge: "Favorit",
-    imageUrl: "",
+    imageUrl: "/food/menu/off-paket-solo.webp",
   },
   {
     id: "off-paket-begadang",
@@ -277,7 +277,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "paket",
     price: 44000,
     description: "Mix snack gurih bareng 2 es kopi susu mabar.",
-    imageUrl: "/food/menu/fd-paket-squad.webp",
+    imageUrl: "/food/menu/off-paket-begadang.webp",
   },
 
   // ── 2. Warung Bu Is (14 menu) ────────────────────────────────────────
@@ -321,7 +321,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "mie",
     price: 16000,
     description: "Kuah kari hangat pakai telur, sawi, dan bawang goreng.",
-    imageUrl: "",
+    imageUrl: "/food/menu/wbi-indomie-kuah.webp",
   },
   {
     id: "wbi-mie-tektek",
@@ -341,7 +341,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "nasi",
     price: 20000,
     description: "Paduan nasi goreng dan mie goreng bumbu gurih pedas.",
-    imageUrl: "/food/menu/fd-nasgor-bu-is.webp",
+    imageUrl: "/food/menu/wbi-nasgor-mawut.webp",
   },
   {
     id: "wbi-nasgor-teri",
@@ -371,7 +371,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "nasi",
     price: 14000,
     description: "Nasi hangat disiram kecap bawang putih & telur ceplok.",
-    imageUrl: "/food/menu/fd-nasgor-bu-is.webp",
+    imageUrl: "/food/menu/wbi-nasi-telur-ponti.webp",
   },
   {
     id: "wbi-bihun-goreng",
@@ -391,7 +391,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 4000,
     description: "Teh melati seduh segar tanpa gula.",
-    imageUrl: "/food/menu/fd-es-teh-jumbo.webp",
+    imageUrl: "/food/menu/wbi-es-teh-warung.webp",
   },
   {
     id: "wbi-es-jeruk",
@@ -401,7 +401,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "minuman",
     price: 8000,
     description: "Jeruk peras segar manis asam pelepas dahaga.",
-    imageUrl: "",
+    imageUrl: "/food/menu/wbi-es-jeruk.webp",
   },
   {
     id: "wbi-paket-indomie",
@@ -412,7 +412,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 21000,
     description: "Mie goreng rumahan hangat plus es teh manis.",
     badge: "Hemat",
-    imageUrl: "/food/menu/fd-indomie-telor.webp",
+    imageUrl: "/food/menu/wbi-paket-indomie.webp",
   },
   {
     id: "wbi-paket-nasgor",
@@ -422,7 +422,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "paket",
     price: 23000,
     description: "Nasi goreng kampung komplit bareng es teh segar.",
-    imageUrl: "/food/menu/fd-nasgor-bu-is.webp",
+    imageUrl: "/food/menu/wbi-paket-nasgor.webp",
   },
 
   // ── 3. Dapur Mas Jo (11 menu) ────────────────────────────────────────
@@ -455,7 +455,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "mie",
     price: 22000,
     description: "Mie tipis manis gurih dengan taburan ayam dan bakso.",
-    imageUrl: "/food/menu/fd-bakmi-ayam.webp",
+    imageUrl: "/food/menu/dmj-bakmi-yamin.webp",
   },
   {
     id: "dmj-bakmi-chili",
@@ -507,7 +507,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "dimsum",
     price: 17000,
     description: "Lumpia goreng tipis isi ayam udang gurih.",
-    imageUrl: "/food/menu/fd-dimsum-mix.webp",
+    imageUrl: "/food/menu/dmj-lumpia-kulit-tahu.webp",
   },
   {
     id: "dmj-pangsit-goreng",
@@ -517,7 +517,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "dimsum",
     price: 16000,
     description: "Pangsit renyah disiram chili oil dan daun bawang.",
-    imageUrl: "/food/menu/fd-dimsum-mix.webp",
+    imageUrl: "/food/menu/dmj-pangsit-goreng.webp",
   },
   {
     id: "dmj-paket-bakmi-dimsum",
@@ -538,7 +538,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 5000,
     description: "Teh melati hangat wangi pas buat teman kuah kaldu.",
-    imageUrl: "",
+    imageUrl: "/food/menu/dmj-teh-hangat.webp",
   },
 
   // ── 4. Kedai Senja (19 menu) ─────────────────────────────────────────
@@ -571,7 +571,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "kopi",
     price: 12000,
     description: "Espresso ganda dengan air dingin, bersih dan segar.",
-    imageUrl: "",
+    imageUrl: "/food/menu/ks-americano-es.webp",
   },
   {
     id: "ks-caffe-latte",
@@ -591,7 +591,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "kopi",
     price: 19000,
     description: "Kopi susu creamy dengan saus karamel wangi.",
-    imageUrl: "",
+    imageUrl: "/food/menu/ks-caramel-macchiato.webp",
   },
   {
     id: "ks-kopi-pandan",
@@ -601,7 +601,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "kopi",
     price: 16000,
     description: "Kopi susu aren dengan sentuhan aroma pandan.",
-    imageUrl: "",
+    imageUrl: "/food/menu/ks-kopi-pandan.webp",
   },
   {
     id: "ks-kopi-butterscotch",
@@ -612,7 +612,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 20000,
     description: "Manis gurih butterscotch dengan foam sea salt.",
     badge: "Favorit",
-    imageUrl: "/food/menu/fd-kopi-kosi.webp",
+    imageUrl: "/food/menu/ks-kopi-butterscotch.webp",
   },
   {
     id: "ks-mocha-ice",
@@ -642,7 +642,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "minuman",
     price: 19000,
     description: "Layer selai stroberi, susu segar, dan matcha Jepang.",
-    imageUrl: "",
+    imageUrl: "/food/menu/ks-matcha-strawberry.webp",
   },
   {
     id: "ks-hojicha-latte",
@@ -652,7 +652,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "minuman",
     price: 17000,
     description: "Teh hijau panggang lembut dengan susu dingin.",
-    imageUrl: "/food/menu/fd-matcha-latte.webp",
+    imageUrl: "",
   },
   {
     id: "ks-chocolate-dark",
@@ -662,7 +662,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "minuman",
     price: 16000,
     description: "Cokelat hitam kental dingin tanpa rasa pahit berlebih.",
-    imageUrl: "",
+    imageUrl: "/food/menu/ks-chocolate-dark.webp",
   },
   {
     id: "ks-red-velvet",
@@ -672,7 +672,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "minuman",
     price: 17000,
     description: "Susu red velvet manis lembut dengan aroma vanila.",
-    imageUrl: "",
+    imageUrl: "/food/menu/ks-red-velvet.webp",
   },
   {
     id: "ks-taro-latte",
@@ -692,7 +692,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "kopi",
     price: 18000,
     description: "Kopi cold brew halus dengan krim vanila dingin.",
-    imageUrl: "",
+    imageUrl: "/food/menu/ks-vanila-latte.webp",
   },
   {
     id: "ks-croissant-butter",
@@ -733,7 +733,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 25000,
     description: "Kombo kopi susu gula aren dingin bareng fudge brownies.",
     badge: "Hemat",
-    imageUrl: "",
+    imageUrl: "/food/menu/ks-paket-ngopi.webp",
   },
 
   // ── 5. Ayam Geprek Bara (12 menu) ────────────────────────────────────
@@ -777,7 +777,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "ayam",
     price: 20000,
     description: "Ayam krispi pedas segar dengan irisan serai & bawang.",
-    imageUrl: "/food/menu/fd-geprek-original.webp",
+    imageUrl: "/food/menu/agb-geprek-matah.webp",
   },
   {
     id: "agb-geprek-ijo",
@@ -787,7 +787,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "ayam",
     price: 19000,
     description: "Ayam tepung renyah ulek sambal hijau wangi.",
-    imageUrl: "/food/menu/fd-geprek-original.webp",
+    imageUrl: "/food/menu/agb-geprek-ijo.webp",
   },
   {
     id: "agb-katsu-curry",
@@ -807,7 +807,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "ayam",
     price: 25000,
     description: "Ayam katsu renyah saus telur asin creamy.",
-    imageUrl: "",
+    imageUrl: "/food/menu/agb-katsu-salted-egg.webp",
   },
   {
     id: "agb-kulit-krispi",
@@ -827,7 +827,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "camilan",
     price: 12000,
     description: "Jamur tiram tepung krispi diulek sambal bawang.",
-    imageUrl: "",
+    imageUrl: "/food/menu/agb-jamur-geprek.webp",
   },
   {
     id: "agb-nasi-daun-jeruk",
@@ -858,7 +858,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 38000,
     description: "Dua porsi geprek original komplit untuk berdua.",
     badge: "Hemat",
-    imageUrl: "/food/menu/fd-geprek-original.webp",
+    imageUrl: "/food/menu/agb-paket-mabar.webp",
   },
 
   // ── 6. Es Teh Pojok (15 menu) ────────────────────────────────────────
@@ -881,7 +881,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 5000,
     description: "Teh melati seduh manis ukuran regular dingin.",
-    imageUrl: "/food/menu/fd-es-teh-jumbo.webp",
+    imageUrl: "/food/menu/etp-teh-original.webp",
   },
   {
     id: "etp-teh-kampul",
@@ -891,7 +891,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 8000,
     description: "Es teh manis dengan irisan jeruk nipis segar.",
-    imageUrl: "/food/menu/fd-es-teh-jumbo.webp",
+    imageUrl: "/food/menu/etp-teh-kampul.webp",
   },
   {
     id: "etp-teh-tarik",
@@ -902,7 +902,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 11000,
     description: "Teh tarik kental manis dengan busa lembut.",
     badge: "Best Seller",
-    imageUrl: "",
+    imageUrl: "/food/menu/etp-teh-tarik.webp",
   },
   {
     id: "etp-lemon-tea",
@@ -912,7 +912,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 10000,
     description: "Teh dingin dengan perasan sari lemon asli.",
-    imageUrl: "",
+    imageUrl: "/food/menu/etp-lemon-tea.webp",
   },
   {
     id: "etp-lychee-tea",
@@ -932,7 +932,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 12000,
     description: "Teh manis ringan aroma buah persik segar.",
-    imageUrl: "/food/menu/fd-es-teh-jumbo.webp",
+    imageUrl: "/food/menu/etp-peach-tea.webp",
   },
   {
     id: "etp-thai-tea",
@@ -942,7 +942,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 12000,
     description: "Teh Thailand oranye creamy manis pas.",
-    imageUrl: "/food/menu/fd-es-teh-jumbo.webp",
+    imageUrl: "/food/menu/etp-thai-tea.webp",
   },
   {
     id: "etp-green-thai-tea",
@@ -952,7 +952,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "minuman",
     price: 13000,
     description: "Teh hijau Thailand manis gurih dengan susu evaporasi.",
-    imageUrl: "/food/menu/fd-matcha-latte.webp",
+    imageUrl: "/food/menu/etp-green-thai-tea.webp",
   },
   {
     id: "etp-teh-leci-soda",
@@ -962,7 +962,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 14000,
     description: "Teh leci dengan soda dingin bikin melek seketika.",
-    imageUrl: "/food/menu/fd-es-teh-jumbo.webp",
+    imageUrl: "/food/menu/etp-teh-leci-soda.webp",
   },
   {
     id: "etp-teh-madu",
@@ -982,7 +982,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "es-teh",
     price: 13000,
     description: "Es teh tarik lembut tambah potongan cincau kenyal.",
-    imageUrl: "/food/menu/fd-es-teh-jumbo.webp",
+    imageUrl: "/food/menu/etp-teh-tarik-jelly.webp",
   },
   {
     id: "etp-jeruk-yakult",
@@ -992,7 +992,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "minuman",
     price: 13000,
     description: "Sari jeruk segar dipadu yakult asam manis.",
-    imageUrl: "",
+    imageUrl: "/food/menu/etp-jeruk-yakult.webp",
   },
   {
     id: "etp-air-es",
@@ -1002,7 +1002,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "minuman",
     price: 5000,
     description: "Air mineral botol dingin siap minum.",
-    imageUrl: "",
+    imageUrl: "/food/menu/etp-air-es.webp",
   },
   {
     id: "etp-paket-segar",
@@ -1076,7 +1076,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "roti",
     price: 15000,
     description: "Paduan selai kacang gurih dan cokelat manis.",
-    imageUrl: "",
+    imageUrl: "/food/menu/rb-roti-kacang-coklat.webp",
   },
   {
     id: "rb-roti-matcha",
@@ -1086,7 +1086,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "roti",
     price: 17000,
     description: "Olesan krim matcha lembut tabur almond panggang.",
-    imageUrl: "",
+    imageUrl: "/food/menu/rb-roti-matcha.webp",
   },
   {
     id: "rb-roti-smoked-beef",
@@ -1097,7 +1097,7 @@ export const FOOD_MENU: FoodItem[] = [
     price: 19000,
     description: "Versi gurih isi daging asap, keju, dan saus mayo.",
     badge: "Gurih",
-    imageUrl: "/food/menu/fd-roti-bakar.webp",
+    imageUrl: "/food/menu/rb-roti-smoked-beef.webp",
   },
   {
     id: "rb-roti-pisang-coklat",
@@ -1107,7 +1107,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "roti",
     price: 16000,
     description: "Irisan pisang raja manis panggang dengan meses cokelat.",
-    imageUrl: "",
+    imageUrl: "/food/menu/rb-roti-pisang-coklat.webp",
   },
   {
     id: "rb-martabak-coklat",
@@ -1127,7 +1127,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "camilan",
     price: 16000,
     description: "Remahan biskuit oreo renyah berpadu parutan keju.",
-    imageUrl: "/food/menu/fd-martabak-mini.webp",
+    imageUrl: "/food/menu/rb-martabak-oreo.webp",
   },
   {
     id: "rb-martabak-matcha",
@@ -1137,7 +1137,7 @@ export const FOOD_MENU: FoodItem[] = [
     visualCategory: "camilan",
     price: 16000,
     description: "Adonan lembut dengan glaze matcha manis ringan.",
-    imageUrl: "/food/menu/fd-martabak-mini.webp",
+    imageUrl: "/food/menu/rb-martabak-matcha.webp",
   },
   {
     id: "rb-paket-roti",
