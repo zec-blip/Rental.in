@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AdminShell, type AdminSection } from "@/components/admin/AdminShell";
+import { AdminShell, type AdminSection, type SidebarFavoriteGame } from "@/components/admin/AdminShell";
 import { AdminQrScanner } from "@/components/admin/AdminQrScanner";
 import {
   BookingNotchCard,
@@ -201,7 +201,10 @@ export default function InternalAdminPage() {
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [foodOrders, setFoodOrders] = useState<AdminFoodOrder[]>([]);
   const [staffRequests, setStaffRequests] = useState<AdminStaffRequest[]>([]);
-  const [games, setGames] = useState<{ id: string; title: string; genre?: string }[]>([]);
+  const [games, setGames] = useState<
+    { id: string; title: string; genre?: string; cover_url?: string | null }[]
+  >([]);
+  const [pinnedGameIds, setPinnedGameIds] = useState<string[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
   const [realtimeDisconnected, setRealtimeDisconnected] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -781,6 +784,65 @@ export default function InternalAdminPage() {
       .slice(0, 6);
   }, [bookings, serverNowMs]);
 
+  // Load per-account pinned favorite games from localStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const key = `rentalin_fav_games_${(displayName || "admin").toLowerCase()}`;
+      const raw = window.localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setPinnedGameIds(parsed.map(String));
+      }
+    } catch {
+      // ignore
+    }
+  }, [displayName]);
+
+  const handleTogglePinGame = useCallback(
+    (gameId: string) => {
+      setPinnedGameIds((prev) => {
+        const next = prev.includes(gameId)
+          ? prev.filter((id) => id !== gameId)
+          : [gameId, ...prev];
+        try {
+          const key = `rentalin_fav_games_${(displayName || "admin").toLowerCase()}`;
+          window.localStorage.setItem(key, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    },
+    [displayName]
+  );
+
+  // Top 5 favorite games: pinned first, then most played in last 30 days
+  const favoriteGames = useMemo<SidebarFavoriteGame[]>(() => {
+    const cutoffMs = serverNowMs - 30 * 86400000;
+    const playCounts = new Map<string, number>();
+    for (const b of bookings as (AdminBooking & { game_id?: string | null })[]) {
+      if (!b.game_id || b.status === "cancelled") continue;
+      const t = b.start_ms || (b.created_at ? Date.parse(b.created_at) : 0);
+      if (t >= cutoffMs) {
+        playCounts.set(String(b.game_id), (playCounts.get(String(b.game_id)) ?? 0) + 1);
+      }
+    }
+    const items: SidebarFavoriteGame[] = games.map((g) => ({
+      id: g.id,
+      title: g.title,
+      coverUrl: g.cover_url ?? null,
+      playCount: playCounts.get(g.id) ?? 0,
+      pinned: pinnedGameIds.includes(g.id),
+    }));
+    items.sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      if (b.playCount !== a.playCount) return b.playCount - a.playCount;
+      return a.title.localeCompare(b.title);
+    });
+    return items.slice(0, 5);
+  }, [games, bookings, pinnedGameIds, serverNowMs]);
+
   const selectedStationState = useMemo(
     () => stationStates.find((s) => s.station.id === selectedStationId) ?? null,
     [stationStates, selectedStationId]
@@ -1149,6 +1211,13 @@ export default function InternalAdminPage() {
       badges={{
         dashboard: needActionItems.length,
         pesanan: activeFoodCountTab,
+      }}
+      favoriteGames={favoriteGames}
+      onTogglePinGame={handleTogglePinGame}
+      onSelectFavoriteGame={(gameId) => {
+        const g = games.find((x) => x.id === gameId);
+        setSection("denah");
+        if (g) setActionMsg(`Menampilkan status meja untuk game "${g.title}".`);
       }}
       onSelect={(s) => {
         setSection(s);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Kosi } from "@/components/ui/Kosi";
+import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
 import {
   IconCalendar,
   IconChart,
@@ -37,7 +38,7 @@ interface NavItem {
 const SIDEBAR_MAIN: NavItem[] = [
   { key: "dashboard", label: "Hari Ini", icon: (p) => <IconHome {...p} /> },
   { key: "denah", label: "Jadwal", icon: (p) => <IconMap {...p} /> },
-  { key: "pesanan", label: "Pesanan", icon: (p) => <IconFood {...p} /> },
+  { key: "pesanan", label: "Pesanan", icon: (p) => <TalFoodMascot size={p.size ?? 18} /> },
   { key: "scan", label: "Scan", icon: (p) => <IconQr {...p} /> },
   { key: "game", label: "Menu", icon: (p) => <IconGamepad {...p} /> },
   { key: "pelanggan", label: "Pelanggan", icon: (p) => <IconUsers {...p} /> },
@@ -45,16 +46,21 @@ const SIDEBAR_MAIN: NavItem[] = [
   { key: "booking", label: "Lainnya", icon: (p) => <IconMenu {...p} /> },
 ];
 
-const FAVORITES: { label: string; target: AdminSection; color: string }[] = [
-  { label: "VIP Room A", target: "denah", color: "#3A2E5C" },
-  { label: "PS4 #1", target: "denah", color: "#1E3A55" },
-  { label: "Tal.Food", target: "pesanan", color: "#4A3B12" },
-];
+export interface SidebarFavoriteGame {
+  id: string;
+  title: string;
+  coverUrl?: string | null;
+  playCount: number;
+  pinned: boolean;
+}
 
 export function AdminShell({
   displayName,
   active,
   badges,
+  favoriteGames = [],
+  onSelectFavoriteGame,
+  onTogglePinGame,
   searchValue = "",
   onSearchChange,
   soundEnabled = true,
@@ -67,6 +73,9 @@ export function AdminShell({
   displayName: string;
   active: AdminSection;
   badges?: Partial<Record<AdminSection, number>>;
+  favoriteGames?: SidebarFavoriteGame[];
+  onSelectFavoriteGame?: (gameId: string) => void;
+  onTogglePinGame?: (gameId: string) => void;
   searchValue?: string;
   onSearchChange?: (v: string) => void;
   soundEnabled?: boolean;
@@ -78,6 +87,7 @@ export function AdminShell({
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [spinningStarId, setSpinningStarId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -183,31 +193,85 @@ export function AdminShell({
             )}
           </button>
 
+          <div className="my-3 h-px bg-[#232A38]" />
           {!collapsed && (
-            <>
-              <div className="my-3 h-px bg-[#232A38]" />
-              <p className="mb-1.5 px-2.5 text-[11px] font-semibold text-[#8B93A3]">
-                Favorit
-              </p>
-              <div className="space-y-0.5">
-                {FAVORITES.map((fav) => (
-                  <button
-                    key={fav.label}
-                    type="button"
-                    onClick={() => onSelect(fav.target)}
-                    className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-[12px] font-medium text-slate-300 hover:bg-[#121722]"
-                  >
-                    <span
-                      className="h-5 w-5 shrink-0 rounded-md"
-                      style={{ backgroundColor: fav.color }}
-                    />
-                    <span className="flex-1 truncate">{fav.label}</span>
-                    <span className="text-[11px] text-[#FFD60A]" aria-hidden="true">★</span>
-                  </button>
-                ))}
-              </div>
-            </>
+            <p className="mb-1.5 px-2.5 text-[11px] font-semibold text-[#8B93A3]">
+              Game Favorit
+            </p>
           )}
+          <div className="space-y-1">
+            {favoriteGames.length === 0 ? (
+              !collapsed && (
+                <p className="px-2.5 py-1.5 text-[11px] text-[#8B93A3]">
+                  Belum ada game favorit
+                </p>
+              )
+            ) : (
+              favoriteGames.slice(0, 5).map((g) => (
+                <div
+                  key={g.id}
+                  className={`group flex h-9 items-center gap-2.5 rounded-xl px-1.5 transition-colors hover:bg-[#121722] ${
+                    collapsed ? "justify-center" : ""
+                  }`}
+                >
+                  <button
+                    type="button"
+                    title={g.title}
+                    onClick={() => onSelectFavoriteGame?.(g.id)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left outline-none active:scale-[0.96] transition-transform duration-150"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#171E2C] transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                      {g.coverUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={g.coverUrl}
+                          alt={g.title}
+                          className="h-full w-full object-cover object-center"
+                        />
+                      ) : (
+                        <Kosi size={24} mood="happy" />
+                      )}
+                    </span>
+                    {!collapsed && (
+                      <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-slate-200 group-hover:text-white">
+                        {g.title}
+                      </span>
+                    )}
+                  </button>
+
+                  {!collapsed && (
+                    <button
+                      type="button"
+                      aria-label={g.pinned ? `Lepas semat ${g.title}` : `Sematkan ${g.title}`}
+                      onClick={() => {
+                        setSpinningStarId(g.id);
+                        window.setTimeout(() => setSpinningStarId(null), 320);
+                        onTogglePinGame?.(g.id);
+                      }}
+                      className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none transition-transform duration-200 hover:scale-110 active:scale-90"
+                      style={{
+                        transform: spinningStarId === g.id ? "rotate(180deg) scale(1.25)" : undefined,
+                      }}
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill={g.pinned ? "#FFD60A" : "none"}
+                        stroke="#FFD60A"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
         </nav>
 
         <div className="mt-3 border-t border-[#232A38] pt-3">
