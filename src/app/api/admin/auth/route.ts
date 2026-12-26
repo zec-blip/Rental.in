@@ -123,9 +123,9 @@ export async function POST(request: NextRequest) {
   await clearLoginFailures(ipKey);
   await clearLoginFailures(acctKey);
 
-  const normRole = role === "admin" ? "owner" : (role as "owner" | "kasir" | "dapur");
+  const displayName = String(profile?.display_name || "Admin");
   await logAdminAction(
-    { userId: data.user.id, email, role: normRole, displayName: String(profile?.display_name ?? "") },
+    { userId: data.user.id, email, role: "admin", displayName },
     "LOGIN",
     "auth",
     data.user.id
@@ -133,8 +133,7 @@ export async function POST(request: NextRequest) {
 
   const res = NextResponse.json({
     ok: true,
-    role: normRole,
-    displayName: String(profile?.display_name ?? normRole.toUpperCase()),
+    displayName,
   });
   res.cookies.set(createSessionExpiryCookie());
   return res;

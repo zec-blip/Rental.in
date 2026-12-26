@@ -5,8 +5,6 @@ import { AdminShell, type AdminSection } from "@/components/admin/AdminShell";
 import { Kosi } from "@/components/ui/Kosi";
 import { formatRupiah } from "@/lib/domain/codes";
 
-type Role = "owner" | "kasir" | "dapur";
-
 interface AdminBooking {
   id: string;
   code: string;
@@ -53,7 +51,7 @@ const FOOD_FLOW = ["diterima", "disiapkan", "diantar", "sampai"] as const;
 
 export default function InternalAdminPage() {
   const [authChecked, setAuthChecked] = useState(false);
-  const [role, setRole] = useState<Role | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [section, setSection] = useState<AdminSection>("dashboard");
 
@@ -99,13 +97,13 @@ export default function InternalAdminPage() {
   const loadData = useCallback(async (scope = "dashboard") => {
     const res = await fetch(`/api/admin/overview?scope=${scope}`, { cache: "no-store" });
     if (res.status === 401) {
-      setRole(null);
+      setIsAuthenticated(false);
       return;
     }
     if (!res.ok) return;
     const json = await res.json();
-    setRole(json.role);
-    setDisplayName(json.displayName ?? json.role);
+    setIsAuthenticated(true);
+    setDisplayName(json.displayName ?? "Admin");
     setStats(json.stats);
     setStations(json.stations ?? []);
     setBookings(json.bookings ?? []);
@@ -121,8 +119,8 @@ export default function InternalAdminPage() {
         const res = await fetch("/api/admin/auth", { cache: "no-store" });
         if (!cancelled && res.ok) {
           const json = await res.json();
-          setRole(json.session?.role ?? null);
-          setDisplayName(json.session?.displayName ?? "");
+          setIsAuthenticated(Boolean(json.ok));
+          setDisplayName(json.session?.displayName ?? "Admin");
           await loadData("dashboard");
         }
       } finally {
@@ -154,8 +152,8 @@ export default function InternalAdminPage() {
         setLoginError(json.error ?? "Login gagal.");
         return;
       }
-      setRole(json.role);
-      setDisplayName(json.displayName ?? json.role);
+      setIsAuthenticated(true);
+      setDisplayName(json.displayName ?? "Admin");
       setPassword("");
       setTotpCode("");
       await loadData("dashboard");
@@ -168,7 +166,7 @@ export default function InternalAdminPage() {
 
   const handleLogout = async () => {
     await fetch("/api/admin/auth", { method: "DELETE" });
-    setRole(null);
+    setIsAuthenticated(false);
     setSection("dashboard");
   };
 
@@ -283,7 +281,7 @@ export default function InternalAdminPage() {
     );
   }
 
-  if (!role) {
+  if (!isAuthenticated) {
     return (
       <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#0B0F17] px-4 py-10">
         {/* Subtle studio ambiance */}
@@ -483,7 +481,6 @@ export default function InternalAdminPage() {
 
   return (
     <AdminShell
-      role={role}
       displayName={displayName}
       active={section}
       onSelect={(s) => {

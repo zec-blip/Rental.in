@@ -7,7 +7,7 @@ if (typeof window !== "undefined") {
   throw new Error("admin/auth.ts must only be imported on the server.");
 }
 
-export type AdminRole = "owner" | "kasir" | "dapur";
+export type AdminRole = "admin";
 
 export interface AdminSession {
   userId: string;
@@ -18,12 +18,10 @@ export interface AdminSession {
 
 const SESSION_COOKIE = "rentalin_admin_exp";
 const MAX_SESSION_MS = 8 * 60 * 60 * 1000; // 8 hours
+const ALLOWED_ADMIN_ROLES = new Set(["admin", "owner", "kasir", "dapur"]);
 
-function normalizeRole(raw?: string | null): AdminRole | null {
-  if (raw === "owner" || raw === "admin") return "owner";
-  if (raw === "kasir") return "kasir";
-  if (raw === "dapur") return "dapur";
-  return null;
+function isAllowedAdminRole(raw?: string | null): boolean {
+  return Boolean(raw && ALLOWED_ADMIN_ROLES.has(raw));
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
@@ -53,26 +51,22 @@ export async function getAdminSession(): Promise<AdminSession | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  const role = normalizeRole(profile?.role as string | undefined);
-  if (!role) return null;
+  if (!isAllowedAdminRole(profile?.role as string | undefined)) return null;
 
   return {
     userId: user.id,
     email: user.email ?? "",
-    role,
-    displayName: String(profile?.display_name ?? role.toUpperCase()),
+    role: "admin",
+    displayName: String(profile?.display_name || "Admin"),
   };
 }
 
-export async function requireAdminSession(
-  allowedRoles?: AdminRole[]
-): Promise<{ ok: true; session: AdminSession } | { ok: false; status: 401 | 403; error: string }> {
+export async function requireAdminSession(): Promise<
+  { ok: true; session: AdminSession } | { ok: false; status: 401; error: string }
+> {
   const session = await getAdminSession();
   if (!session) {
     return { ok: false, status: 401, error: "Sesi admin tidak valid atau sudah habis." };
-  }
-  if (allowedRoles && !allowedRoles.includes(session.role)) {
-    return { ok: false, status: 403, error: "Peran Anda tidak memiliki akses ke fitur ini." };
   }
   return { ok: true, session };
 }

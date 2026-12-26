@@ -15,21 +15,20 @@ export type AdminSection =
   | "laporan"
   | "log";
 
-const SIDEBAR_ITEMS: { key: AdminSection; label: string; roles: string[] }[] = [
-  { key: "dashboard", label: "Dashboard", roles: ["owner", "kasir", "dapur"] },
-  { key: "denah", label: "Denah Live", roles: ["owner", "kasir"] },
-  { key: "booking", label: "Booking", roles: ["owner", "kasir"] },
-  { key: "scan", label: "Scan QR", roles: ["owner", "kasir", "dapur"] },
-  { key: "pesanan", label: "Tal.Food", roles: ["owner", "dapur"] },
-  { key: "game", label: "Game", roles: ["owner"] },
-  { key: "pengaturan", label: "Paket & Jam", roles: ["owner"] },
-  { key: "pelanggan", label: "Pelanggan", roles: ["owner", "kasir"] },
-  { key: "laporan", label: "Laporan", roles: ["owner"] },
-  { key: "log", label: "Log Aktivitas", roles: ["owner"] },
+const SIDEBAR_ITEMS: { key: AdminSection; label: string }[] = [
+  { key: "dashboard", label: "Dashboard" },
+  { key: "denah", label: "Denah Live" },
+  { key: "booking", label: "Booking" },
+  { key: "scan", label: "Scan QR" },
+  { key: "pesanan", label: "Tal.Food" },
+  { key: "game", label: "Game" },
+  { key: "pengaturan", label: "Paket & Jam" },
+  { key: "pelanggan", label: "Pelanggan" },
+  { key: "laporan", label: "Laporan" },
+  { key: "log", label: "Log Aktivitas" },
 ];
 
 export function AdminShell({
-  role,
   displayName,
   active,
   onSelect,
@@ -37,7 +36,6 @@ export function AdminShell({
   detailPanel,
   children,
 }: {
-  role: "owner" | "kasir" | "dapur";
   displayName: string;
   active: AdminSection;
   onSelect: (s: AdminSection) => void;
@@ -46,7 +44,7 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
-  const allowed = SIDEBAR_ITEMS.filter((i) => i.roles.includes(role));
+  const allowed = SIDEBAR_ITEMS;
 
   return (
     <div className="flex min-h-dvh bg-[#0B0F17] text-white">
@@ -59,7 +57,7 @@ export function AdminShell({
               Rental.in <span className="text-[#FFD60A]">Admin</span>
             </p>
             <p className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-              {role} · {displayName}
+              {displayName || "Admin"}
             </p>
           </div>
         </div>
@@ -97,7 +95,7 @@ export function AdminShell({
             Rental.in <span className="text-[#FFD60A]">Admin</span>
           </p>
           <span className="rounded-full bg-[#38BDF8]/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#38BDF8]">
-            {role}
+            {displayName || "Admin"}
           </span>
         </div>
         {children}

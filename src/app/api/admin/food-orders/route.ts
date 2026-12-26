@@ -13,7 +13,7 @@ const UpdateFoodStatusSchema = z.object({
 });
 
 export async function PATCH(request: NextRequest) {
-  const auth = await requireAdminSession(["owner", "dapur"]);
+  const auth = await requireAdminSession();
   if (!auth.ok) {
     return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   }

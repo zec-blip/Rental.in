@@ -3,7 +3,7 @@ import { requireAdminSession } from "@/lib/admin/auth";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdminSession(["owner", "kasir", "dapur"]);
+  const auth = await requireAdminSession();
   if (!auth.ok) {
     return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   }
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     .reduce((s, f) => s + (Number(f.total_idr) || 0), 0);
 
   let auditLogs: unknown[] = [];
-  if (scope === "logs" && auth.session.role === "owner") {
+  if (scope === "logs") {
     const { data } = await admin
       .from("admin_audit_logs")
       .select("*")
@@ -51,7 +51,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    role: auth.session.role,
     displayName: auth.session.displayName,
     stats: {
       totalStations: stationList.length,

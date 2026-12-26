@@ -9,7 +9,7 @@ const ScanSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAdminSession(["owner", "kasir", "dapur"]);
+  const auth = await requireAdminSession();
   if (!auth.ok) {
     return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
   }
@@ -80,10 +80,6 @@ export async function POST(request: NextRequest) {
   }
 
   // Booking check-in verification
-  if (auth.session.role === "dapur") {
-    return NextResponse.json({ ok: false, error: "Peran Dapur tidak dapat check-in booking PS." }, { status: 403 });
-  }
-
   const { data: booking } = await admin
     .from("bookings")
     .select("*, stations(name)")
