@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { formatTimeWib } from "@/lib/domain/dateFormat";
 
 export function RealBookingQr({
@@ -16,39 +16,60 @@ export function RealBookingQr({
   const [isCash, setIsCash] = useState(false);
   const [loading, setLoading] = useState(!isCheckedIn);
   const [error, setError] = useState<string | null>(null);
+  const [needsVerify, setNeedsVerify] = useState(false);
+  const [waInput, setWaInput] = useState("");
+  const [verifyBusy, setVerifyBusy] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+
+  const fetchQr = useCallback(
+    async (wa?: string) => {
+      const qs = new URLSearchParams({ code: bookingCode });
+      if (wa) qs.set("wa", wa);
+      const res = await fetch(`/api/bookings/qr?${qs.toString()}`, { cache: "no-store" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        setNeedsVerify(Boolean(json.needsVerification));
+        setError(json.error ?? "Gagal memuat QR tiket.");
+        setQrDataUrl(null);
+        return;
+      }
+      setNeedsVerify(false);
+      setError(null);
+      if (json.checkedIn) {
+        setQrDataUrl(null);
+        return;
+      }
+      setIsCash(Boolean(json.isCash));
+      setQrDataUrl(json.qrDataUrl ?? null);
+    },
+    [bookingCode]
+  );
 
   useEffect(() => {
     if (isCheckedIn) return;
-
     let cancelled = false;
-    fetch(`/api/bookings/qr?code=${encodeURIComponent(bookingCode)}`, { cache: "no-store" })
-      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
-      .then(({ ok, json }) => {
-        if (cancelled) return;
-        if (!ok || !json.ok) {
-          setError(json.error ?? "Gagal memuat QR tiket.");
-          return;
-        }
-        if (json.checkedIn) {
-          setQrDataUrl(null);
-          return;
-        }
-        setError(null);
-        setIsCash(Boolean(json.isCash));
-        setQrDataUrl(json.qrDataUrl ?? null);
-      })
+    fetchQr()
       .catch(() => {
         if (!cancelled) setError("Gagal menghubungi server QR.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-
     return () => {
       cancelled = true;
     };
-  }, [bookingCode, isCheckedIn]);
+  }, [isCheckedIn, fetchQr]);
+
+  const handleVerifySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (waInput.replace(/\D/g, "").length < 4) return;
+    setVerifyBusy(true);
+    try {
+      await fetchQr(waInput.trim());
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
 
   const handleDownload = () => {
     if (!qrDataUrl) return;
@@ -61,7 +82,7 @@ export function RealBookingQr({
   if (isCheckedIn) {
     const timeLabel = checkedInAtIso ? formatTimeWib(new Date(checkedInAtIso)) : "";
     return (
-      <div className="border-t border-white/10 pt-4 text-center">
+      <div className="pt-2 text-center">
         <p className="text-sm font-extrabold text-emerald-400">
           Sudah check-in{timeLabel ? `, jam ${timeLabel} WIB` : ""}
         </p>
@@ -73,7 +94,7 @@ export function RealBookingQr({
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 pt-1 text-center">
+    <div className="flex flex-col items-center gap-3 text-center">
       <div className="space-y-0.5">
         <p className="text-xs font-extrabold text-white">
           {isCash ? "QR Check-in (Bayar di kasir)" : "QR Check-in"}
@@ -85,6 +106,27 @@ export function RealBookingQr({
 
       {loading ? (
         <div className="h-[240px] w-[240px] animate-pulse rounded-xl bg-white/10" />
+      ) : needsVerify ? (
+        <form onSubmit={handleVerifySubmit} className="w-full space-y-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-left">
+          <p className="text-xs font-semibold leading-relaxed text-amber-200">
+            {error}
+          </p>
+          <input
+            type="tel"
+            inputMode="numeric"
+            placeholder="4 digit terakhir WA (mis. 1234)"
+            value={waInput}
+            onChange={(e) => setWaInput(e.target.value)}
+            className="h-10 w-full rounded-lg border border-white/15 bg-[#0B0F17] px-3 font-mono text-xs text-white outline-none focus:border-[#38BDF8]"
+          />
+          <button
+            type="submit"
+            disabled={verifyBusy || waInput.replace(/\D/g, "").length < 4}
+            className="h-10 w-full cursor-pointer rounded-lg bg-[#38BDF8] text-xs font-extrabold text-[#0B0F17] disabled:opacity-50"
+          >
+            {verifyBusy ? "Memeriksa..." : "Tampilkan QR"}
+          </button>
+        </form>
       ) : error ? (
         <p className="text-xs font-semibold text-rose-400">{error}</p>
       ) : qrDataUrl ? (
@@ -121,7 +163,6 @@ export function RealBookingQr({
         <p className="text-xs text-slate-400">QR akan muncul setelah pembayaran dikonfirmasi.</p>
       )}
 
-      {/* Fullscreen Zoom Modal */}
       {zoomOpen && qrDataUrl && (
         <div
           role="dialog"

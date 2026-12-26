@@ -130,9 +130,17 @@ function BookingTicketContent() {
 
   const booking = bookings.find((b) => b.code === code) ?? fetchedBooking;
   const loadingLookup = !isDemoLocal && Boolean(code) && !booking && lookupDoneCode !== code;
-  const isAlreadyConfirmed =
-    booking?.status === "confirmed" || booking?.status === "checked_in";
-  const paid = paidOverride || Boolean(isAlreadyConfirmed);
+  const isCancelled = booking?.status === "cancelled";
+  const isNoShow = booking?.status === "no_show";
+  const isDone = booking?.status === "done";
+  const isPaidServer = booking?.payment_status === "paid" || paidOverride;
+  const isScheduleExpired = Boolean(
+    booking?.end_at && Date.parse(booking.end_at) <= Date.now()
+  );
+  const showReceiptView = Boolean(
+    booking && (isPaidServer || booking.status === "confirmed" || booking.status === "checked_in" || isDone)
+  );
+  const paid = isPaidServer;
 
   useEffect(() => {
     if (isDemoLocal || !code) return;
@@ -394,14 +402,32 @@ function BookingTicketContent() {
   };
 
   const isExpiredOrCancelled =
-    !paid &&
-    (booking.status === "cancelled" ||
-      booking.status === "no_show" ||
-      remainingPaySec === 0);
+    !showReceiptView &&
+    (isCancelled || isNoShow || isScheduleExpired || remainingPaySec === 0);
+
+  const cancelledTitle = isCancelled
+    ? isPaidServer
+      ? "Dibatalkan (Sudah Bayar)"
+      : "Booking Dibatalkan"
+    : isNoShow
+      ? "Tidak Datang"
+      : isScheduleExpired
+        ? "Kedaluwarsa"
+        : "Waktu Pembayaran Habis";
+
+  const cancelledDesc = isCancelled
+    ? isPaidServer
+      ? "Booking ini dibatalkan oleh admin meskipun pembayaran sudah tercatat. Hubungi kasir untuk bantuan atau proses refund."
+      : "Booking ini telah dibatalkan oleh admin atau pemesan."
+    : isNoShow
+      ? "Jadwal berakhir tanpa check-in di lokasi."
+      : isScheduleExpired
+        ? "Jadwal bermain sudah lewat sehingga tiket tidak lagi aktif."
+        : "Waktu pembayaran 5 menit telah habis. Booking otomatis dibatalkan dan meja dibuka kembali.";
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8 sm:px-6">
-      {!paid ? (
+    <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>
+      {!showReceiptView ? (
         <FadeContent
           effect="mist"
           duration={1.8}
@@ -417,7 +443,7 @@ function BookingTicketContent() {
                 </span>
                 {isExpiredOrCancelled ? (
                   <span className="text-sm font-extrabold text-rose-500">
-                    Booking Dibatalkan
+                    {cancelledTitle}
                   </span>
                 ) : (
                   <div className="flex items-baseline gap-2.5">
@@ -456,8 +482,7 @@ function BookingTicketContent() {
             {isExpiredOrCancelled ? (
               <div className="space-y-4 py-4 text-center">
                 <p className="text-sm font-semibold text-rose-400">
-                  Waktu pembayaran 5 menit telah habis. Booking ini otomatis
-                  dibatalkan dan meja sudah dibuka kembali.
+                  {cancelledDesc}
                 </p>
                 <div className="flex flex-col justify-center gap-2 sm:flex-row">
                   <Link
@@ -561,7 +586,7 @@ function BookingTicketContent() {
           </div>
         </FadeContent>
       ) : (
-        /* Professional Digital Receipt after Payment */
+        /* Professional 2-Column PC Receipt Layout (max 1040px, QR sticky right on PC, top on HP) */
         <FadeContent
           key="receipt"
           effect="mist"
@@ -569,177 +594,202 @@ function BookingTicketContent() {
           ease="power2.out"
           trigger="mount"
         >
-          <div
-            className="overflow-hidden rounded-3xl bg-gradient-to-b from-[#1A2234] via-[#111622] to-[#0B0E16] shadow-2xl backdrop-blur-md"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse 80% 45% at 80% 0%, rgba(56,189,248,0.12), transparent 65%), linear-gradient(to bottom, #1A2234 0%, #111622 45%, #0B0E16 100%)",
-            }}
-          >
-            {/* Receipt Header */}
-            <div className="px-6 pt-5 pb-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-400">
-                  ✓ Pembayaran Lunas
-                </span>
-                <span className="font-mono text-xs text-slate-400">
-                  {paidAt} WIB
-                </span>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8">
+            {/* RIGHT ON PC (STICKY), TOP ON HP: QR or Active Session Panel */}
+            <div className="order-first lg:order-last lg:sticky lg:top-20">
+              <div className="rounded-3xl border border-[#232A38] bg-[#121722] p-5 sm:p-6">
+                {realtimeDisconnected && (
+                  <p className="mb-3 rounded-lg bg-amber-500/15 px-3 py-2 text-center text-xs font-semibold text-amber-200">
+                    Koneksi terputus — menyambung ulang...
+                  </p>
+                )}
+
+                {booking.status === "checked_in" ? (
+                  <SessionCompanionPanel
+                    booking={booking}
+                    stationName={station?.name ?? booking.station_id}
+                  />
+                ) : isScheduleExpired ? (
+                  <div className="py-6 text-center">
+                    <p className="text-sm font-extrabold text-rose-400">Kedaluwarsa</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Jadwal bermain sudah lewat. QR check-in tidak aktif.
+                    </p>
+                  </div>
+                ) : (
+                  <RealBookingQr
+                    bookingCode={booking.code}
+                    isCheckedIn={false}
+                    checkedInAtIso={booking.paid_at ?? booking.start_at}
+                  />
+                )}
+
+                <div className="mt-5 space-y-2 border-t border-white/10 pt-4">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `Tiket Rental.in saya\nKode: ${booking.code}\nMeja: ${station?.name ?? booking.station_id}\nLink struk: ${
+                        typeof window !== "undefined" ? window.location.href : ""
+                      }`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 py-2.5 text-center text-xs font-extrabold text-emerald-300 transition-colors hover:bg-emerald-500/25"
+                  >
+                    Simpan Link ke WhatsApp
+                  </a>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href="/denah"
+                      className="rounded-full bg-[#CFE9FF] py-2.5 text-center text-xs font-extrabold text-[#0B0F17]"
+                    >
+                      Denah
+                    </Link>
+                    <Link
+                      href="/akun"
+                      className="rounded-full border border-white/15 bg-white/5 py-2.5 text-center text-xs font-bold text-white hover:bg-white/10"
+                    >
+                      Riwayat
+                    </Link>
+                  </div>
+                </div>
               </div>
-              <h1 className="font-display mt-3 text-2xl text-white">
-                Struk Resmi Booking Rental.in
-              </h1>
-              <p className="mt-0.5 font-mono text-xs text-slate-400">
-                Order ID: <span className="text-slate-200">{orderId}</span>
-              </p>
-              <div className="mt-4 h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
             </div>
 
-            {/* Receipt Details Table */}
-            <div className="space-y-4 px-6 pt-1 pb-6 text-sm">
-              <div className="grid grid-cols-2 gap-y-3 text-xs">
-                <div>
-                  <p className="text-slate-400">Atas Nama</p>
-                  <p className="mt-0.5 font-bold text-white">
-                    {booking.customer_name || currentUser.nickname}
-                  </p>
-                  {(booking.customer_phone || currentUser.phone || currentUser.email) && (
-                    <p className="text-[11px] font-mono text-slate-400">
-                      {booking.customer_phone || currentUser.phone || currentUser.email}
-                    </p>
-                  )}
-                </div>
-                <div className="text-right">
-                  <p className="text-slate-400">Kode Booking</p>
-                  <p className="mt-0.5 font-mono text-lg font-extrabold tracking-widest text-[#38BDF8]">
-                    {booking.code}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-slate-400">Ruang / Meja</p>
-                  <p className="mt-0.5 font-bold text-white">
-                    {station?.name ?? "Meja Rental.in"}
-                  </p>
-                  <p className="text-[11px] text-slate-400">
-                    {station?.type === "vip"
-                      ? "VIP Room · PS5"
-                      : station?.type === "board"
-                        ? "Meja Board Game"
-                        : "Reguler · PS4"}{" "}
-                    · Lantai {station?.floor ?? 1}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-slate-400">Jam & Durasi</p>
-                  <p className="mt-0.5 font-mono font-bold text-white">
-                    {fmtTime(startDate)}–{fmtTime(endDate)} WIB
-                  </p>
-                  <p className="text-[11px] text-[#38BDF8]">
-                    {matchedPackage
-                      ? `Paket ${matchedPackage.name} · ${formatDurationId(durationMinutes)}`
-                      : formatDurationId(durationMinutes)}
-                  </p>
-                </div>
-
-                <div className="col-span-2">
-                  <p className="text-slate-400">Tanggal</p>
-                  <p className="mt-0.5 font-semibold text-slate-200">
-                    {fmtDate}
-                  </p>
-                </div>
-              </div>
-
-              {/* Metode Pembayaran */}
-              <div className="h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
-              <div className="flex items-center justify-between pt-1 text-xs">
-                <span className="text-slate-400">Metode Pembayaran</span>
-                <div className="flex items-center gap-2">
-                  <div className="flex h-6 items-center rounded bg-white px-1.5">
-                    <Image
-                      src={selectedMethod.logo}
-                      alt={selectedMethod.name}
-                      width={96}
-                      height={36}
-                      unoptimized
-                      className="h-3.5 w-auto object-contain"
-                    />
-                  </div>
-                  <span className="font-bold text-white">
-                    {selectedMethod.name}
+            {/* LEFT ON PC (60%): Receipt details */}
+            <div
+              className="overflow-hidden rounded-3xl border border-[#232A38] bg-[#121722] shadow-2xl"
+              style={{
+                backgroundImage:
+                  "radial-gradient(ellipse 80% 45% at 80% 0%, rgba(56,189,248,0.08), transparent 65%)",
+              }}
+            >
+              {/* Receipt Header */}
+              <div className="px-6 pt-5 pb-4">
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`text-xs font-bold ${
+                      isScheduleExpired
+                        ? "text-rose-400"
+                        : paid
+                          ? "text-emerald-400"
+                          : "text-amber-300"
+                    }`}
+                  >
+                    {isScheduleExpired
+                      ? "Kedaluwarsa"
+                      : paid
+                        ? "✓ Pembayaran Lunas"
+                        : "Belum bayar"}
+                  </span>
+                  <span className="font-mono text-xs text-slate-400">
+                    {paid ? `${paidAt} WIB` : fmtTime(startDate) + " WIB"}
                   </span>
                 </div>
-              </div>
-
-              {/* Rincian Biaya */}
-              <div className="h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
-              <div className="space-y-1.5 pt-1 text-xs">
-                <div className="flex justify-between text-slate-400">
-                  <span>
-                    {matchedPackage
-                      ? `Paket ${matchedPackage.name} (${formatDurationId(durationMinutes)})`
-                      : `Tarif (${formatRupiah(station?.price_per_hour ?? 10000)}/jam × ${formatDurationId(durationMinutes)})`}
-                  </span>
-                  <span className="font-mono text-slate-200">
-                    {formatRupiah(totalPrice)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Biaya Layanan</span>
-                  <span className="font-mono text-slate-200">Rp 0</span>
-                </div>
-                <div className="flex justify-between pt-1.5 text-sm font-extrabold text-white">
-                  <span>Total Dibayar</span>
-                  <span className="font-mono text-[#38BDF8]">
-                    {formatRupiah(totalPrice)}
-                  </span>
-                </div>
-              </div>
-
-              {/* QR Check-in asli (hitam di putih, minimal 240x240px, hilang setelah check-in) */}
-              <div className="h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
-              {realtimeDisconnected && (
-                <p className="rounded-lg bg-amber-500/15 px-3 py-2 text-center text-xs font-semibold text-amber-200">
-                  Koneksi terputus — menyambung ulang...
+                <h1 className="font-display mt-3 text-2xl text-white">
+                  Struk Resmi Booking Rental.in
+                </h1>
+                <p className="mt-0.5 font-mono text-xs text-slate-400">
+                  Order ID: <span className="text-slate-200">{orderId}</span>
                 </p>
-              )}
-              <RealBookingQr
-                bookingCode={booking.code}
-                isCheckedIn={booking.status === "checked_in"}
-                checkedInAtIso={booking.paid_at ?? booking.start_at}
-              />
+                <div className="mt-4 h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
+              </div>
 
-              <SessionCompanionPanel
-                booking={booking}
-                stationName={station?.name ?? booking.station_id}
-              />
+              {/* Receipt Details Table */}
+              <div className="space-y-4 px-6 pt-1 pb-6 text-sm">
+                <div className="grid grid-cols-2 gap-y-3 text-xs">
+                  <div>
+                    <p className="text-slate-400">Atas Nama</p>
+                    <p className="mt-0.5 font-bold text-white">
+                      {booking.customer_name || currentUser.nickname}
+                    </p>
+                    {(booking.customer_phone || currentUser.phone || currentUser.email) && (
+                      <p className="text-[11px] font-mono text-slate-400">
+                        {booking.customer_phone || currentUser.phone || currentUser.email}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <p className="text-slate-400">Kode Booking</p>
+                    <p className="mt-0.5 font-mono text-lg font-extrabold tracking-widest text-[#38BDF8]">
+                      {booking.code}
+                    </p>
+                  </div>
 
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `Tiket Rental.in saya\nKode: ${booking.code}\nMeja: ${station?.name ?? booking.station_id}\nLink struk: ${
-                    typeof window !== "undefined" ? window.location.href : ""
-                  }`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 py-2.5 text-center text-xs font-extrabold text-emerald-300 transition-colors hover:bg-emerald-500/25"
-              >
-                Simpan Link Tiket ke WhatsApp Sendiri
-              </a>
+                  <div>
+                    <p className="text-slate-400">Ruang / Meja</p>
+                    <p className="mt-0.5 font-bold text-white">
+                      {station?.name ?? "Meja Rental.in"}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {station?.type === "vip"
+                        ? "VIP Room · PS5"
+                        : station?.type === "board"
+                          ? "Meja Board Game"
+                          : "Reguler · PS4"}{" "}
+                      · Lantai {station?.floor ?? 1}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-slate-400">Jam &amp; Durasi</p>
+                    <p className="mt-0.5 font-mono font-bold text-white">
+                      {fmtTime(startDate)}–{fmtTime(endDate)} WIB
+                    </p>
+                    <p className="text-[11px] text-[#38BDF8]">
+                      {matchedPackage
+                        ? `Paket ${matchedPackage.name} · ${formatDurationId(durationMinutes)}`
+                        : formatDurationId(durationMinutes)}
+                    </p>
+                  </div>
 
-              <div className="flex flex-col gap-2 pt-2 sm:flex-row">
-                <Link
-                  href="/denah"
-                  className="flex-1 rounded-full bg-[#CFE9FF] py-3 text-center text-sm font-extrabold text-[#0B0F17]"
-                >
-                  Kembali ke Denah
-                </Link>
-                <Link
-                  href="/akun"
-                  className="flex-1 rounded-full border border-white/15 bg-white/5 py-3 text-center text-sm font-bold text-white hover:bg-white/10"
-                >
-                  Lihat Riwayat Akun
-                </Link>
+                  <div className="col-span-2">
+                    <p className="text-slate-400">Tanggal</p>
+                    <p className="mt-0.5 font-semibold text-slate-200">{fmtDate}</p>
+                  </div>
+                </div>
+
+                {/* Metode Pembayaran */}
+                <div className="h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
+                <div className="flex items-center justify-between pt-1 text-xs">
+                  <span className="text-slate-400">Metode Pembayaran</span>
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-6 items-center rounded bg-white px-1.5">
+                      <Image
+                        src={selectedMethod.logo}
+                        alt={selectedMethod.name}
+                        width={96}
+                        height={36}
+                        unoptimized
+                        className="h-3.5 w-auto object-contain"
+                      />
+                    </div>
+                    <span className="font-bold text-white">{selectedMethod.name}</span>
+                  </div>
+                </div>
+
+                {/* Rincian Biaya */}
+                <div className="h-px bg-gradient-to-r from-transparent via-white/12 to-transparent" />
+                <div className="space-y-1.5 pt-1 text-xs">
+                  <div className="flex justify-between text-slate-400">
+                    <span>
+                      {matchedPackage
+                        ? `Paket ${matchedPackage.name} (${formatDurationId(durationMinutes)})`
+                        : `Tarif (${formatRupiah(station?.price_per_hour ?? 10000)}/jam × ${formatDurationId(durationMinutes)})`}
+                    </span>
+                    <span className="font-mono text-slate-200">
+                      {formatRupiah(totalPrice)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Biaya Layanan</span>
+                    <span className="font-mono text-slate-200">Rp 0</span>
+                  </div>
+                  <div className="flex justify-between pt-1.5 text-sm font-extrabold text-white">
+                    <span>{paid ? "Total Dibayar" : "Total Tagihan"}</span>
+                    <span className={`font-mono ${paid ? "text-[#38BDF8]" : "text-rose-400"}`}>
+                      {formatRupiah(totalPrice)}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

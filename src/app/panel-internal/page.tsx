@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminShell, type AdminSection } from "@/components/admin/AdminShell";
 import { AdminQrScanner } from "@/components/admin/AdminQrScanner";
+import {
+  BookingNotchCard,
+  CancelReasonModal,
+  ZoneFolderCard,
+  type ZoneKey,
+} from "@/components/admin/AdminReferencePrimitives";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   IconCrown,
@@ -205,6 +211,16 @@ export default function InternalAdminPage() {
   // Denah selection & move state
   const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
   const [moveTargetId, setMoveTargetId] = useState<string>("");
+
+  // Reference "Hari Ini" filters & booking detail / cancel modal
+  const [adminSearch, setAdminSearch] = useState("");
+  const [dashStatusFilter, setDashStatusFilter] = useState<string>("all");
+  const [dashZoneFilter, setDashZoneFilter] = useState<ZoneKey | "all">("all");
+  const [dashDayOffset, setDashDayOffset] = useState<number>(0);
+  const [dashPayFilter, setDashPayFilter] = useState<string>("all");
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<AdminBooking | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
 
   // Tal.Food active status tab
   const [foodTab, setFoodTab] = useState<FoodTabKey>("diterima");
@@ -1111,6 +1127,10 @@ export default function InternalAdminPage() {
     <AdminShell
       displayName={displayName}
       active={section}
+      searchValue={adminSearch}
+      onSearchChange={setAdminSearch}
+      soundEnabled={soundEnabled}
+      onToggleSound={() => setSoundEnabled((v) => !v)}
       badges={{
         dashboard: needActionItems.length,
         pesanan: activeFoodCountTab,
@@ -1119,15 +1139,128 @@ export default function InternalAdminPage() {
         setSection(s);
         setActionMsg(null);
         if (s !== "denah") setSelectedStationId(null);
+        if (s !== "dashboard") setSelectedBookingId(null);
         void loadData(s === "log" ? "logs" : "dashboard");
       }}
       onLogout={handleLogout}
       detailPanel={
         section === "denah" && selectedStationState
           ? renderStationDetailContent(selectedStationState)
-          : undefined
+          : section === "dashboard" && selectedBookingId
+            ? (() => {
+                const sb = bookings.find((x) => x.id === selectedBookingId);
+                if (!sb) return undefined;
+                return (
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-[11px] font-bold text-[#38BDF8]">{sb.code}</p>
+                        <h2 className="font-mono text-lg font-bold text-white">{sb.customer_name}</h2>
+                        <p className="text-xs text-[#8B93A3]">
+                          {sb.station_name} · {formatTimeJkt(sb.start_at)}–{formatTimeJkt(sb.end_at)} WIB
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBookingId(null)}
+                        className="cursor-pointer rounded-lg bg-[#171E2C] px-2.5 py-1 text-xs font-bold text-[#8B93A3] hover:text-white"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                    <div className="space-y-1.5 rounded-xl border border-[#232A38] bg-[#0B0F17] p-3 text-xs">
+                      <p className="flex justify-between">
+                        <span className="text-[#8B93A3]">WhatsApp</span>
+                        <span className="font-mono text-white">{sb.customer_phone ?? "—"}</span>
+                      </p>
+                      <p className="flex justify-between">
+                        <span className="text-[#8B93A3]">Pembayaran</span>
+                        <span className={sb.payment_status === "paid" ? "font-bold text-[#34D399]" : "font-bold text-[#F87171]"}>
+                          {sb.payment_status === "paid" ? "Lunas" : "Belum bayar"}
+                        </span>
+                      </p>
+                      <p className="flex justify-between">
+                        <span className="text-[#8B93A3]">Total</span>
+                        <span className="font-mono font-bold text-white">{formatRupiah(sb.amount_idr)}</span>
+                      </p>
+                      <p className="flex justify-between">
+                        <span className="text-[#8B93A3]">Status</span>
+                        <span className="font-bold text-white">{sb.status}</span>
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      {sb.payment_status !== "paid" && sb.status !== "cancelled" && (
+                        <button
+                          type="button"
+                          onClick={() => void handleBookingAction(sb.id, "mark_paid")}
+                          className="h-10 w-full cursor-pointer rounded-full bg-[#FFD60A] text-xs font-extrabold text-[#0B0F17]"
+                        >
+                          Terima bayar
+                        </button>
+                      )}
+                      {sb.status === "confirmed" && sb.payment_status === "paid" && (
+                        <button
+                          type="button"
+                          onClick={() => void handleBookingAction(sb.id, "checkin")}
+                          className="h-10 w-full cursor-pointer rounded-full bg-[#CFE8FF] text-xs font-extrabold text-[#0B0F17]"
+                        >
+                          Check-in sekarang
+                        </button>
+                      )}
+                      {(sb.status === "checked_in" || sb.status === "confirmed") && (
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleBookingAction(sb.id, "extend", { extraMinutes: 30 })}
+                            className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#171E2C] text-xs font-bold text-[#CFE8FF]"
+                          >
+                            +30 mnt
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleBookingAction(sb.id, "extend", { extraMinutes: 60 })}
+                            className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#171E2C] text-xs font-bold text-[#CFE8FF]"
+                          >
+                            +1 jam
+                          </button>
+                        </div>
+                      )}
+                      {sb.status !== "cancelled" && sb.status !== "done" && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelTarget(sb)}
+                          className="h-9 w-full cursor-pointer rounded-full border border-[#F87171]/35 bg-[#F87171]/10 text-xs font-bold text-[#F87171]"
+                        >
+                          Batalkan booking
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()
+            : undefined
       }
     >
+      {/* Cancel Reason Modal Popup (replaces window.prompt) */}
+      <CancelReasonModal
+        open={Boolean(cancelTarget)}
+        bookingCode={cancelTarget?.code ?? ""}
+        customerName={cancelTarget?.customer_name ?? ""}
+        busy={cancelBusy}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={async (reason) => {
+          if (!cancelTarget) return;
+          setCancelBusy(true);
+          try {
+            await handleBookingAction(cancelTarget.id, "cancel", { reason });
+            setCancelTarget(null);
+            setSelectedBookingId(null);
+          } finally {
+            setCancelBusy(false);
+          }
+        }}
+      />
+
       {/* Offline notice (shown ONLY when disconnected — no "Live" dot) */}
       {realtimeDisconnected && (
         <div className="mb-4 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs font-bold text-amber-200">
@@ -1255,193 +1388,278 @@ export default function InternalAdminPage() {
         </div>
       )}
 
-      {/* 1. DASHBOARD */}
-      {section === "dashboard" && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="font-display text-2xl font-extrabold">Dashboard Operasional</h1>
-              <p className="text-xs text-slate-400">
-                Waktu server: {formatTimeJkt(serverNowMs)} WIB · {todayJkt || "Hari ini"}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSoundEnabled((v) => !v)}
-                className="cursor-pointer rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
+      {/* Mobile bottom sheet for Hari Ini booking detail */}
+      {section === "dashboard" &&
+        selectedBookingId &&
+        (() => {
+          const sb = bookings.find((x) => x.id === selectedBookingId);
+          if (!sb) return null;
+          return (
+            <div
+              className="fixed inset-0 z-[70] flex items-end bg-black/70 xl:hidden"
+              onClick={() => setSelectedBookingId(null)}
+            >
+              <div
+                className="max-h-[82dvh] w-full space-y-4 overflow-y-auto rounded-t-3xl border-t border-[#232A38] bg-[#121722] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+                onClick={(e) => e.stopPropagation()}
               >
-                {soundEnabled ? "Bunyi: Nyala" : "Bunyi: Mati"}
-              </button>
-              <button
-                type="button"
-                onClick={() => void loadData("dashboard")}
-                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#232A38] bg-[#121722] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5"
-              >
-                <IconRefresh size={14} className={refreshing ? "animate-spin" : ""} />
-                <span>Segarkan</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Compact clickable stats strip */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <button
-              type="button"
-              onClick={() => setSection("denah")}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#232A38] bg-[#121722] px-3.5 py-2.5 text-left transition-colors hover:border-[#38BDF8]/50"
-            >
-              <span className="text-[11px] font-bold text-slate-400">Meja Main</span>
-              <span className="font-mono text-sm font-extrabold text-[#38BDF8]">
-                {playingNow.length}/{stats.totalStations}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSection("booking")}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#232A38] bg-[#121722] px-3.5 py-2.5 text-left transition-colors hover:border-white/30"
-            >
-              <span className="text-[11px] font-bold text-slate-400">Booking Hari Ini</span>
-              <span className="font-mono text-sm font-extrabold text-white">
-                {stats.todayBookingsCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSection("pesanan")}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#232A38] bg-[#121722] px-3.5 py-2.5 text-left transition-colors hover:border-[#FFD60A]/50"
-            >
-              <span className="text-[11px] font-bold text-slate-400">Tal.Food Aktif</span>
-              <span className="font-mono text-sm font-extrabold text-[#FFD60A]">
-                {activeFoodCountTab}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSection("laporan")}
-              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#232A38] bg-[#121722] px-3.5 py-2.5 text-left transition-colors hover:border-emerald-400/50"
-            >
-              <span className="text-[11px] font-bold text-slate-400">Omzet Hari Ini</span>
-              <span className="font-mono text-sm font-extrabold text-emerald-400">
-                {formatRupiah(stats.psRevenueToday + stats.foodRevenueToday)}
-              </span>
-            </button>
-          </div>
-
-          {/* Perlu Tindakan */}
-          <section className="rounded-2xl border border-[#232A38] bg-[#121722] p-4 sm:p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-white">Perlu Tindakan</h2>
-              <span className="rounded-full bg-[#FFD60A]/15 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-[#FFD60A]">
-                {needActionItems.length}
-              </span>
-            </div>
-
-            {needActionItems.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-white/10 py-6 text-center text-xs font-medium text-slate-400">
-                Tidak ada yang perlu dikerjakan
-              </p>
-            ) : (
-              <div className="divide-y divide-white/[0.06]">
-                {needActionItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-white/15" />
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-[11px] font-bold text-[#38BDF8]">{sb.code}</p>
+                    <h2 className="font-mono text-lg font-bold text-white">{sb.customer_name}</h2>
+                    <p className="text-xs text-[#8B93A3]">
+                      {sb.station_name} · {formatTimeJkt(sb.start_at)}–{formatTimeJkt(sb.end_at)} WIB
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBookingId(null)}
+                    className="rounded-lg bg-[#171E2C] px-2.5 py-1 text-xs font-bold text-[#8B93A3]"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${item.tagClass}`}>
-                          {item.tag}
-                        </span>
-                        <p className="truncate text-xs font-extrabold text-white">
-                          {item.title}
-                        </p>
-                      </div>
-                      <p className="mt-1 text-[11px] text-slate-400">{item.subtitle}</p>
-                    </div>
+                    Tutup
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {sb.payment_status !== "paid" && sb.status !== "cancelled" && (
                     <button
                       type="button"
-                      onClick={item.onClick}
-                      className="shrink-0 cursor-pointer rounded-xl bg-[#FFD60A] px-3.5 py-2 text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-95"
+                      onClick={() => void handleBookingAction(sb.id, "mark_paid")}
+                      className="h-11 w-full rounded-full bg-[#FFD60A] text-xs font-extrabold text-[#0B0F17]"
                     >
-                      {item.cta}
+                      Terima bayar
                     </button>
-                  </div>
-                ))}
+                  )}
+                  {sb.status === "confirmed" && sb.payment_status === "paid" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleBookingAction(sb.id, "checkin")}
+                      className="h-11 w-full rounded-full bg-[#CFE8FF] text-xs font-extrabold text-[#0B0F17]"
+                    >
+                      Check-in sekarang
+                    </button>
+                  )}
+                  {sb.status !== "cancelled" && sb.status !== "done" && (
+                    <button
+                      type="button"
+                      onClick={() => setCancelTarget(sb)}
+                      className="h-10 w-full rounded-full border border-[#F87171]/35 bg-[#F87171]/10 text-xs font-bold text-[#F87171]"
+                    >
+                      Batalkan booking
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
-          </section>
+            </div>
+          );
+        })()}
 
-          {/* 2-col: Sedang Bermain & Booking Berikutnya */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section className="rounded-2xl border border-[#232A38] bg-[#121722] p-4 sm:p-5">
-              <h2 className="mb-3 text-sm font-extrabold text-white">Sedang Bermain</h2>
-              {playingNow.length === 0 ? (
-                <p className="py-5 text-center text-xs text-slate-400">
-                  Belum ada meja yang sedang dimainkan.
-                </p>
-              ) : (
-                <div className="divide-y divide-white/[0.06]">
-                  {playingNow.map((st) => (
-                    <div key={st.station.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <div>
-                        <p className="text-xs font-extrabold text-white">
-                          {st.station.name} · {st.activeBooking?.customer_name}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          Sampai {formatTimeJkt(st.activeBooking?.end_at)} WIB
-                        </p>
-                      </div>
-                      <span
-                        className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-extrabold ${
-                          st.kind === "hampir_habis"
-                            ? "bg-rose-500/20 text-rose-300"
-                            : "bg-[#38BDF8]/15 text-[#7FE3FF]"
-                        }`}
-                      >
-                        Sisa {formatMinutesRemaining(st.activeBooking!.end_ms, serverNowMs)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+      {/* 1. HARI INI (1:1 Reference Structure: Title + Pill Filters -> Folder 3 -> Booking Grid 4/row) */}
+      {section === "dashboard" &&
+        (() => {
+          const baseDateStr = todayJkt || getDateJkt(serverNowMs);
+          const baseMs = Date.parse(`${baseDateStr}T12:00:00+07:00`);
+          const targetDateKey = getDateJkt(baseMs + dashDayOffset * 86400000);
+          const dayLabels = ["Hari ini", "Besok", "Lusa", "+3 Hari"];
 
-            <section className="rounded-2xl border border-[#232A38] bg-[#121722] p-4 sm:p-5">
-              <h2 className="mb-3 text-sm font-extrabold text-white">Booking Berikutnya</h2>
-              {upcomingBookings.length === 0 ? (
-                <p className="py-5 text-center text-xs text-slate-400">
-                  Belum ada jadwal booking mendatang.
-                </p>
-              ) : (
-                <div className="divide-y divide-white/[0.06]">
-                  {upcomingBookings.map((b) => (
-                    <div key={b.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-extrabold text-white">
-                          {b.station_name} · {b.customer_name}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          {formatShortDate(b.start_at)} · {formatTimeJkt(b.start_at)}–{formatTimeJkt(b.end_at)} WIB
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
-                          b.payment_status === "paid"
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "bg-amber-500/15 text-amber-300"
-                        }`}
-                      >
-                        {b.payment_status === "paid" ? "Lunas" : "Belum bayar"}
-                      </span>
-                    </div>
-                  ))}
+          const foodBookingCodes = new Set(
+            foodOrders
+              .filter((f) => f.status !== "sampai" && f.status !== "cancelled" && f.booking_code)
+              .map((f) => String(f.booking_code).toUpperCase())
+          );
+
+          const filteredDashBookings = bookings
+            .filter((b) => {
+              if (b.status === "cancelled" || b.status === "done" || b.status === "no_show") return false;
+              const bDate = getDateJkt(b.start_at || b.created_at);
+              if (bDate !== targetDateKey) return false;
+              if (dashZoneFilter !== "all") {
+                const st = stations.find((x) => x.id === b.station_id);
+                if (getStationGroup(String(st?.name ?? b.station_name ?? ""), st?.type) !== dashZoneFilter) {
+                  return false;
+                }
+              }
+              if (dashStatusFilter === "playing" && b.status !== "checked_in") return false;
+              if (dashStatusFilter === "upcoming" && b.status === "checked_in") return false;
+              if (dashStatusFilter === "unpaid" && b.payment_status === "paid") return false;
+              if (dashPayFilter === "paid" && b.payment_status !== "paid") return false;
+              if (dashPayFilter === "unpaid" && b.payment_status === "paid") return false;
+              const q = adminSearch.trim().toLowerCase();
+              if (q) {
+                const hay = `${b.customer_name} ${b.code} ${b.station_name ?? ""} ${b.customer_phone ?? ""}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+              }
+              return true;
+            })
+            .sort((a, b) => a.start_ms - b.start_ms);
+
+          const zoneCovers: Record<ZoneKey, string> = {
+            "VIP Room": "/food/shops/official-rentalin-480.webp",
+            PS4: "/covers/gta-vi.webp",
+            "Meja Board": "/covers/fc-25.webp",
+          };
+
+          return (
+            <div className="space-y-7">
+              {/* Row 1: Page title + Pill filters */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="font-display text-[28px] font-bold leading-tight text-white">
+                  Hari Ini
+                </h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Filter status"
+                    value={dashStatusFilter}
+                    onChange={(e) => setDashStatusFilter(e.target.value)}
+                    className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#121722] px-3.5 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
+                  >
+                    <option value="all">Status: Semua</option>
+                    <option value="playing">Sedang main</option>
+                    <option value="upcoming">Akan datang</option>
+                    <option value="unpaid">Perlu tindakan</option>
+                  </select>
+
+                  <select
+                    aria-label="Filter zona"
+                    value={dashZoneFilter}
+                    onChange={(e) => setDashZoneFilter(e.target.value as ZoneKey | "all")}
+                    className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#121722] px-3.5 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
+                  >
+                    <option value="all">Zona: Semua</option>
+                    <option value="VIP Room">VIP Room</option>
+                    <option value="PS4">PS4</option>
+                    <option value="Meja Board">Meja Board</option>
+                  </select>
+
+                  <select
+                    aria-label="Filter tanggal"
+                    value={dashDayOffset}
+                    onChange={(e) => setDashDayOffset(Number(e.target.value))}
+                    className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#121722] px-3.5 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
+                  >
+                    {dayLabels.map((lbl, idx) => (
+                      <option key={lbl} value={idx}>
+                        Tanggal: {lbl}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Filter bayar"
+                    value={dashPayFilter}
+                    onChange={(e) => setDashPayFilter(e.target.value)}
+                    className="h-9 cursor-pointer rounded-full border border-[#232A38] bg-[#121722] px-3.5 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
+                  >
+                    <option value="all">Bayar: Semua</option>
+                    <option value="paid">Lunas</option>
+                    <option value="unpaid">Belum bayar</option>
+                  </select>
                 </div>
-              )}
-            </section>
-          </div>
-        </div>
-      )}
+              </div>
+
+              {/* Row 2: Folders (3 SVG curved-tab folders + 1 dashed "Walk-in baru") */}
+              <section className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[18px] font-bold text-white">Folder</h2>
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#171E2C] px-1.5 font-mono text-[11px] font-bold text-[#8B93A3]">
+                    3
+                  </span>
+                </div>
+
+                <div className="no-scrollbar flex items-stretch gap-4 overflow-x-auto pb-1">
+                  {groupedStations.map((group) => {
+                    const occupiedItems = group.items.filter(
+                      (s) => s.kind === "dimainkan" || s.kind === "hampir_habis"
+                    );
+                    const avatars = occupiedItems
+                      .map((s) => s.activeBooking?.customer_name ?? "")
+                      .filter(Boolean);
+                    return (
+                      <ZoneFolderCard
+                        key={group.title}
+                        zone={group.title}
+                        occupied={occupiedItems.length}
+                        total={group.items.length}
+                        avatars={avatars}
+                        active={dashZoneFilter === group.title}
+                        onClick={() =>
+                          setDashZoneFilter((prev) =>
+                            prev === group.title ? "all" : group.title
+                          )
+                        }
+                      />
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => setSection("denah")}
+                    className="flex h-[135px] w-[170px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-[#232A38] bg-[#121722]/40 text-xs font-bold text-[#8B93A3] transition-colors hover:border-[#38BDF8]/60 hover:text-white"
+                  >
+                    <span className="text-xl leading-none">+</span>
+                    <span>Walk-in baru</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* Row 3: Bookings (4 cards/row, 208x155px notched SVG cards) */}
+              <section className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[18px] font-bold text-white">Booking</h2>
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#171E2C] px-1.5 font-mono text-[11px] font-bold text-[#8B93A3]">
+                    {filteredDashBookings.length}
+                  </span>
+                </div>
+
+                {filteredDashBookings.length === 0 ? (
+                  <div className="flex h-[155px] max-w-[230px] flex-col items-center justify-center rounded-[18px] border border-dashed border-[#232A38] bg-[#121722]/40 p-4 text-center">
+                    <p className="text-xs font-bold text-[#8B93A3]">Belum ada booking</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {filteredDashBookings.map((b) => {
+                      const st = stations.find((x) => x.id === b.station_id);
+                      const zone = getStationGroup(String(st?.name ?? b.station_name ?? ""), st?.type);
+                      const isPlaying = b.status === "checked_in" && b.end_ms > serverNowMs;
+                      const isPaid = b.payment_status === "paid";
+                      const isLate = !isPlaying && b.start_ms < serverNowMs - 15 * 60 * 1000 && b.end_ms > serverNowMs;
+
+                      const statusLabel = isPlaying
+                        ? "Sedang main"
+                        : isLate
+                          ? "Terlambat"
+                          : isPaid
+                            ? "Lunas"
+                            : "Belum bayar";
+                      const statusColor: "blue" | "yellow" | "green" | "red" = isPlaying
+                        ? "blue"
+                        : isLate || !isPaid
+                          ? "red"
+                          : "green";
+
+                      return (
+                        <BookingNotchCard
+                          key={b.id}
+                          timeLabel={`${formatTimeJkt(b.start_at)}-${formatTimeJkt(b.end_at)}`}
+                          statusLabel={statusLabel}
+                          statusColor={statusColor}
+                          customerName={b.customer_name || "Tamu"}
+                          stationName={b.station_name || "Meja"}
+                          isPaid={isPaid}
+                          amountIdr={b.amount_idr}
+                          hasFood={foodBookingCodes.has(b.code.toUpperCase())}
+                          coverSrc={zoneCovers[zone]}
+                          onClick={() => setSelectedBookingId(b.id)}
+                          onMenuClick={() => setSelectedBookingId(b.id)}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
+          );
+        })()}
 
       {/* 2. DENAH LIVE */}
       {section === "denah" && (
@@ -1815,12 +2033,8 @@ export default function InternalAdminPage() {
                         {b.status !== "cancelled" && b.status !== "done" && b.status !== "no_show" && (
                           <button
                             type="button"
-                            onClick={() => {
-                              const r = window.prompt("Alasan pembatalan:");
-                              if (r?.trim())
-                                void handleBookingAction(b.id, "cancel", { reason: r.trim() });
-                            }}
-                            className="cursor-pointer rounded-lg bg-rose-500/20 px-2.5 py-1 text-[10px] font-bold text-rose-300"
+                            onClick={() => setCancelTarget(b)}
+                            className="cursor-pointer rounded-lg bg-[#F87171]/15 px-2.5 py-1 text-[10px] font-bold text-[#F87171]"
                           >
                             Batal
                           </button>

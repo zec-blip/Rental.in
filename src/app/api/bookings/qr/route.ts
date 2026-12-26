@@ -7,6 +7,10 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
+function normalizeDigits(raw: string): string {
+  return raw.replace(/\D/g, "");
+}
+
 export async function GET(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
@@ -16,6 +20,7 @@ export async function GET(request: NextRequest) {
   }
 
   const rawCode = request.nextUrl.searchParams.get("code")?.trim().toUpperCase();
+  const waVerify = request.nextUrl.searchParams.get("wa")?.trim() ?? "";
   if (!rawCode || rawCode.length < 4 || rawCode.length > 24) {
     return NextResponse.json({ ok: false, error: "Kode booking tidak valid." }, { status: 400 });
   }
@@ -34,7 +39,9 @@ export async function GET(request: NextRequest) {
 
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, code, status, payment_status, payment_method, during, user_id, guest_token, paid_at")
+    .select(
+      "id, code, status, payment_status, payment_method, during, user_id, guest_token, paid_at, customer_phone"
+    )
     .eq("code", rawCode)
     .maybeSingle();
 
@@ -42,11 +49,41 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Booking tidak ditemukan." }, { status: 404 });
   }
 
-  const owns =
-    (user && booking.user_id === user.id) ||
-    (guestToken && booking.guest_token === guestToken);
+  // Ownership check (never bypass!): owner user, matching guest cookie, admin session, or matching WA last-4 digits
+  let owns =
+    Boolean(user && booking.user_id && booking.user_id === user.id) ||
+    Boolean(guestToken && booking.guest_token && booking.guest_token === guestToken);
+
+  if (!owns && user) {
+    const { data: prof } = await admin
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (prof?.role === "admin") owns = true;
+  }
+
+  if (!owns && waVerify) {
+    const bookingDigits = normalizeDigits(String(booking.customer_phone ?? ""));
+    const inputDigits = normalizeDigits(waVerify);
+    if (
+      inputDigits.length >= 4 &&
+      bookingDigits.length >= 4 &&
+      (bookingDigits.endsWith(inputDigits) || bookingDigits === inputDigits)
+    ) {
+      owns = true;
+    }
+  }
+
   if (!owns) {
-    return NextResponse.json({ ok: false, error: "Tidak memiliki akses ke tiket ini." }, { status: 403 });
+    return NextResponse.json(
+      {
+        ok: false,
+        needsVerification: true,
+        error: "Sesi browser tidak cocok. Verifikasi 4 digit terakhir nomor WhatsApp pemesan untuk menampilkan QR.",
+      },
+      { status: 403 }
+    );
   }
 
   if (booking.status === "checked_in") {
@@ -65,6 +102,15 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  const range = parsePgRange(booking.during as string | null);
+  if (range && Date.parse(range.end_at) <= Date.now()) {
+    return NextResponse.json({
+      ok: false,
+      expired: true,
+      error: "Jadwal booking sudah lewat (kedaluwarsa).",
+    });
+  }
+
   const isEligibleForQr =
     booking.payment_status === "paid" ||
     booking.status === "confirmed" ||
@@ -80,13 +126,11 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const range = parsePgRange(booking.during as string | null);
   const endSec = range
     ? Math.floor(Date.parse(range.end_at) / 1000) + 3600
     : Math.floor(Date.now() / 1000) + 24 * 3600;
   const expirySec = Math.max(Math.floor(Date.now() / 1000) + 3600, endSec);
 
-  // Reuse existing persistent QR token from DB so it NEVER changes until used or cancelled
   let token: string | null = null;
   try {
     const { data: existing } = await admin
@@ -105,7 +149,7 @@ export async function GET(request: NextRequest) {
       token = existing.token;
     }
   } catch {
-    // Column `token` may not exist yet before migration 0012
+    // ignore
   }
 
   if (!token) {
@@ -115,8 +159,6 @@ export async function GET(request: NextRequest) {
       e: expirySec,
     });
     token = generated.token;
-
-    // Best-effort persist into qr_tokens (requires migration 0012 for `token` column)
     await admin
       .from("qr_tokens")
       .upsert({
