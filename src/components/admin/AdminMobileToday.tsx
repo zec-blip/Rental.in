@@ -13,7 +13,7 @@ import { formatRupiah } from "@/lib/domain/codes";
 import { formatTimeJkt, getBookingDisplayStatus } from "@/lib/admin/normalize";
 import { Kosi } from "@/components/ui/Kosi";
 import { press, sheet, slide } from "@/lib/admin/motion";
-import type { ZoneKey } from "@/components/admin/AdminReferencePrimitives";
+import { ZoneFolderCard, type ZoneKey } from "@/components/admin/AdminReferencePrimitives";
 
 export interface MobileTodayBooking {
   id: string;
@@ -289,26 +289,23 @@ export function AdminMobileToday({
           </section>
         )}
 
-        {/* B.6 Horizontal Snap Folders (150px wide) */}
+        {/* B.6 Horizontal Snap SVG Tabbed Folders with peeking hardware cutouts */}
         <section className="space-y-2.5">
           <h2 className="text-[18px] font-extrabold text-white">Zona</h2>
-          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pt-6 pb-2">
             {zones.map((z) => {
               const isSelected = zoneFilter === z.zone;
               return (
-                <motion.button
-                  key={z.zone}
-                  type="button"
-                  {...press}
-                  onClick={() => onChangeZoneFilter(isSelected ? "all" : z.zone)}
-                  style={{ backgroundColor: isSelected ? z.tab : z.body }}
-                  className="w-[150px] shrink-0 snap-start cursor-pointer rounded-[18px] p-4 text-left"
-                >
-                  <p className="font-mono text-[13px] font-bold text-white">{z.zone}</p>
-                  <p className="mt-2 font-mono text-[12px] text-[#CFE8FF]">
-                    {z.occupied}/{z.total} terpakai
-                  </p>
-                </motion.button>
+                <div key={z.zone} className="shrink-0 snap-start">
+                  <ZoneFolderCard
+                    zone={z.zone}
+                    occupied={z.occupied}
+                    total={z.total}
+                    active={isSelected}
+                    compact
+                    onClick={() => onChangeZoneFilter(isSelected ? "all" : z.zone)}
+                  />
+                </div>
               );
             })}
           </div>

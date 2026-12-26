@@ -1890,7 +1890,7 @@ export default function InternalAdminPage() {
                   </span>
                 </div>
 
-                <div className="no-scrollbar flex items-stretch gap-4 overflow-x-auto pb-1">
+                <div className="no-scrollbar flex items-stretch gap-4 overflow-x-auto pt-6 pb-2">
                   {groupedStations.map((group) => {
                     const occupiedItems = group.items.filter(
                       (s) => s.kind === "dimainkan" || s.kind === "hampir_habis"
@@ -1918,7 +1918,7 @@ export default function InternalAdminPage() {
                   <button
                     type="button"
                     onClick={() => setSection("denah")}
-                    className="flex h-[135px] w-[170px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-[#232A38] bg-[#121722]/40 text-xs font-bold text-[#8B93A3] transition-colors hover:border-[#38BDF8]/60 hover:text-white"
+                    className="flex h-[144px] w-[170px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-[#232A38] bg-[#121722]/40 text-xs font-bold text-[#8B93A3] transition-colors hover:border-[#38BDF8]/60 hover:text-white"
                   >
                     <span className="text-xl leading-none">+</span>
                     <span>Walk-in baru</span>

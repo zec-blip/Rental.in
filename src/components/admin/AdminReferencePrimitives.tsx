@@ -1,122 +1,182 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
 import { formatRupiah } from "@/lib/domain/codes";
+import { adminSpring, jelly } from "@/lib/admin/motion";
 
 export type ZoneKey = "VIP Room" | "PS4" | "Meja Board";
 
-const ZONE_PALETTE: Record<ZoneKey, { body: string; tab: string; accent: string }> = {
-  "VIP Room": { body: "#2A2142", tab: "#3A2E5C", accent: "#C4B5FD" },
-  PS4: { body: "#14283A", tab: "#1E3A55", accent: "#38BDF8" },
-  "Meja Board": { body: "#33290F", tab: "#4A3B12", accent: "#FFD60A" },
+const ZONE_PALETTE: Record<
+  ZoneKey,
+  { body: string; tab: string; accent: string; image: string; imgClass: string }
+> = {
+  "VIP Room": {
+    body: "#2A2142",
+    tab: "#3A2E5C",
+    accent: "#C4B5FD",
+    image: "/admin/zones/ps5.webp",
+    imgClass: "h-[96px] w-auto",
+  },
+  PS4: {
+    body: "#14283A",
+    tab: "#1E3A55",
+    accent: "#38BDF8",
+    image: "/admin/zones/ps4.webp",
+    imgClass: "h-[60px] w-auto",
+  },
+  "Meja Board": {
+    body: "#33290F",
+    tab: "#4A3B12",
+    accent: "#FFD60A",
+    image: "/admin/zones/board.webp",
+    imgClass: "h-[64px] w-auto",
+  },
 };
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
 
 export function ZoneFolderCard({
   zone,
   occupied,
   total,
-  avatars,
   active,
+  compact = false,
   onClick,
 }: {
   zone: ZoneKey;
   occupied: number;
   total: number;
-  avatars: string[];
+  avatars?: string[];
   active: boolean;
+  compact?: boolean;
   onClick: () => void;
 }) {
   const palette = ZONE_PALETTE[zone];
-  const shown = avatars.slice(0, 3);
-  const extra = Math.max(0, avatars.length - shown.length);
+  const [pulseId, setPulseId] = useState(0);
+  const ratio = total > 0 ? Math.min(100, Math.round((occupied / total) * 100)) : 0;
 
   return (
-    <button
+    <motion.button
       type="button"
-      onClick={onClick}
-      className={`group relative h-[135px] w-[215px] shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left outline-none ring-0 transition-transform duration-150 ${
-        active ? "-translate-y-1" : "hover:-translate-y-0.5 active:translate-y-0"
+      whileTap={{ scale: 0.95 }}
+      transition={adminSpring.press}
+      onClick={() => {
+        setPulseId((n) => n + 1);
+        onClick();
+      }}
+      className={`group relative shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left outline-none ring-0 focus:outline-none focus-visible:outline-none ${
+        compact ? "h-[126px] w-[176px]" : "h-[144px] w-[230px]"
       }`}
     >
-      {/* Exact SVG curved-tab folder with back peeking layer (ZERO border/outline/ring) */}
+      {/* Layer 1: SVG Back Folder Tab (behind peeking image) */}
       <svg
         viewBox="0 0 215 135"
-        className="absolute inset-0 h-full w-full"
+        className="pointer-events-none absolute inset-0 h-full w-full"
         fill="none"
         aria-hidden="true"
       >
-        {/* Back layer peeking tab */}
         <path
           d="M16 4 C16 1.8 17.8 0 20 0 H74 C82 0 86 10 94 10 H197 C206 10 213 17 213 26 V119 C213 127.8 205.8 135 197 135 H18 C9.2 135 2 127.8 2 119 V18 C2 10.3 8.3 4 16 4 Z"
           fill={palette.tab}
         />
-        {/* Main front folder body with smooth S-curve tab */}
+      </svg>
+
+      {/* Layer 2: Cutout hardware photo peeking out from behind front flap, tilted 8deg */}
+      <motion.div
+        key={pulseId}
+        initial={
+          pulseId > 0
+            ? { y: active ? -16 : -14, rotate: active ? -8 : -6, scaleX: 1, scaleY: 1 }
+            : false
+        }
+        animate={
+          pulseId > 0
+            ? {
+                y: active ? -12 : 0,
+                rotate: active ? -4 : 8,
+                scaleX: jelly.scaleX,
+                scaleY: jelly.scaleY,
+              }
+            : {
+                y: active ? -12 : 0,
+                rotate: active ? -4 : 8,
+                scaleX: 1,
+                scaleY: 1,
+              }
+        }
+        transition={{
+          y: adminSpring.pop,
+          rotate: adminSpring.pop,
+          scaleX: { duration: 0.5 },
+          scaleY: { duration: 0.5 },
+        }}
+        className={`pointer-events-none absolute z-[5] origin-bottom ${
+          compact
+            ? zone === "VIP Room"
+              ? "top-[-10px] right-[12px]"
+              : "top-[-2px] right-[10px]"
+            : zone === "VIP Room"
+              ? "top-[-16px] right-[16px]"
+              : "top-[-4px] right-[14px]"
+        }`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={palette.image}
+          alt={zone}
+          loading="lazy"
+          className={`${compact ? "scale-[0.82]" : ""} ${palette.imgClass} select-none object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.52)]`}
+        />
+      </motion.div>
+
+      {/* Layer 3: SVG Front Folder Flap (smooth S-curve, covers bottom of peeking image) */}
+      <svg
+        viewBox="0 0 215 135"
+        className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+        fill="none"
+        aria-hidden="true"
+      >
         <path
           d="M2 24 C2 15.2 9.2 8 18 8 H72 C82 8 86 22 98 22 H197 C205.8 22 213 29.2 213 38 V117 C213 126.9 204.9 135 195 135 H20 C10.1 135 2 126.9 2 117 Z"
           fill={active ? palette.tab : palette.body}
         />
       </svg>
 
-      {/* Content overlay */}
-      <div className="relative z-10 flex h-full flex-col justify-between px-4 pt-8 pb-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <span className="font-mono text-[13px] font-bold leading-snug text-white group-focus-visible:underline">
-              {zone}
-            </span>
-            {active && (
-              <span
-                className="mt-1 block h-0.5 w-8 rounded-full"
-                style={{ backgroundColor: palette.accent }}
-              />
-            )}
-          </div>
+      {/* Layer 4: Content overlay (left/bottom so image never covers text) */}
+      <div
+        className={`relative z-20 flex h-full flex-col justify-end ${
+          compact ? "px-3.5 pb-3.5" : "px-4 pb-4"
+        }`}
+      >
+        <div className="max-w-[68%]">
           <span
-            aria-hidden="true"
-            className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-xs font-bold text-slate-300"
+            className={`block truncate font-mono font-bold leading-tight text-white group-focus-visible:underline ${
+              compact ? "text-[13px]" : "text-[15px]"
+            }`}
           >
-            ⋮
+            {zone}
+          </span>
+          <span
+            className={`mt-1 block font-mono font-semibold ${
+              compact ? "text-[11px]" : "text-[12px]"
+            }`}
+            style={{ color: palette.accent }}
+          >
+            {occupied}/{total} terpakai
           </span>
         </div>
 
-        <div>
-          <div className="mb-2.5 h-px w-full bg-white/[0.09]" />
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center -space-x-2">
-              {shown.length > 0 ? (
-                shown.map((name, i) => (
-                  <span
-                    key={`${name}-${i}`}
-                    className="flex h-6 w-6 items-center justify-center rounded-full border border-[#0B0F17] bg-[#171E2C] font-mono text-[9px] font-bold text-white"
-                  >
-                    {getInitials(name)}
-                  </span>
-                ))
-              ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-white/25 font-mono text-[9px] text-slate-400">
-                  –
-                </span>
-              )}
-              {extra > 0 && (
-                <span className="pl-2.5 font-mono text-[10px] font-bold text-slate-300">
-                  +{extra}
-                </span>
-              )}
-            </div>
-            <span className="font-mono text-[11px] font-semibold" style={{ color: palette.accent }}>
-              {occupied}/{total} terpakai
-            </span>
-          </div>
+        {/* Thin progress line showing occupied tables */}
+        <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-white/[0.12]">
+          <div
+            className="h-full origin-left rounded-full transition-transform duration-300"
+            style={{
+              backgroundColor: palette.accent,
+              transform: `scaleX(${ratio / 100})`,
+            }}
+          />
         </div>
       </div>
-    </button>
+    </motion.button>
   );
 }
 
