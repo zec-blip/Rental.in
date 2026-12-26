@@ -1694,9 +1694,9 @@ export default function InternalAdminPage() {
             .sort((a, b) => a.start_ms - b.start_ms);
 
           const zoneCovers: Record<ZoneKey, string> = {
-            "VIP Room": "/food/shops/official-rentalin-480.webp",
-            PS4: "/covers/gta-vi.webp",
-            "Meja Board": "/covers/fc-25.webp",
+            "VIP Room": "/covers/gta-vi.webp",
+            PS4: "/covers/gta-v.webp",
+            "Meja Board": "/covers/catan.webp",
           };
 
           const yKey = getDateJkt(baseMs - 86400000);
