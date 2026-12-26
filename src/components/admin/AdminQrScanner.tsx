@@ -88,22 +88,31 @@ export function AdminQrScanner({
       }
 
       try {
-        const { Html5Qrcode } = await import("html5-qrcode");
+        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
         if (cancelled) return;
 
         const container = document.getElementById("admin-qr-reader");
         if (!container) return;
         container.innerHTML = "";
 
-        const scanner = new Html5Qrcode("admin-qr-reader");
+        const scanner = new Html5Qrcode("admin-qr-reader", {
+          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+          useBarCodeDetectorIfSupported: true,
+          verbose: false,
+        });
         scannerRef.current = scanner;
 
         await scanner.start(
           { facingMode: facing },
           {
-            fps: 10,
-            qrbox: { width: 220, height: 220 },
+            fps: 25,
             aspectRatio: 1,
+            disableFlip: false,
+            videoConstraints: {
+              facingMode: facing,
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
           },
           (text) => handleDecoded(text),
           () => {
@@ -234,6 +243,10 @@ export function AdminQrScanner({
           ) : (
             <>
               <div className="relative mx-auto aspect-square w-full max-w-[340px] overflow-hidden rounded-2xl border border-white/10 bg-[#0B0F17]">
+                <style>{`
+                  #admin-qr-reader #qr-shaded-region { display: none !important; }
+                  #admin-qr-reader video { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+                `}</style>
                 <div id="admin-qr-reader" className="h-full w-full" />
                 {/* Framing reticle overlay */}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
