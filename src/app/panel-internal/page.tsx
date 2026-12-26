@@ -435,8 +435,8 @@ export default function InternalAdminPage() {
   const handleBookingAction = useCallback(
     async (
       bookingId: string,
-      action: "mark_paid" | "checkin" | "complete" | "cancel" | "extend" | "move",
-      extra?: { reason?: string; extraMinutes?: number; targetStationId?: string }
+      action: "mark_paid" | "mark_refunded" | "checkin" | "complete" | "cancel" | "extend" | "move",
+      extra?: { reason?: string; internalNote?: string; extraMinutes?: number; targetStationId?: string }
     ) => {
       setActionMsg(null);
       const res = await fetch("/api/admin/bookings", {
