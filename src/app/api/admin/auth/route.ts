@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
 
   const role = String(profile?.role ?? "");
-  if (!["owner", "admin", "kasir", "dapur"].includes(role)) {
+  if (role !== "admin") {
     await supabase.auth.signOut();
     await recordLoginFailure(ipKey);
     await recordLoginFailure(acctKey);

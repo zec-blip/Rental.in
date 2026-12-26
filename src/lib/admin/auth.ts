@@ -18,10 +18,9 @@ export interface AdminSession {
 
 const SESSION_COOKIE = "rentalin_admin_exp";
 const MAX_SESSION_MS = 8 * 60 * 60 * 1000; // 8 hours
-const ALLOWED_ADMIN_ROLES = new Set(["admin", "owner", "kasir", "dapur"]);
 
 function isAllowedAdminRole(raw?: string | null): boolean {
-  return Boolean(raw && ALLOWED_ADMIN_ROLES.has(raw));
+  return raw === "admin";
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {

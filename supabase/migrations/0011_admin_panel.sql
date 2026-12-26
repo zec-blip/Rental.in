@@ -1,10 +1,10 @@
--- 0011_admin_panel.sql: Roles (owner/kasir/dapur), audit logs, login lockout, venue settings, food catalog, QR tokens
+-- 0011_admin_panel.sql: Single admin account, audit logs, login lockout, venue settings, food catalog, QR tokens
 
--- 1. Expand profiles.role constraint to support owner / kasir / dapur while keeping user / admin
+-- 1. Keep profiles.role simple: 'user' or 'admin'
 alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles
   add constraint profiles_role_check
-  check (role in ('user', 'admin', 'owner', 'kasir', 'dapur'));
+  check (role in ('user', 'admin'));
 
 create or replace function public.is_admin()
 returns boolean
@@ -15,7 +15,7 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.profiles
-    where id = auth.uid() and role in ('admin', 'owner', 'kasir', 'dapur')
+    where id = auth.uid() and role = 'admin'
   );
 $$;
 
@@ -32,13 +32,8 @@ create table if not exists public.admin_audit_logs (
 );
 alter table public.admin_audit_logs enable row level security;
 drop policy if exists "Owner read audit logs" on public.admin_audit_logs;
-create policy "Owner read audit logs" on public.admin_audit_logs
-  for select using (
-    exists (
-      select 1 from public.profiles
-      where id = auth.uid() and role in ('owner', 'admin')
-    )
-  );
+create policy "Admin read audit logs" on public.admin_audit_logs
+  for select using (public.is_admin());
 
 -- 3. Login rate limit & lockout table (service_role only)
 create table if not exists public.admin_login_attempts (
@@ -60,13 +55,8 @@ drop policy if exists "Public read venue settings" on public.venue_settings;
 create policy "Public read venue settings" on public.venue_settings
   for select using (true);
 drop policy if exists "Owner write venue settings" on public.venue_settings;
-create policy "Owner write venue settings" on public.venue_settings
-  for all using (
-    exists (
-      select 1 from public.profiles
-      where id = auth.uid() and role in ('owner', 'admin')
-    )
-  );
+create policy "Admin write venue settings" on public.venue_settings
+  for all using (public.is_admin());
 
 -- Seed default operating hours (Asia/Jakarta)
 insert into public.venue_settings (key, value)
