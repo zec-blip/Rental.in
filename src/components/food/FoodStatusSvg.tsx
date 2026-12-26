@@ -511,12 +511,12 @@ function DiantarScene({ reduce, slow }: { reduce: boolean | null; slow: boolean 
       <line x1="0" y1="280" x2="600" y2="280" stroke="#475569" strokeWidth="3" />
       <ellipse cx="290" cy="285" rx="140" ry="8" fill="#38BDF8" opacity="0.06" />
 
-      {/* Debu kecil 3 bulatan lembut: stagger fade-in -> drift -> fade-out (tidak kedip-kedip) */}
+      {/* Debu kecil 3 bulatan lembut: stagger fade-in -> drift -> fade-out (jelas & tidak kedip-kedip) */}
       <g>
         {[
-          { cx: 242, cy: 276, r: 7, fill: "#E2E8F0", delay: 0 },
-          { cx: 230, cy: 270, r: 5, fill: "#CFE8FF", delay: slow ? 1.12 : 0.28 },
-          { cx: 218, cy: 277, r: 4, fill: "#CBD5E1", delay: slow ? 2.24 : 0.56 },
+          { cx: 244, cy: 274, r: 10, fill: "#F1F5F9", delay: 0 },
+          { cx: 228, cy: 266, r: 7.5, fill: "#CFE8FF", delay: slow ? 1.12 : 0.28 },
+          { cx: 214, cy: 275, r: 6, fill: "#E2E8F0", delay: slow ? 2.24 : 0.56 },
         ].map((p, i) => (
           <motion.circle
             key={i}
@@ -529,9 +529,9 @@ function DiantarScene({ reduce, slow }: { reduce: boolean | null; slow: boolean 
               reduce
                 ? { opacity: 0 }
                 : {
-                    x: [0, -14, -34],
-                    scale: [0.45, 0.9, 1.2],
-                    opacity: [0, 0.36, 0],
+                    x: [0, -14, -36],
+                    scale: [0.5, 1.0, 1.3],
+                    opacity: [0, 0.72, 0],
                   }
             }
             transition={{
