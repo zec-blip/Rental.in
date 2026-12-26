@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { BookingReceiptSkeleton } from "@/components/booking/BookingReceiptSkeleton";
+import { CancelledBookingSheet } from "@/components/booking/CancelledBookingSheet";
 import { RealBookingQr } from "@/components/booking/RealBookingQr";
 import { SessionCompanionPanel } from "@/components/booking/SessionCompanionPanel";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -454,6 +455,24 @@ function BookingTicketContent() {
   const adminWaHref = `https://wa.me/${adminWaFormatted}?text=${encodeURIComponent(
     `Halo, saya mau tanya booking ${booking.code} yang dibatalkan.`
   )}`;
+
+  if (isCancelled || isNoShow) {
+    return (
+      <CancelledBookingSheet
+        bookingCode={booking.code}
+        stationName={station?.name ?? booking.station_id}
+        startDate={startDate}
+        endDate={endDate}
+        packageName={matchedPackage?.name ?? null}
+        paymentMethodName={selectedMethod.name}
+        totalPrice={totalPrice}
+        isPaid={isPaidServer}
+        cancelledAtIso={cancelledMeta?.cancelled_at ?? null}
+        cancelReason={cancelReason}
+        adminWhatsapp={cancelledMeta?.admin_whatsapp ?? null}
+      />
+    );
+  }
 
   return (
     <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>
