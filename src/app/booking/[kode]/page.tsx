@@ -541,10 +541,10 @@ function BookingTicketContent() {
 
                   <div className="relative flex items-center justify-center">
                     <div
-                      className={`transition-all duration-300 ${
+                      className={`transition-opacity duration-200 ${
                         agreedNoRefund
-                          ? "blur-0 opacity-100"
-                          : "pointer-events-none select-none blur-[3px] opacity-85"
+                          ? "opacity-100"
+                          : "pointer-events-none select-none opacity-45"
                       }`}
                     >
                       <SlideCommit

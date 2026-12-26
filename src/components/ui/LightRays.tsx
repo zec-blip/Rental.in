@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./LightRays.css";
 
 const PIXEL_BUDGET = 1.1e6;
+const MOBILE_PIXEL_BUDGET = 0.35e6;
 const MAX_PULSES = 4;
 
 type RaysOrigin =
@@ -362,7 +363,7 @@ export default function LightRays({
       antialias: false,
       depth: false,
       stencil: false,
-      powerPreference: "high-performance",
+      powerPreference: "default",
     });
     const shader = gl ? link(gl) : null;
     if (!gl || !shader) return;
@@ -389,16 +390,17 @@ export default function LightRays({
       const rect = container.getBoundingClientRect();
       const cssWidth = Math.max(1, rect.width);
       const cssHeight = Math.max(1, rect.height);
+      const isCompact = cssWidth < 768 || window.matchMedia("(pointer: coarse)").matches;
       const detail = s.density * (0.35 + 0.65 * s.sharpness);
-      const sampling = Math.max(
-        clamp(0.35 + 0.3 * detail, 0.5, 2),
-        s.noise > 0 ? 1 : 0
-      );
+      const sampling = isCompact
+        ? 0.72
+        : Math.max(clamp(0.35 + 0.3 * detail, 0.5, 2), s.noise > 0 ? 1 : 0);
+      const budget = isCompact ? MOBILE_PIXEL_BUDGET : PIXEL_BUDGET;
       const ratio = Math.min(
         window.devicePixelRatio || 1,
         s.maxRatio,
         sampling,
-        Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight))
+        Math.sqrt(budget / (cssWidth * cssHeight))
       );
       const width = Math.max(1, Math.round(cssWidth * ratio));
       const height = Math.max(1, Math.round(cssHeight * ratio));

@@ -353,7 +353,7 @@ export function StationSheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex cursor-pointer items-end justify-center bg-black/70 p-2 pb-5 backdrop-blur-sm md:items-center md:p-4"
+      className="fixed inset-0 z-[100] flex cursor-pointer items-end justify-center bg-black/78 p-2 pb-5 md:items-center md:bg-black/70 md:p-4 md:backdrop-blur-sm"
       onClick={onClose}
     >
       <div
