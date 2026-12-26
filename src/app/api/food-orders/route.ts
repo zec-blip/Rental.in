@@ -232,6 +232,10 @@ export async function POST(request: NextRequest) {
       .filter(Boolean)
       .join(" | ") || null;
 
+  // ADM-02: Tunai tidak pernah otomatis lunas. Online hanya LUNAS jika DEMO_AUTO_PAID=true di server.
+  const isCashFood = payMeta.id === "tunai_kasir";
+  const demoAutoPaidFood = !isCashFood && process.env.DEMO_AUTO_PAID === "true";
+
   const fullPayload = {
     code: orderId,
     order_id: orderId,
@@ -247,9 +251,9 @@ export async function POST(request: NextRequest) {
     total_idr: totalIdr,
     payment_method: payMeta.id,
     payment_group: payMeta.group,
-    payment_status: "unpaid",
+    payment_status: demoAutoPaidFood ? "paid" : "unpaid",
     note: combinedNote,
-    status: "diterima",
+    status: "pending",
   };
 
   let { data: inserted, error } = await admin
@@ -293,7 +297,7 @@ export async function POST(request: NextRequest) {
       booking_code: bookingCode,
       payment_method: payMeta.id,
       payment_group: payMeta.group,
-      payment_status: "unpaid",
+      payment_status: demoAutoPaidFood ? "paid" : "unpaid",
       shop_orders: shopOrders,
     },
     paymentLabel: payMeta.label,

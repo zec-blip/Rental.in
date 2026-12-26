@@ -89,9 +89,23 @@ export async function GET(request: NextRequest) {
     (b) => b.status === "checked_in" && b.end_ms > nowMs
   ).length;
 
-  const psRevenueToday = todayBookings
-    .filter((b) => b.payment_status === "paid")
+  const psRevenueCashierToday = todayBookings
+    .filter((b) => {
+      if (b.payment_status !== "paid") return false;
+      const p = b.payment_payload as { confirmed_by?: string; mode?: string } | null;
+      return b.payment_provider !== "demo_auto" && p?.mode !== "demo_auto" && p?.confirmed_by !== "otomatis (demo)";
+    })
     .reduce((s, b) => s + b.amount_idr, 0);
+
+  const psRevenueDemoToday = todayBookings
+    .filter((b) => {
+      if (b.payment_status !== "paid") return false;
+      const p = b.payment_payload as { confirmed_by?: string; mode?: string } | null;
+      return b.payment_provider === "demo_auto" || p?.mode === "demo_auto" || p?.confirmed_by === "otomatis (demo)";
+    })
+    .reduce((s, b) => s + b.amount_idr, 0);
+
+  const psRevenueToday = psRevenueCashierToday + psRevenueDemoToday;
 
   // Normalize food orders so legacy 'pending' & missing shop_orders appear cleanly
   const normalizedFood = (foodOrders ?? []).map((f) => {
@@ -196,6 +210,8 @@ export async function GET(request: NextRequest) {
       todayBookingsCount: todayBookings.length,
       activeFoodCount,
       psRevenueToday,
+      psRevenueCashierToday,
+      psRevenueDemoToday,
       foodRevenueToday,
     },
     stations: stationList,

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
   ALLOWED_PAYMENT_METHODS,
+  finalizeBookingPayment,
   markBookingPaymentExpired,
 } from "@/lib/payments/bookingPayment";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -257,7 +258,33 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // Default (tanpa payment gateway): tetap 'pending' / belum bayar sampai kasir menekan "Terima pembayaran"
+  // ADM-02: Tunai tidak pernah otomatis lunas. Online (QRIS/e-wallet/VA) hanya otomatis LUNAS bila DEMO_AUTO_PAID=true.
+  const isCashMethod = String(methodId).toLowerCase().includes("cash") || String(methodId).toLowerCase().includes("tunai");
+  const demoAutoPaid = process.env.DEMO_AUTO_PAID === "true";
+
+  if (!isCashMethod && demoAutoPaid) {
+    const settled = await finalizeBookingPayment({
+      admin,
+      bookingId,
+      orderId,
+      method: methodId,
+      provider: "demo_auto",
+      rawPayload: {
+        mode: "demo_auto",
+        method: methodId,
+        confirmed_by: "otomatis (demo)",
+        confirmed_at: new Date().toISOString(),
+      },
+    });
+    return NextResponse.json({
+      ok: true,
+      mode: "demo_auto",
+      paid: true,
+      ...settled,
+    });
+  }
+
+  // Default (DEMO_AUTO_PAID=false atau tunai): tetap 'pending' / BELUM BAYAR sampai kasir menekan "Terima pembayaran"
   const { error: updErr } = await admin
     .from("bookings")
     .update({
