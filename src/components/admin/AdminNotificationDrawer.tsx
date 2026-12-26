@@ -327,7 +327,12 @@ export function AdminNotificationDrawer({
   const [nowMs, setNowMs] = useState(0);
 
   useEffect(() => {
-    setNowMs(Date.now());
+    const t = window.setTimeout(() => setNowMs(Date.now()), 0);
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => {
+      window.clearTimeout(t);
+      window.clearInterval(id);
+    };
   }, [open, items.length]);
 
   useEffect(() => {
@@ -387,7 +392,7 @@ export function AdminNotificationDrawer({
       "Lebih lama": [],
     };
     for (const it of visibleItems) {
-      map[getDayGroup(it.createdAtMs, nowMs || Date.now())].push(it);
+      map[nowMs > 0 ? getDayGroup(it.createdAtMs, nowMs) : "Hari ini"].push(it);
     }
     return (["Hari ini", "Kemarin", "Lebih lama"] as const)
       .map((label) => ({ label, rows: map[label] }))
@@ -523,7 +528,7 @@ export function AdminNotificationDrawer({
                       key={item.id}
                       item={item}
                       index={idx}
-                      nowMs={nowMs || Date.now()}
+                      nowMs={nowMs}
                       isRead={readIds.has(item.id)}
                       reduced={reduced}
                       onMarkRead={markRead}
