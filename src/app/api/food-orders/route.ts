@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { FOOD_MENU, FOOD_SHOPS } from "@/data/foodMenu";
+import { parsePgRange } from "@/lib/domain/pgRange";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -132,11 +133,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Server-side active booking validation
+  // Server-side active booking validation (ADM-03)
   const bookingCode = parsed.data.bookingCode.trim().toUpperCase();
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, code, station_id, status, customer_name, customer_phone")
+    .select("id, code, station_id, status, during, customer_name, customer_phone")
     .eq("code", bookingCode)
     .maybeSingle();
 
@@ -147,10 +148,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const inactiveStatuses = new Set(["cancelled", "completed", "expired", "no_show"]);
+  const inactiveStatuses = new Set(["cancelled", "done", "completed", "expired", "no_show"]);
   if (inactiveStatuses.has(String(booking.status))) {
     return NextResponse.json(
-      { ok: false, error: `Booking ${bookingCode} sudah selesai atau dibatalkan.` },
+      {
+        ok: false,
+        error: `Booking ${bookingCode} sudah dibatalkan atau selesai. Pesanan makanan tidak dapat dibuat.`,
+      },
+      { status: 400 }
+    );
+  }
+
+  const range = parsePgRange(booking.during as string | null);
+  if (range && Date.parse(range.end_at) <= Date.now()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Booking ${bookingCode} sudah kedaluwarsa. Pesanan makanan tidak dapat dibuat.`,
+      },
       { status: 400 }
     );
   }
@@ -223,12 +238,10 @@ export async function POST(request: NextRequest) {
 
   const orderId = generateOrderId();
   const shopOrders = Array.from(grouped.values());
-  const combinedNote =
-    [
-      `Booking: ${bookingCode}`,
-      `Bayar: ${payMeta.label}`,
-      ...shopOrders.map((s) => (s.note ? `${s.shopName}: ${s.note}` : "")),
-    ]
+  // ADM-03: Kolom `note` hanya berisi catatan dari pelanggan (tanpa teks sistem "Booking: ... | Bayar: ...")
+  const customerNoteOnly =
+    shopOrders
+      .map((s) => (s.note ? `${s.shopName}: ${s.note}` : ""))
       .filter(Boolean)
       .join(" | ") || null;
 
@@ -252,7 +265,7 @@ export async function POST(request: NextRequest) {
     payment_method: payMeta.id,
     payment_group: payMeta.group,
     payment_status: demoAutoPaidFood ? "paid" : "unpaid",
-    note: combinedNote,
+    note: customerNoteOnly,
     status: "pending",
   };
 
@@ -274,7 +287,7 @@ export async function POST(request: NextRequest) {
       customer_phone: parsed.data.customerPhone ?? (booking.customer_phone ? String(booking.customer_phone) : null),
       items: flatItems,
       total_idr: totalIdr,
-      note: combinedNote,
+      note: customerNoteOnly,
       status: "pending",
     };
     const retry = await admin.from("food_orders").insert(corePayload).select("*").single();
