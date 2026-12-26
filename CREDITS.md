@@ -312,9 +312,9 @@ Riwayat git (`c0f61dc`, `e6bb266`, `f0ce7ab`, `3540a24`) mencatat sebagian foto 
 | --- | --- | --- | --- | --- |
 | `src/components/ui/Kosi.tsx` | Logo & maskot Rental.in, favicon, admin | Delano Zeco Javier | Karya orisinal pemilik repo (Hak cipta dilindungi) | Termasuk dalam `LICENSE` (proprietary) |
 | `src/components/ui/TalFoodMascot.tsx` | Logo & maskot koki Tal.Food, sidebar admin | Delano Zeco Javier | Karya orisinal pemilik repo (Hak cipta dilindungi) | Termasuk dalam `LICENSE` (proprietary) |
-| `src/app/apple-icon.png` | Ikon browser / Apple touch icon | Diturunkan dari maskot `Kosi` | Perlu konfirmasi pemilik repo | — |
-| `src/app/icon.png` | Ikon browser / Apple touch icon | Diturunkan dari maskot `Kosi` | Perlu konfirmasi pemilik repo | — |
-| `src/app/icon.svg` | Ikon browser / Apple touch icon | Diturunkan dari maskot `Kosi` | Perlu konfirmasi pemilik repo | — |
+| `src/app/apple-icon.png` | Ikon browser / Apple touch icon | Delano Zeco Javier (turunan maskot `Kosi`) | Karya orisinal pemilik repo (Hak cipta dilindungi) | Termasuk dalam `LICENSE` (proprietary) |
+| `src/app/icon.png` | Ikon browser / Apple touch icon | Delano Zeco Javier (turunan maskot `Kosi`) | Karya orisinal pemilik repo (Hak cipta dilindungi) | Termasuk dalam `LICENSE` (proprietary) |
+| `src/app/icon.svg` | Ikon browser / Apple touch icon | Delano Zeco Javier (turunan maskot `Kosi`) | Karya orisinal pemilik repo (Hak cipta dilindungi) | Termasuk dalam `LICENSE` (proprietary) |
 | `public/file.svg` | Aset template default | Vercel / Next.js | MIT (template `create-next-app`) | Belum dihapus dari `public/` |
 | `public/globe.svg` | Aset template default | Vercel / Next.js | MIT (template `create-next-app`) | Belum dihapus dari `public/` |
 | `public/next.svg` | Aset template default | Vercel / Next.js | MIT (template `create-next-app`) | Belum dihapus dari `public/` |
