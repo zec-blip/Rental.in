@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -78,7 +78,10 @@ export function AdminReportView({
   foodOrders: ReportFoodOrder[];
   todayJkt: string;
 }) {
-  const [fallbackToday] = useState(() => getDateJkt(Date.now()));
+  const [fallbackToday, setFallbackToday] = useState<string>("2026-01-01");
+  useEffect(() => {
+    setFallbackToday(getDateJkt(Date.now()));
+  }, []);
   const activeToday = todayJkt || fallbackToday;
   const [range, setRange] = useState<RangeKey>("7d");
   const [customStart, setCustomStart] = useState(shiftDateKey(activeToday, -6));

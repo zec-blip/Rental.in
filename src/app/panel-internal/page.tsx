@@ -190,8 +190,8 @@ export default function InternalAdminPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
 
-  // Overview data
-  const [serverNowMs, setServerNowMs] = useState<number>(() => Date.now());
+  // Overview data (init 0 for Next.js 16 prerender; populated immediately from server / effect)
+  const [serverNowMs, setServerNowMs] = useState<number>(0);
   const [todayJkt, setTodayJkt] = useState<string>("");
   const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState({
