@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { FloorMap } from "@/components/denah/FloorMap";
-import { SquadMatcherModal } from "@/components/denah/SquadMatcherModal";
 import { StationSheet } from "@/components/denah/StationSheet";
 import { GameCarousel } from "@/components/game/GameCarousel";
 import AnimatedContent from "@/components/ui/AnimatedContent";
@@ -48,7 +47,6 @@ export default function HomePage() {
     null
   );
   const [dayOffset, setDayOffset] = useState(0);
-  const [showSquadMatcher, setShowSquadMatcher] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(true);
@@ -323,13 +321,6 @@ export default function HomePage() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowSquadMatcher(true)}
-              className="text-xs font-bold text-[#38BDF8] hover:underline"
-            >
-              Cocokkan Squad
-            </button>
             <Link
               href="/denah"
               className="text-xs font-bold underline"
@@ -471,12 +462,6 @@ export default function HomePage() {
         state={selectedState}
         slotStartMs={floorSlotMs}
         onClose={() => setSelectedStationId(null)}
-      />
-
-      <SquadMatcherModal
-        open={showSquadMatcher}
-        onClose={() => setShowSquadMatcher(false)}
-        onSelectStation={setSelectedStationId}
       />
       </div>
     </div>
