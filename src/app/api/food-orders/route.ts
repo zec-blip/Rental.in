@@ -8,19 +8,18 @@ import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export const PAYMENT_METHODS = [
-  { id: "gabung_ps", label: "Gabung tagihan PS", group: "Kasir", simulated: false },
-  { id: "tunai_kasir", label: "Tunai di kasir", group: "Kasir", simulated: false },
-  { id: "qris", label: "QRIS", group: "QRIS", simulated: true },
-  { id: "gopay", label: "GoPay", group: "E-Wallet", simulated: true },
-  { id: "ovo", label: "OVO", group: "E-Wallet", simulated: true },
-  { id: "dana", label: "DANA", group: "E-Wallet", simulated: true },
-  { id: "shopeepay", label: "ShopeePay", group: "E-Wallet", simulated: true },
-  { id: "linkaja", label: "LinkAja", group: "E-Wallet", simulated: true },
-  { id: "va_bca", label: "VA BCA", group: "Virtual Account", simulated: true },
-  { id: "va_bri", label: "VA BRI", group: "Virtual Account", simulated: true },
-  { id: "va_bni", label: "VA BNI", group: "Virtual Account", simulated: true },
-  { id: "va_mandiri", label: "VA Mandiri", group: "Virtual Account", simulated: true },
-  { id: "va_bsi", label: "VA BSI", group: "Virtual Account", simulated: true },
+  { id: "qris", label: "QRIS", group: "QRIS" },
+  { id: "gopay", label: "GoPay", group: "E-Wallet" },
+  { id: "ovo", label: "OVO", group: "E-Wallet" },
+  { id: "dana", label: "DANA", group: "E-Wallet" },
+  { id: "shopeepay", label: "ShopeePay", group: "E-Wallet" },
+  { id: "linkaja", label: "LinkAja", group: "E-Wallet" },
+  { id: "va_bca", label: "BCA", group: "Virtual Account" },
+  { id: "va_bri", label: "BRI", group: "Virtual Account" },
+  { id: "va_bni", label: "BNI", group: "Virtual Account" },
+  { id: "va_mandiri", label: "Mandiri", group: "Virtual Account" },
+  { id: "va_bsi", label: "BSI", group: "Virtual Account" },
+  { id: "tunai_kasir", label: "Tunai di kasir", group: "Tunai" },
 ] as const;
 
 const PAYMENT_IDS = PAYMENT_METHODS.map((p) => p.id) as [string, ...string[]];
@@ -28,7 +27,7 @@ const SHOP_STATUSES = ["diterima", "disiapkan", "diantar", "sampai"] as const;
 
 const CreateFoodOrderSchema = z.object({
   bookingCode: z.string().trim().min(3, "Masukkan kode booking PS aktif.").max(32),
-  paymentMethod: z.enum(PAYMENT_IDS).default("gabung_ps"),
+  paymentMethod: z.enum(PAYMENT_IDS).default("qris"),
   shopNotes: z.record(z.string(), z.string().trim().max(200)).optional(),
   itemNotes: z.record(z.string(), z.string().trim().max(160)).optional(),
   customerName: z.string().trim().min(2).max(40).optional(),
@@ -61,9 +60,17 @@ export interface ShopOrderRecord {
 }
 
 function generateOrderId(): string {
-  const ts = Date.now().toString(36).toUpperCase();
-  const rnd = crypto.randomBytes(4).toString("hex").toUpperCase();
-  return `TF-${ts}-${rnd}`;
+  const now = new Date();
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(4);
+  let suffix = "";
+  for (let i = 0; i < 4; i++) {
+    suffix += chars[bytes[i] % chars.length];
+  }
+  return `TF-${yy}${mm}${dd}-${suffix}`;
 }
 
 export async function GET() {
@@ -108,7 +115,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
-      { ok: false, demoMode: true, error: "Database belum terhubung (mode demo lokal)." },
+      { ok: false, demoMode: true, error: "Database belum terhubung." },
       { status: 501 }
     );
   }
@@ -117,7 +124,7 @@ export async function POST(request: NextRequest) {
   const admin = getSupabaseAdminClient();
   if (!supabase || !admin) {
     return NextResponse.json(
-      { ok: false, error: "Konfigurasi server Supabase belum lengkap." },
+      { ok: false, error: "Layanan pesanan sedang tidak tersedia. Coba beberapa saat lagi." },
       { status: 500 }
     );
   }
@@ -126,22 +133,22 @@ export async function POST(request: NextRequest) {
   const parsed = CreateFoodOrderSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, error: parsed.error.issues[0]?.message ?? "Pesanan tidak valid." },
+      { ok: false, error: parsed.error.issues[0]?.message ?? "Data pesanan belum lengkap." },
       { status: 400 }
     );
   }
 
-  // SERVER-SIDE ACTIVE BOOKING VALIDATION
+  // Server-side active booking validation
   const bookingCode = parsed.data.bookingCode.trim().toUpperCase();
   const { data: booking } = await admin
     .from("bookings")
-    .select("id, code, station_id, status, customer_name, customer_phone, stations(name)")
+    .select("id, code, station_id, status, customer_name, customer_phone")
     .eq("code", bookingCode)
     .maybeSingle();
 
   if (!booking) {
     return NextResponse.json(
-      { ok: false, error: `Kode booking ${bookingCode} tidak ditemukan.` },
+      { ok: false, error: `Kode booking ${bookingCode} tidak ditemukan. Periksa kembali kode Anda.` },
       { status: 400 }
     );
   }
@@ -161,7 +168,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // SERVER-SIDE PRICE RECALCULATION & MULTI-WARUNG GROUPING
+  // Server-side price recalculation & multi-warung grouping
   const menuById = new Map(FOOD_MENU.map((m) => [m.id, m]));
   const shopById = new Map(FOOD_SHOPS.map((s) => [s.id, s]));
   const grouped = new Map<string, ShopOrderRecord>();
@@ -173,7 +180,7 @@ export async function POST(request: NextRequest) {
     const found = menuById.get(item.id);
     if (!found) {
       return NextResponse.json(
-        { ok: false, error: `Menu "${item.id}" tidak ditemukan.` },
+        { ok: false, error: "Ada menu yang sudah tidak tersedia." },
         { status: 400 }
       );
     }
@@ -210,9 +217,6 @@ export async function POST(request: NextRequest) {
   }
 
   const payMeta = PAYMENT_METHODS.find((p) => p.id === parsed.data.paymentMethod) ?? PAYMENT_METHODS[0];
-  // Never mark online payment as paid automatically
-  const paymentStatus = payMeta.simulated ? "awaiting_simulation" : "unpaid";
-
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -225,43 +229,80 @@ export async function POST(request: NextRequest) {
 
   const orderId = generateOrderId();
   const shopOrders = Array.from(grouped.values());
+  const combinedNote =
+    [
+      `Booking: ${bookingCode}`,
+      `Bayar: ${payMeta.label}`,
+      ...shopOrders.map((s) => (s.note ? `${s.shopName}: ${s.note}` : "")),
+    ]
+      .filter(Boolean)
+      .join(" | ") || null;
 
-  const { data: inserted, error } = await admin
+  const fullPayload = {
+    code: orderId,
+    order_id: orderId,
+    booking_id: String(booking.id),
+    booking_code: bookingCode,
+    station_id: String(booking.station_id),
+    user_id: user?.id ?? null,
+    guest_token: guestToken ?? null,
+    customer_name: parsed.data.customerName ?? String(booking.customer_name || "Pemain Meja"),
+    customer_phone: parsed.data.customerPhone ?? (booking.customer_phone ? String(booking.customer_phone) : null),
+    items: flatItems,
+    shop_orders: shopOrders,
+    total_idr: totalIdr,
+    payment_method: payMeta.id,
+    payment_group: payMeta.group,
+    payment_status: "unpaid",
+    note: combinedNote,
+    status: "diterima",
+  };
+
+  let { data: inserted, error } = await admin
     .from("food_orders")
-    .insert({
+    .insert(fullPayload)
+    .select("*")
+    .single();
+
+  // Graceful fallback if PostgREST schema cache hasn't reloaded 0010_talfood_v2.sql yet
+  if (error && (error.code === "PGRST204" || /schema cache|column .* of 'food_orders'/i.test(error.message))) {
+    const corePayload = {
       code: orderId,
-      order_id: orderId,
       booking_id: String(booking.id),
-      booking_code: bookingCode,
       station_id: String(booking.station_id),
       user_id: user?.id ?? null,
       guest_token: guestToken ?? null,
       customer_name: parsed.data.customerName ?? String(booking.customer_name || "Pemain Meja"),
       customer_phone: parsed.data.customerPhone ?? (booking.customer_phone ? String(booking.customer_phone) : null),
       items: flatItems,
-      shop_orders: shopOrders,
       total_idr: totalIdr,
-      payment_method: payMeta.id,
-      payment_group: payMeta.group,
-      payment_status: paymentStatus,
-      note: shopOrders.map((s) => (s.note ? `${s.shopName}: ${s.note}` : "")).filter(Boolean).join(" | ") || null,
-      status: "diterima",
-    })
-    .select("*")
-    .single();
+      note: combinedNote,
+      status: "pending",
+    };
+    const retry = await admin.from("food_orders").insert(corePayload).select("*").single();
+    inserted = retry.data;
+    error = retry.error;
+  }
 
   if (error || !inserted) {
     return NextResponse.json(
-      { ok: false, error: error?.message ?? "Gagal menyimpan pesanan makanan." },
+      { ok: false, error: "Pesanan belum berhasil disimpan. Silakan coba geser ulang beberapa saat lagi." },
       { status: 400 }
     );
   }
 
   const response = NextResponse.json({
     ok: true,
-    order: inserted,
+    order: {
+      ...inserted,
+      order_id: orderId,
+      booking_code: bookingCode,
+      payment_method: payMeta.id,
+      payment_group: payMeta.group,
+      payment_status: "unpaid",
+      shop_orders: shopOrders,
+    },
     paymentLabel: payMeta.label,
-    simulated: payMeta.simulated,
   });
   if (shouldSetCookie && guestToken) {
     response.cookies.set("rentalin_guest_token", guestToken, {
@@ -287,19 +328,19 @@ export async function PATCH(request: NextRequest) {
   }
   const admin = getSupabaseAdminClient();
   if (!admin) {
-    return NextResponse.json({ ok: false, error: "Admin client belum tersedia." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "Layanan belum tersedia." }, { status: 500 });
   }
 
   const body = await request.json().catch(() => null);
   const parsed = PatchStatusSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: "Payload status tidak valid." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Status tidak valid." }, { status: 400 });
   }
 
   const { data: existing } = await admin
     .from("food_orders")
     .select("id, shop_orders")
-    .or(`code.eq.${parsed.data.orderId},order_id.eq.${parsed.data.orderId}`)
+    .eq("code", parsed.data.orderId)
     .maybeSingle();
 
   if (!existing) {
@@ -319,7 +360,7 @@ export async function PATCH(request: NextRequest) {
     .eq("id", existing.id);
 
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Gagal memperbarui status." }, { status: 400 });
   }
   return NextResponse.json({ ok: true, shopOrders: updated });
 }

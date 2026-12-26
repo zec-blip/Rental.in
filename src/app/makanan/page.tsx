@@ -12,6 +12,8 @@ import {
 } from "@/data/foodMenu";
 import { formatRupiah } from "@/lib/domain/codes";
 import { useVenue } from "@/lib/realtime/VenueProvider";
+import SlideCommit from "@/components/ui/SlideCommit";
+import { PaymentLogo } from "@/components/food/PaymentLogo";
 
 type MenuFilterKey = "semua" | FoodVisualCategory;
 
@@ -649,13 +651,12 @@ function TalFoodContent() {
   const [detailQty, setDetailQty] = useState(1);
   const [detailNote, setDetailNote] = useState("");
   const [bookingCodeInput, setBookingCodeInput] = useState(bookingParam);
-  const [paymentMethod, setPaymentMethod] = useState("gabung_ps");
+  const [paymentMethod, setPaymentMethod] = useState("qris");
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [lastOrderSummary, setLastOrderSummary] = useState<{
     orderId: string;
     bookingCode: string;
     paymentLabel: string;
-    simulated: boolean;
     totalIdr: number;
   } | null>(null);
   const [draftStationId, setDraftStationId] = useState<string | null>(null);
@@ -786,6 +787,34 @@ function TalFoodContent() {
       ? `${selectedShop.name} · Tal.Food`
       : "Tal.Food — Pesan Makanan & Minuman Mabar";
   }, [selectedShop]);
+
+  // Hide mobile bottom dock while detail popup is open
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (detailItem) {
+      document.body.dataset.popupOpen = "true";
+    } else {
+      delete document.body.dataset.popupOpen;
+    }
+    return () => {
+      delete document.body.dataset.popupOpen;
+    };
+  }, [detailItem]);
+
+  // Reset search & category filter when returning from cart tab so all 7 warung always show
+  const prevIsCartRef = useRef(isCartTab);
+  useEffect(() => {
+    if (prevIsCartRef.current && !isCartTab) {
+      const raf = requestAnimationFrame(() => {
+        setSearch("");
+        setFilterKey("semua");
+      });
+      prevIsCartRef.current = isCartTab;
+      return () => cancelAnimationFrame(raf);
+    }
+    prevIsCartRef.current = isCartTab;
+    return undefined;
+  }, [isCartTab]);
   const selectedStationId =
     draftStationId ?? stations[4]?.id ?? stations[0]?.id ?? "";
   const selectedStationName =
@@ -862,35 +891,32 @@ function TalFoodContent() {
 
   const PAYMENT_GROUPS = [
     {
-      label: "Kasir",
-      methods: [
-        { id: "gabung_ps", label: "Gabung tagihan PS", simulated: false },
-        { id: "tunai_kasir", label: "Tunai di kasir", simulated: false },
-      ],
-    },
-    {
       label: "QRIS",
-      methods: [{ id: "qris", label: "QRIS", simulated: true }],
+      methods: [{ id: "qris", label: "QRIS" }],
     },
     {
       label: "E-Wallet",
       methods: [
-        { id: "gopay", label: "GoPay", simulated: true },
-        { id: "ovo", label: "OVO", simulated: true },
-        { id: "dana", label: "DANA", simulated: true },
-        { id: "shopeepay", label: "ShopeePay", simulated: true },
-        { id: "linkaja", label: "LinkAja", simulated: true },
+        { id: "gopay", label: "GoPay" },
+        { id: "ovo", label: "OVO" },
+        { id: "dana", label: "DANA" },
+        { id: "shopeepay", label: "ShopeePay" },
+        { id: "linkaja", label: "LinkAja" },
       ],
     },
     {
       label: "Virtual Account",
       methods: [
-        { id: "va_bca", label: "VA BCA", simulated: true },
-        { id: "va_bri", label: "VA BRI", simulated: true },
-        { id: "va_bni", label: "VA BNI", simulated: true },
-        { id: "va_mandiri", label: "VA Mandiri", simulated: true },
-        { id: "va_bsi", label: "VA BSI", simulated: true },
+        { id: "va_bca", label: "BCA" },
+        { id: "va_bri", label: "BRI" },
+        { id: "va_bni", label: "BNI" },
+        { id: "va_mandiri", label: "Mandiri" },
+        { id: "va_bsi", label: "BSI" },
       ],
+    },
+    {
+      label: "Tunai",
+      methods: [{ id: "tunai_kasir", label: "Tunai di kasir" }],
     },
   ] as const;
 
@@ -950,16 +976,17 @@ function TalFoodContent() {
     setDetailNote(itemNotes[item.id] ?? "");
   };
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (): Promise<void> => {
     if (submitting || cartItems.length === 0) return;
     setCheckoutError(null);
     if (!effectiveBookingCode) {
-      setCheckoutError("Masukkan kode booking PS aktif terlebih dahulu, atau booking meja di Denah.");
-      return;
+      const msg = "Masukkan kode booking PS aktif terlebih dahulu, atau booking meja di Denah.";
+      setCheckoutError(msg);
+      throw new Error(msg);
     }
 
     setSubmitting(true);
-    const allMethods: { id: string; label: string; simulated: boolean }[] =
+    const allMethods: { id: string; label: string }[] =
       PAYMENT_GROUPS.flatMap((g) => [...g.methods]);
     const payMeta =
       allMethods.find((m) => m.id === paymentMethod) ?? allMethods[0];
@@ -981,18 +1008,21 @@ function TalFoodContent() {
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 501 && json?.demoMode) {
-        // Fallback demo record so status tracking & Mode Admin (demo) work offline
-        const demoId = `TF-DEMO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+        const now = new Date();
+        const yy = String(now.getFullYear()).slice(-2);
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        const demoId = `TF-${yy}${mm}${dd}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
         const demoOrder = {
           code: demoId,
           order_id: demoId,
           booking_code: effectiveBookingCode,
           total_idr: totalIdr,
           payment_method: payMeta.id,
-          payment_group: PAYMENT_GROUPS.find((g) => g.methods.some((m) => m.id === payMeta.id))?.label ?? "Kasir",
-          payment_status: payMeta.simulated ? "awaiting_simulation" : "unpaid",
+          payment_group: PAYMENT_GROUPS.find((g) => g.methods.some((m) => m.id === payMeta.id))?.label ?? "Pembayaran",
+          payment_status: "unpaid",
           status: "diterima",
-          created_at: new Date().toISOString(),
+          created_at: now.toISOString(),
           shop_orders: cartGroups.map((g) => ({
             shopId: g.shop.id,
             shopName: g.shop.name,
@@ -1019,26 +1049,30 @@ function TalFoodContent() {
           orderId: demoId,
           bookingCode: effectiveBookingCode,
           paymentLabel: payMeta.label,
-          simulated: payMeta.simulated,
           totalIdr,
         });
         setConfirmed(true);
         return;
       }
       if (!res.ok || !json?.ok) {
-        setCheckoutError(json?.error ?? "Gagal memvalidasi pesanan di server.");
-        return;
+        const msg = json?.error ?? "Pesanan belum berhasil dikirim. Silakan coba lagi.";
+        setCheckoutError(msg);
+        throw new Error(msg);
       }
       setLastOrderSummary({
         orderId: String(json.order?.order_id ?? json.order?.code ?? ""),
         bookingCode: effectiveBookingCode,
         paymentLabel: String(json.paymentLabel ?? payMeta.label),
-        simulated: Boolean(json.simulated ?? payMeta.simulated),
         totalIdr: Number(json.order?.total_idr ?? totalIdr),
       });
       setConfirmed(true);
-    } catch {
-      setCheckoutError("Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.");
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : "Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.";
+      setCheckoutError(msg);
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -1075,8 +1109,7 @@ function TalFoodContent() {
             <div className="flex justify-between gap-2">
               <span className="text-slate-400">Pembayaran</span>
               <span className="font-bold text-white">
-                {lastOrderSummary.paymentLabel}
-                {lastOrderSummary.simulated ? " (SIMULASI)" : ""}
+                {lastOrderSummary.paymentLabel} · Menunggu pembayaran
               </span>
             </div>
             <div className="flex justify-between gap-2 border-t border-white/10 pt-1.5">
@@ -1102,21 +1135,23 @@ function TalFoodContent() {
           >
             Lacak Pesanan
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setCart({});
-              setShopNotes({});
-              setItemNotes({});
-              setConfirmed(false);
-              setSelectedShop(null);
-              router.push("/makanan");
-            }}
-            className="w-full cursor-pointer rounded-full py-3 text-sm font-extrabold text-[#0B0F17] transition-transform active:scale-[0.98]"
-            style={{ backgroundColor: "#CFE8FF" }}
-          >
-            Kembali ke Daftar Warung
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCart({});
+                setShopNotes({});
+                setItemNotes({});
+                setSearch("");
+                setFilterKey("semua");
+                setConfirmed(false);
+                setSelectedShop(null);
+                router.push("/makanan");
+              }}
+              className="w-full cursor-pointer rounded-full py-3 text-sm font-extrabold text-[#0B0F17] transition-transform active:scale-[0.98]"
+              style={{ backgroundColor: "#CFE8FF" }}
+            >
+              Kembali ke Daftar Warung
+            </button>
         </div>
       </div>
     );
@@ -1188,10 +1223,10 @@ function TalFoodContent() {
             </h1>
             <p className="max-w-xl text-xs leading-relaxed text-slate-300/85 sm:text-sm">
               {isCartTab
-                ? `Antar langsung ke ${selectedStationName}. Pembayaran digabung ke kasir saat sesi selesai.`
+                ? `Antar langsung ke ${selectedStationName}. Pilih metode pembayaran di bawah.`
                 : selectedShop
                   ? `${selectedShop.type} · ${selectedShop.distance} · Estimasi ${selectedShop.eta}`
-                  : "Pilih kantin studio atau warung sekitar. Pembayaran digabung ke kasir saat sesi selesai."}
+                  : "Pilih kantin studio atau warung sekitar untuk pesan makanan dan minuman."}
             </p>
           </div>
 
@@ -1590,15 +1625,15 @@ function TalFoodContent() {
                     )}
                   </div>
 
-                  {/* Pilihan Bayar dikelompokkan per jenis */}
-                  <div className="space-y-3">
+                  {/* Pilihan Bayar dikelompokkan per jenis, logo seragam di atas alas putih */}
+                  <div className="space-y-3.5">
                     <p className="text-xs font-extrabold text-white">Metode Pembayaran</p>
                     {PAYMENT_GROUPS.map((grp) => (
-                      <div key={grp.label} className="space-y-1.5">
+                      <div key={grp.label} className="space-y-1">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                           {grp.label}
                         </p>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="divide-y divide-white/10">
                           {grp.methods.map((m) => {
                             const selected = paymentMethod === m.id;
                             return (
@@ -1606,22 +1641,27 @@ function TalFoodContent() {
                                 key={m.id}
                                 type="button"
                                 onClick={() => setPaymentMethod(m.id)}
-                                className={`cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
-                                  selected
-                                    ? "border-[#FFD60A] bg-[#FFD60A] text-[#0B0F17]"
-                                    : "border-[#232A38] bg-[#0B0F17] text-slate-200 hover:border-[#38BDF8]"
+                                className={`flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition-colors ${
+                                  selected ? "text-[#FFD60A]" : "text-slate-200 hover:text-white"
                                 }`}
                               >
-                                {m.label}
-                                {m.simulated && (
-                                  <span
-                                    className={`ml-1 text-[9px] font-extrabold ${
-                                      selected ? "text-[#0B0F17]/70" : "text-[#38BDF8]"
-                                    }`}
-                                  >
-                                    SIMULASI
-                                  </span>
-                                )}
+                                <span className="flex items-center gap-3">
+                                  <PaymentLogo id={m.id} />
+                                  <span className="text-xs font-bold">{m.label}</span>
+                                </span>
+                                <span
+                                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                                    selected
+                                      ? "border-[#FFD60A] bg-[#FFD60A] text-[#0B0F17]"
+                                      : "border-white/25"
+                                  }`}
+                                >
+                                  {selected && (
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                      <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                  )}
+                                </span>
                               </button>
                             );
                           })}
@@ -1659,15 +1699,24 @@ function TalFoodContent() {
                     </p>
                   )}
 
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={handleCheckout}
-                    className="w-full cursor-pointer rounded-full py-3.5 text-sm font-extrabold text-[#0B0F17] transition-transform active:scale-[0.98] disabled:opacity-60"
-                    style={{ backgroundColor: "#CFE8FF" }}
-                  >
-                    {submitting ? "Memvalidasi & Mengirim..." : "Pesan Sekarang"}
-                  </button>
+                  {/* Slider Geser untuk membayar (komponen SlideCommit yang sama persis dengan Rental.in) */}
+                  <div className="flex justify-center pt-1">
+                    <SlideCommit
+                      label="Geser untuk membayar"
+                      doneLabel="Pesanan terkirim"
+                      errorLabel="Gagal mengirim"
+                      onConfirm={handleCheckout}
+                      trackColor="#1E293B"
+                      handleColor="#CFE8FF"
+                      successColor="#22C55E"
+                      dangerColor="#EF4444"
+                      width={312}
+                      height={54}
+                      radius={27}
+                      holdMs={1200}
+                      disabled={submitting}
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -1682,10 +1731,25 @@ function TalFoodContent() {
             transition={{ duration: 0.22 }}
             className="space-y-4"
           >
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-display text-lg font-extrabold text-white sm:text-xl">
-                Warung &amp; Kantin Tersedia
-              </h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-display text-lg font-extrabold text-white sm:text-xl">
+                  Warung &amp; Kantin Tersedia
+                </h2>
+                {(query.trim() || filterKey !== "semua") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setFilterKey("semua");
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1 text-[11px] font-bold text-[#CFE8FF] hover:bg-[#38BDF8]/20"
+                  >
+                    {query.trim() ? `"${query.trim()}"` : VISUAL_CATEGORIES.find((c) => c.key === filterKey)?.label}
+                    <span className="text-[#FFD60A]">· Hapus pencarian ✕</span>
+                  </button>
+                )}
+              </div>
               <span className="text-xs font-semibold text-slate-300">
                 {filteredShops.length} tempat
               </span>
@@ -1855,7 +1919,7 @@ function TalFoodContent() {
         )}
       </AnimatePresence>
 
-      {/* Detail Menu Popup: Bottom sheet bisa ditarik turun (HP), Modal di tengah (PC) */}
+      {/* Detail Menu Popup: di lapisan paling atas (z-[200]), isi scroll, tombol menempel di bawah */}
       <AnimatePresence>
         {detailItem && (
           <motion.div
@@ -1864,7 +1928,7 @@ function TalFoodContent() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setDetailItem(null)}
-            className="fixed inset-0 z-[110] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm md:items-center md:p-4"
+            className="fixed inset-0 z-[200] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm md:items-center md:p-4"
           >
             <motion.div
               key="detail-card"
@@ -1881,113 +1945,120 @@ function TalFoodContent() {
               exit={{ opacity: 0, y: 40, scale: 0.94 }}
               transition={{ type: "spring", stiffness: 320, damping: 28 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md overflow-hidden rounded-t-[26px] border border-[#232A38] bg-[#121722] text-white shadow-2xl md:rounded-[22px]"
+              className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[26px] border border-[#232A38] bg-[#121722] text-white shadow-2xl md:rounded-[22px]"
             >
               {/* Drag handle (HP) */}
-              <div className="flex justify-center pt-2.5 pb-1 md:hidden">
+              <div className="flex shrink-0 justify-center pt-2.5 pb-1 md:hidden">
                 <span className="h-1.5 w-11 rounded-full bg-white/25" />
               </div>
 
-              <div className="relative h-52 w-full bg-[#0B0F17]">
-                {detailItem.imageUrl ? (
-                  <img
-                    src={detailItem.imageUrl}
-                    alt={detailItem.name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center opacity-50">
-                    <FoodCategorySvg kind={detailItem.visualCategory} tick={0} reduced={true} />
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setDetailItem(null)}
-                  aria-label="Tutup detail menu"
-                  className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-xs font-bold text-white"
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="space-y-4 p-5 pb-7 md:pb-5">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                      {detailItem.category}
-                    </span>
-                    {detailItem.badge && (
-                      <span className="text-[11px] font-bold text-[#FFD60A]">
-                        · {detailItem.badge}
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="font-display mt-1 text-xl font-extrabold text-white">
-                    {detailItem.name}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                    {detailItem.description}
-                  </p>
-                </div>
-
-                {/* Catatan item */}
-                <div>
-                  <label className="text-[11px] font-bold text-slate-400">
-                    Catatan Menu (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={detailNote}
-                    onChange={(e) => setDetailNote(e.target.value)}
-                    placeholder="Contoh: tanpa sambal, es sedikit..."
-                    className="mt-1 w-full rounded-full border border-white/15 bg-[#0B0F17] px-4 py-2 text-xs text-white outline-none focus:border-[#38BDF8]"
-                  />
-                </div>
-
-                {/* Stepper jumlah & tombol tambah dengan total live */}
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-2 rounded-full border border-[#232A38] bg-[#0B0F17] px-2 py-1">
-                    <button
-                      type="button"
-                      onClick={() => setDetailQty((q) => Math.max(1, q - 1))}
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white"
-                    >
-                      −
-                    </button>
-                    <span className="font-mono min-w-6 text-center text-sm font-extrabold text-white">
-                      {detailQty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDetailQty((q) => Math.min(20, q + 1))}
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-[#0B0F17]"
-                      style={{ backgroundColor: "#FFD60A" }}
-                    >
-                      +
-                    </button>
-                  </div>
-
+              {/* Scrollable content */}
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="relative h-52 w-full bg-[#0B0F17]">
+                  {detailItem.imageUrl ? (
+                    <img
+                      src={detailItem.imageUrl}
+                      alt={detailItem.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center opacity-50">
+                      <FoodCategorySvg kind={detailItem.visualCategory} tick={0} reduced={true} />
+                    </div>
+                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      setCart((prev) => ({
-                        ...prev,
-                        [detailItem.id]: (prev[detailItem.id] ?? 0) + detailQty,
-                      }));
-                      if (detailNote.trim()) {
-                        setItemNotes((prev) => ({
-                          ...prev,
-                          [detailItem.id]: detailNote.trim(),
-                        }));
-                      }
-                      triggerFlyToCart(detailItem);
-                      setDetailItem(null);
-                    }}
-                    className="flex-1 cursor-pointer rounded-full px-4 py-2.5 text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-95"
-                    style={{ backgroundColor: "#CFE8FF" }}
+                    onClick={() => setDetailItem(null)}
+                    aria-label="Tutup detail menu"
+                    className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-xs font-bold text-white"
                   >
-                    Tambah · {formatRupiah(detailItem.price * detailQty)}
+                    ✕
                   </button>
                 </div>
+
+                <div className="space-y-4 p-5">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                        {detailItem.category}
+                      </span>
+                      {detailItem.badge && (
+                        <span className="text-[11px] font-bold text-[#FFD60A]">
+                          · {detailItem.badge}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-display mt-1 text-xl font-extrabold text-white">
+                      {detailItem.name}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                      {detailItem.description}
+                    </p>
+                  </div>
+
+                  {/* Catatan item */}
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-400">
+                      Catatan Menu (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={detailNote}
+                      onChange={(e) => setDetailNote(e.target.value)}
+                      placeholder="Contoh: tanpa sambal, es sedikit..."
+                      className="mt-1 w-full rounded-full border border-white/15 bg-[#0B0F17] px-4 py-2 text-xs text-white outline-none focus:border-[#38BDF8]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Sticky Footer: jumlah & tombol Tambah selalu terlihat dan menghormati safe-area */}
+              <div
+                className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-[#121722] px-5 pt-3.5"
+                style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+              >
+                <div className="flex items-center gap-2 rounded-full border border-[#232A38] bg-[#0B0F17] px-2 py-1">
+                  <button
+                    type="button"
+                    onClick={() => setDetailQty((q) => Math.max(1, q - 1))}
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white"
+                  >
+                    −
+                  </button>
+                  <span className="font-mono min-w-6 text-center text-sm font-extrabold text-white">
+                    {detailQty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDetailQty((q) => Math.min(20, q + 1))}
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-[#0B0F17]"
+                    style={{ backgroundColor: "#FFD60A" }}
+                  >
+                    +
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCart((prev) => ({
+                      ...prev,
+                      [detailItem.id]: (prev[detailItem.id] ?? 0) + detailQty,
+                    }));
+                    if (detailNote.trim()) {
+                      setItemNotes((prev) => ({
+                        ...prev,
+                        [detailItem.id]: detailNote.trim(),
+                      }));
+                    }
+                    triggerFlyToCart(detailItem);
+                    setDetailItem(null);
+                  }}
+                  className="flex-1 cursor-pointer rounded-full px-4 py-3 text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-95"
+                  style={{ backgroundColor: "#CFE8FF" }}
+                >
+                  Tambah · {formatRupiah(detailItem.price * detailQty)}
+                </button>
               </div>
             </motion.div>
           </motion.div>

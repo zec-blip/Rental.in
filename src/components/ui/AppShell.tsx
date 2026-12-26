@@ -151,7 +151,7 @@ function MobileGooeyDock({
 
   const dock = (
     <div
-      className="z-40 flex justify-center md:hidden"
+      className="mobile-dock-portal z-40 flex justify-center md:hidden"
       style={{
         position: "fixed",
         top: "auto",

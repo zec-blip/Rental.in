@@ -290,3 +290,10 @@ html[data-theme="light"] .skeleton-shimmer::after {
   }
 }
 
+
+body[data-popup-open="true"] .mobile-dock-portal {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(100%);
+  transition: opacity 0.18s ease, transform 0.22s ease;
+}

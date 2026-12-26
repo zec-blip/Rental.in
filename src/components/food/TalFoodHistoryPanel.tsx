@@ -172,7 +172,7 @@ export function TalFoodHistoryPanel() {
                   items: [],
                 },
               ];
-        const isSimulated = order.payment_status === "awaiting_simulation";
+        const isUnpaid = order.payment_status !== "paid";
 
         return (
           <div
@@ -182,15 +182,15 @@ export function TalFoodHistoryPanel() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
               <div>
                 <p className="font-mono text-xs font-extrabold text-[#38BDF8]">
-                  {orderKey}
+                  Order ID: {orderKey}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-400">
                   Booking: <span className="font-mono font-bold text-white">{order.booking_code ?? "—"}</span>
                   {" · "}
-                  {order.payment_group ?? "Kasir"}
-                  {isSimulated && (
+                  {order.payment_group ?? "Pembayaran"}
+                  {isUnpaid && (
                     <span className="ml-1.5 rounded-full bg-[#FFD60A]/20 px-2 py-0.5 text-[10px] font-extrabold text-[#FFD60A]">
-                      SIMULASI · Menunggu
+                      Menunggu pembayaran
                     </span>
                   )}
                 </p>
