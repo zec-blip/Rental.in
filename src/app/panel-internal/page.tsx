@@ -1458,11 +1458,11 @@ export default function InternalAdminPage() {
         customerName={cancelTarget?.customer_name ?? ""}
         busy={cancelBusy}
         onClose={() => setCancelTarget(null)}
-        onConfirm={async (reason, internalNote) => {
+        onConfirm={async (reason) => {
           if (!cancelTarget) return;
           setCancelBusy(true);
           try {
-            await handleBookingAction(cancelTarget.id, "cancel", { reason, internalNote });
+            await handleBookingAction(cancelTarget.id, "cancel", { reason });
             setCancelTarget(null);
             setSelectedBookingId(null);
           } finally {

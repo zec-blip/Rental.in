@@ -445,18 +445,15 @@ function BookingTicketContent() {
     refund_status?: string | null;
     admin_whatsapp?: string | null;
   } | null;
-  const isRefunded = cancelledMeta?.refund_status === "refunded";
-  const adminWaDigits = String(cancelledMeta?.admin_whatsapp ?? "").replace(/\D/g, "");
+  const adminWaDigits = String(cancelledMeta?.admin_whatsapp ?? "62987654321").replace(/\D/g, "");
   const adminWaFormatted = adminWaDigits
     ? adminWaDigits.startsWith("0")
       ? `62${adminWaDigits.slice(1)}`
       : adminWaDigits
-    : "";
-  const adminWaHref = adminWaFormatted
-    ? `https://wa.me/${adminWaFormatted}?text=${encodeURIComponent(
-        `Halo, saya mau tanya booking ${booking.code} yang dibatalkan.`
-      )}`
-    : null;
+    : "62987654321";
+  const adminWaHref = `https://wa.me/${adminWaFormatted}?text=${encodeURIComponent(
+    `Halo, saya mau tanya booking ${booking.code} yang dibatalkan.`
+  )}`;
 
   return (
     <div className={`mx-auto px-4 py-8 sm:px-6 ${showReceiptView ? "max-w-[1040px]" : "max-w-xl"}`}>
@@ -627,9 +624,9 @@ function BookingTicketContent() {
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8">
-            {/* RIGHT ON PC (STICKY), TOP ON HP: QR or Active Session Panel */}
+            {/* RIGHT ON PC (STICKY), TOP ON HP: QR or Active Session / Cancelled (NO outer card/border wrapper) */}
             <div className="order-first lg:order-last lg:sticky lg:top-20">
-              <div className="rounded-3xl border border-[#232A38] bg-[#121722] p-5 sm:p-6">
+              <div className="py-2">
                 {realtimeDisconnected && (
                   <p className="mb-3 rounded-lg bg-amber-500/15 px-3 py-2 text-center text-xs font-semibold text-amber-200">
                     Koneksi terputus — menyambung ulang...
@@ -665,68 +662,19 @@ function BookingTicketContent() {
                     </div>
 
                     {isPaidServer && (
-                      <div className="space-y-3 border-t border-[#232A38] pt-4">
-                        <div>
-                          <p className="text-[11px] font-semibold text-[#8B93A3]">
-                            {isRefunded ? "Dana telah dikembalikan" : "Menunggu pengembalian dana"}
-                          </p>
-                          <p className="mt-0.5 font-mono text-2xl font-extrabold text-white">
-                            {formatRupiah(totalPrice)}
-                          </p>
-                        </div>
-                        <div className="space-y-1.5">
-                          <div className="flex items-center">
-                            {[0, 1, 2].map((idx) => {
-                              const activeStep = isRefunded ? 2 : 1;
-                              return (
-                                <div key={idx} className={`flex items-center ${idx < 2 ? "flex-1" : ""}`}>
-                                  <span
-                                    className={`h-2 w-2 shrink-0 rounded-full ${
-                                      idx <= activeStep ? "bg-[#38BDF8]" : "bg-[#232A38]"
-                                    }`}
-                                  />
-                                  {idx < 2 && (
-                                    <span
-                                      className={`h-0.5 flex-1 ${
-                                        idx < activeStep ? "bg-[#38BDF8]" : "bg-[#232A38]"
-                                      }`}
-                                    />
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                          <div className="grid grid-cols-3 text-[10px] font-semibold text-[#8B93A3]">
-                            <span className="text-left text-white">Dibatalkan</span>
-                            <span className="text-center text-white">Diproses kasir</span>
-                            <span className={`text-right ${isRefunded ? "text-white" : ""}`}>
-                              Dana kembali
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                      <p className="border-t border-[#232A38] pt-4 text-sm font-medium text-white">
+                        Untuk pengembalian dana, hubungi admin.
+                      </p>
                     )}
 
-                    <p className="border-t border-[#232A38] pt-4 text-xs leading-relaxed text-[#B6C0D2]">
-                      Admin akan menghubungi kamu untuk kelanjutan pembatalan
-                      {isPaidServer ? " dan kompensasi dana." : "."} Jika ada pertanyaan atau komplain, silakan hubungi WhatsApp admin.
-                    </p>
-
-                    {adminWaHref && (
-                      <div className="space-y-1.5">
-                        <a
-                          href={adminWaHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex h-11 w-full items-center justify-center rounded-full bg-[#CFE8FF] text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-[0.97]"
-                        >
-                          Chat admin via WhatsApp
-                        </a>
-                        <p className="text-center font-mono text-[11px] text-[#8B93A3]">
-                          +{adminWaFormatted}
-                        </p>
-                      </div>
-                    )}
+                    <a
+                      href={adminWaHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-11 w-full items-center justify-center rounded-full bg-[#CFE8FF] text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-[0.97]"
+                    >
+                      Chat admin Rental.in
+                    </a>
                   </div>
                 ) : booking.status === "checked_in" ? (
                   <SessionCompanionPanel
@@ -804,11 +752,7 @@ function BookingTicketContent() {
                     }`}
                   >
                     {isCancelled || isNoShow
-                      ? isPaidServer
-                        ? isRefunded
-                          ? "Dana telah dikembalikan"
-                          : "Menunggu pengembalian dana"
-                        : "Dibatalkan"
+                      ? "Dibatalkan"
                       : isScheduleExpired
                         ? "Kedaluwarsa"
                         : paid

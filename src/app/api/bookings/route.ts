@@ -31,6 +31,7 @@ const CreateBookingSchema = z.object({
   partySize: z.number().int().min(1).max(16).default(1),
   customerName: z.string().trim().max(40).optional(),
   customerPhone: z.string().trim().max(24).optional(),
+  idempotencyKey: z.string().trim().min(8).max(80).optional(),
 });
 
 function formatBookingRow(row: Record<string, unknown>) {
@@ -339,14 +340,47 @@ export async function POST(request: NextRequest) {
     guestToken = crypto.randomUUID();
   }
 
-  // Expire stale pending bookings first
-  await admin.rpc("expire_stale_records");
+  const idempotencyKey = parsed.data.idempotencyKey;
 
-  const { count: pendingCount } = await admin
-    .from("bookings")
-    .select("id", { count: "exact", head: true })
-    .eq("guest_token", guestToken)
-    .eq("status", "pending");
+  // Fire-and-forget stale cleanup so booking submit stays fast
+  void admin.rpc("expire_stale_records");
+
+  // Idempotency guard: duplicate retry returns the exact same booking
+  if (idempotencyKey) {
+    const { data: existingIdem } = await admin
+      .from("bookings")
+      .select("*")
+      .contains("payment_payload", { idempotency_key: idempotencyKey })
+      .limit(1)
+      .maybeSingle();
+    if (existingIdem) {
+      return NextResponse.json({
+        ok: true,
+        idempotent: true,
+        booking: formatBookingRow(existingIdem as Record<string, unknown>),
+      });
+    }
+  }
+
+  // Parallelized DB checks: pending limit + station status + overlap guard
+  const [{ count: pendingCount }, { data: station }, { data: existingOnStation }] =
+    await Promise.all([
+      admin
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("guest_token", guestToken)
+        .eq("status", "pending"),
+      admin
+        .from("stations")
+        .select("id, price_per_hour, is_active")
+        .eq("id", stationId)
+        .maybeSingle(),
+      admin
+        .from("bookings")
+        .select("id, during, status")
+        .eq("station_id", stationId)
+        .in("status", ["pending", "confirmed", "checked_in"]),
+    ]);
 
   if ((pendingCount ?? 0) >= 2) {
     return NextResponse.json(
@@ -359,15 +393,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { data: station } = await admin
-    .from("stations")
-    .select("id, price_per_hour, is_active")
-    .eq("id", stationId)
-    .maybeSingle();
-
   if (!station || !station.is_active) {
     return NextResponse.json(
       { ok: false, error: "Meja sedang dalam perawatan." },
+      { status: 409 }
+    );
+  }
+
+  const hasOverlap = (existingOnStation ?? []).some((row) => {
+    const r = parsePgRange(row.during as string | null);
+    if (!r) return false;
+    return Date.parse(r.start_at) < endMs && Date.parse(r.end_at) > startMs;
+  });
+  if (hasOverlap) {
+    return NextResponse.json(
+      { ok: false, error: "Yah, baru saja diambil orang di jam tersebut." },
       { status: 409 }
     );
   }
@@ -397,6 +437,7 @@ export async function POST(request: NextRequest) {
       order_id: orderId,
       customer_name: cleanName.slice(0, 40),
       customer_phone: cleanPhone.slice(0, 24),
+      ...(idempotencyKey ? { payment_payload: { idempotency_key: idempotencyKey } } : {}),
     })
     .select("*")
     .single();

@@ -304,6 +304,7 @@ export function StationSheet({
     }
     setFeedback(null);
     setSubmitting(true);
+    let navigating = false;
     try {
       const res = await createBooking({
         stationId: station.id,
@@ -324,9 +325,11 @@ export function StationSheet({
         setFeedback(res.error ?? "Gagal memesan meja.");
         return;
       }
+      navigating = true;
+      // Keep button locked as "Memproses booking..." until redirect unmounts this sheet
       router.push(`/booking/${res.booking.code}`);
     } finally {
-      setSubmitting(false);
+      if (!navigating) setSubmitting(false);
     }
   };
 
@@ -794,7 +797,7 @@ export function StationSheet({
               {!hasAnyFreeSlot
                 ? "Penuh — Cek Hari Lain"
                 : submitting
-                  ? "Memproses..."
+                  ? "Memproses booking..."
                   : timeEval.valid
                     ? `Booking ${selectedPackage.name} (${startTimeStr}–${endTimeStr}) · ${formatRupiah(
                         computedPrice

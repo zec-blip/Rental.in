@@ -340,7 +340,6 @@ const CANCEL_PRESETS = [
   "Tidak datang",
   "Belum dibayar",
   "Permintaan pelanggan",
-  "Lainnya",
 ];
 
 export function CancelReasonModal({
@@ -356,15 +355,13 @@ export function CancelReasonModal({
   customerName: string;
   busy?: boolean;
   onClose: () => void;
-  onConfirm: (reason: string, internalNote?: string) => void;
+  onConfirm: (reason: string) => void;
 }) {
-  const [selectedPreset, setSelectedPreset] = useState("");
-  const [customReason, setCustomReason] = useState("");
-  const [internalNote, setInternalNote] = useState("");
+  const [reason, setReason] = useState("");
   if (!open) return null;
 
-  const finalReason =
-    selectedPreset === "Lainnya" ? customReason.trim() : selectedPreset.trim();
+  const trimmed = reason.trim();
+  const isValid = trimmed.length >= 5 && trimmed.length <= 200;
 
   return (
     <div
@@ -385,18 +382,14 @@ export function CancelReasonModal({
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-xs font-bold text-slate-300">Pilih alasan (wajib)</p>
+          <p className="text-[11px] font-semibold text-[#8B93A3]">Isi cepat (masih bisa diedit)</p>
           <div className="flex flex-wrap gap-1.5">
             {CANCEL_PRESETS.map((preset) => (
               <button
                 key={preset}
                 type="button"
-                onClick={() => setSelectedPreset(preset)}
-                className={`cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                  selectedPreset === preset
-                    ? "border-[#F87171] bg-[#F87171]/15 text-[#F87171]"
-                    : "border-[#232A38] bg-[#0B0F17] text-[#8B93A3] hover:text-white"
-                }`}
+                onClick={() => setReason(preset)}
+                className="cursor-pointer rounded-full border border-[#232A38] bg-[#0B0F17] px-3 py-1 text-[11px] font-semibold text-[#8B93A3] transition-colors hover:border-[#F87171]/60 hover:text-white"
               >
                 {preset}
               </button>
@@ -404,34 +397,23 @@ export function CancelReasonModal({
           </div>
         </div>
 
-        {selectedPreset === "Lainnya" && (
-          <div>
-            <label htmlFor="cancel-reason-input" className="mb-1.5 block text-xs font-bold text-slate-300">
-              Tulis alasan pembatalan (wajib)
-            </label>
-            <textarea
-              id="cancel-reason-input"
-              rows={2}
-              value={customReason}
-              onChange={(e) => setCustomReason(e.target.value)}
-              placeholder="Tulis alasan pembatalan yang akan dilihat pelanggan..."
-              className="w-full rounded-xl border border-[#232A38] bg-[#0B0F17] p-3 text-xs text-white placeholder:text-slate-600 outline-none focus:border-[#F87171]"
-            />
-          </div>
-        )}
-
         <div>
-          <label htmlFor="cancel-internal-note" className="mb-1.5 block text-xs font-bold text-[#8B93A3]">
-            Catatan internal (opsional · tidak dikirim ke pelanggan)
+          <label htmlFor="cancel-reason-input" className="mb-1.5 flex items-center justify-between text-xs font-bold text-slate-300">
+            <span>Alasan pembatalan (wajib)</span>
+            <span className="font-mono text-[10px] font-normal text-[#8B93A3]">{trimmed.length}/200</span>
           </label>
           <textarea
-            id="cancel-internal-note"
-            rows={2}
-            value={internalNote}
-            onChange={(e) => setInternalNote(e.target.value)}
-            placeholder="Misal: TV unit rusak, teknisi sudah dihubungi"
-            className="w-full rounded-xl border border-[#232A38] bg-[#0B0F17] p-3 text-xs text-white placeholder:text-slate-600 outline-none focus:border-[#38BDF8]"
+            id="cancel-reason-input"
+            rows={3}
+            maxLength={200}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Tulis alasan pembatalan (minimal 5 karakter)..."
+            className="w-full rounded-xl border border-[#232A38] bg-[#0B0F17] p-3 text-xs text-white placeholder:text-slate-600 outline-none focus:border-[#F87171]"
           />
+          {trimmed.length > 0 && trimmed.length < 5 && (
+            <p className="mt-1 text-[11px] text-[#F87171]">Minimal 5 karakter.</p>
+          )}
         </div>
 
         <div className="flex justify-end gap-2 pt-1">
@@ -444,12 +426,10 @@ export function CancelReasonModal({
           </button>
           <button
             type="button"
-            disabled={!finalReason || busy}
+            disabled={!isValid || busy}
             onClick={() => {
-              onConfirm(finalReason, internalNote.trim() || undefined);
-              setSelectedPreset("");
-              setCustomReason("");
-              setInternalNote("");
+              onConfirm(trimmed);
+              setReason("");
             }}
             className="h-10 cursor-pointer rounded-full bg-[#F87171] px-5 text-xs font-extrabold text-[#0B0F17] disabled:opacity-40"
           >
