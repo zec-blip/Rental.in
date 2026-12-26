@@ -76,14 +76,14 @@ const TALFOOD_DESKTOP_ITEMS: GooeyNavItem[] = [
   { label: "Home", href: "/", icon: NavIcons.home },
   { label: "Warung", href: "/makanan", icon: NavIcons.food },
   { label: "Keranjang", href: "/makanan?tab=keranjang", icon: NavIcons.cart },
-  { label: "Pesanan", href: "/akun", icon: NavIcons.account },
+  { label: "Pesanan", href: "/akun?tab=talfood", icon: NavIcons.account },
 ];
 
 const TALFOOD_MOBILE_ITEMS: GooeyNavItem[] = [
   { label: "Home", href: "/", icon: NavIcons.home },
   { label: "Warung", href: "/makanan", icon: NavIcons.food },
   { label: "Keranjang", href: "/makanan?tab=keranjang", icon: NavIcons.cart },
-  { label: "Pesanan", href: "/akun", icon: NavIcons.account },
+  { label: "Pesanan", href: "/akun?tab=talfood", icon: NavIcons.account },
 ];
 
 function getActiveIndex(

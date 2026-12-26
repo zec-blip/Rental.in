@@ -2,18 +2,37 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { FOOD_MENU } from "@/data/foodMenu";
-import { generateShortCode } from "@/lib/domain/codes";
+import { FOOD_MENU, FOOD_SHOPS } from "@/data/foodMenu";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
+export const PAYMENT_METHODS = [
+  { id: "gabung_ps", label: "Gabung tagihan PS", group: "Kasir", simulated: false },
+  { id: "tunai_kasir", label: "Tunai di kasir", group: "Kasir", simulated: false },
+  { id: "qris", label: "QRIS", group: "QRIS", simulated: true },
+  { id: "gopay", label: "GoPay", group: "E-Wallet", simulated: true },
+  { id: "ovo", label: "OVO", group: "E-Wallet", simulated: true },
+  { id: "dana", label: "DANA", group: "E-Wallet", simulated: true },
+  { id: "shopeepay", label: "ShopeePay", group: "E-Wallet", simulated: true },
+  { id: "linkaja", label: "LinkAja", group: "E-Wallet", simulated: true },
+  { id: "va_bca", label: "VA BCA", group: "Virtual Account", simulated: true },
+  { id: "va_bri", label: "VA BRI", group: "Virtual Account", simulated: true },
+  { id: "va_bni", label: "VA BNI", group: "Virtual Account", simulated: true },
+  { id: "va_mandiri", label: "VA Mandiri", group: "Virtual Account", simulated: true },
+  { id: "va_bsi", label: "VA BSI", group: "Virtual Account", simulated: true },
+] as const;
+
+const PAYMENT_IDS = PAYMENT_METHODS.map((p) => p.id) as [string, ...string[]];
+const SHOP_STATUSES = ["diterima", "disiapkan", "diantar", "sampai"] as const;
+
 const CreateFoodOrderSchema = z.object({
-  bookingCode: z.string().trim().max(12).optional().nullable(),
-  stationId: z.string().uuid().optional().nullable(),
-  customerName: z.string().trim().min(2, "Nama pemesan minimal 2 karakter.").max(40),
+  bookingCode: z.string().trim().min(3, "Masukkan kode booking PS aktif.").max(32),
+  paymentMethod: z.enum(PAYMENT_IDS).default("gabung_ps"),
+  shopNotes: z.record(z.string(), z.string().trim().max(200)).optional(),
+  itemNotes: z.record(z.string(), z.string().trim().max(160)).optional(),
+  customerName: z.string().trim().min(2).max(40).optional(),
   customerPhone: z.string().trim().max(24).optional(),
-  note: z.string().trim().max(200).optional(),
   items: z
     .array(
       z.object({
@@ -23,6 +42,29 @@ const CreateFoodOrderSchema = z.object({
     )
     .min(1, "Pilih minimal 1 makanan atau minuman."),
 });
+
+const PatchStatusSchema = z.object({
+  orderId: z.string().trim().min(3),
+  shopId: z.string().trim().min(2),
+  status: z.enum(SHOP_STATUSES),
+});
+
+export interface ShopOrderRecord {
+  shopId: string;
+  shopName: string;
+  eta: string;
+  note: string | null;
+  subtotalIdr: number;
+  status: (typeof SHOP_STATUSES)[number];
+  updatedAt: string;
+  items: { id: string; name: string; price: number; qty: number; note: string | null }[];
+}
+
+function generateOrderId(): string {
+  const ts = Date.now().toString(36).toUpperCase();
+  const rnd = crypto.randomBytes(4).toString("hex").toUpperCase();
+  return `TF-${ts}-${rnd}`;
+}
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -49,7 +91,7 @@ export async function GET() {
     .from("food_orders")
     .select("*")
     .order("created_at", { ascending: false })
-    .limit(20);
+    .limit(30);
 
   if (user && guestToken) {
     query = query.or(`user_id.eq.${user.id},guest_token.eq.${guestToken}`);
@@ -66,7 +108,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
-      { ok: false, demoMode: true, error: "Mode demo lokal." },
+      { ok: false, demoMode: true, error: "Database belum terhubung (mode demo lokal)." },
       { status: 501 }
     );
   }
@@ -89,40 +131,87 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // SERVER-SIDE ACTIVE BOOKING VALIDATION
+  const bookingCode = parsed.data.bookingCode.trim().toUpperCase();
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("id, code, station_id, status, customer_name, customer_phone, stations(name)")
+    .eq("code", bookingCode)
+    .maybeSingle();
+
+  if (!booking) {
+    return NextResponse.json(
+      { ok: false, error: `Kode booking ${bookingCode} tidak ditemukan.` },
+      { status: 400 }
+    );
+  }
+
+  const inactiveStatuses = new Set(["cancelled", "completed", "expired", "no_show"]);
+  if (inactiveStatuses.has(String(booking.status))) {
+    return NextResponse.json(
+      { ok: false, error: `Booking ${bookingCode} sudah selesai atau dibatalkan.` },
+      { status: 400 }
+    );
+  }
+
+  if (!booking.station_id) {
+    return NextResponse.json(
+      { ok: false, error: "Booking belum terhubung dengan unit PS." },
+      { status: 400 }
+    );
+  }
+
+  // SERVER-SIDE PRICE RECALCULATION & MULTI-WARUNG GROUPING
   const menuById = new Map(FOOD_MENU.map((m) => [m.id, m]));
-  const normalizedItems: { id: string; name: string; price: number; qty: number }[] = [];
+  const shopById = new Map(FOOD_SHOPS.map((s) => [s.id, s]));
+  const grouped = new Map<string, ShopOrderRecord>();
+  const flatItems: { id: string; shopId: string; name: string; price: number; qty: number }[] = [];
   let totalIdr = 0;
+  const nowIso = new Date().toISOString();
 
   for (const item of parsed.data.items) {
     const found = menuById.get(item.id);
     if (!found) {
       return NextResponse.json(
-        { ok: false, error: "Item menu tidak ditemukan." },
+        { ok: false, error: `Menu "${item.id}" tidak ditemukan.` },
         { status: 400 }
       );
     }
-    normalizedItems.push({
+    const shop = shopById.get(found.shopId);
+    const shopName = shop?.name ?? found.shopId;
+    const lineTotal = found.price * item.qty;
+    totalIdr += lineTotal;
+    const itemNote = parsed.data.itemNotes?.[found.id]?.trim() || null;
+
+    flatItems.push({
       id: found.id,
+      shopId: found.shopId,
       name: found.name,
       price: found.price,
       qty: item.qty,
     });
-    totalIdr += found.price * item.qty;
-  }
 
-  let bookingId: string | null = null;
-  let stationId: string | null = parsed.data.stationId ?? null;
-  if (parsed.data.bookingCode) {
-    const { data: b } = await admin
-      .from("bookings")
-      .select("id, station_id")
-      .eq("code", parsed.data.bookingCode.toUpperCase())
-      .maybeSingle();
-    if (b) {
-      bookingId = String(b.id);
-      stationId = String(b.station_id);
+    const existing = grouped.get(found.shopId);
+    if (existing) {
+      existing.items.push({ id: found.id, name: found.name, price: found.price, qty: item.qty, note: itemNote });
+      existing.subtotalIdr += lineTotal;
+    } else {
+      grouped.set(found.shopId, {
+        shopId: found.shopId,
+        shopName,
+        eta: shop?.eta ?? "10–15 mnt",
+        note: parsed.data.shopNotes?.[found.shopId]?.trim() || null,
+        subtotalIdr: lineTotal,
+        status: "diterima",
+        updatedAt: nowIso,
+        items: [{ id: found.id, name: found.name, price: found.price, qty: item.qty, note: itemNote }],
+      });
     }
   }
+
+  const payMeta = PAYMENT_METHODS.find((p) => p.id === parsed.data.paymentMethod) ?? PAYMENT_METHODS[0];
+  // Never mark online payment as paid automatically
+  const paymentStatus = payMeta.simulated ? "awaiting_simulation" : "unpaid";
 
   const {
     data: { user },
@@ -134,21 +223,29 @@ export async function POST(request: NextRequest) {
     guestToken = crypto.randomUUID();
   }
 
-  const orderCode = `FD-${generateShortCode(5)}`;
+  const orderId = generateOrderId();
+  const shopOrders = Array.from(grouped.values());
+
   const { data: inserted, error } = await admin
     .from("food_orders")
     .insert({
-      code: orderCode,
-      booking_id: bookingId,
-      station_id: stationId,
+      code: orderId,
+      order_id: orderId,
+      booking_id: String(booking.id),
+      booking_code: bookingCode,
+      station_id: String(booking.station_id),
       user_id: user?.id ?? null,
       guest_token: guestToken ?? null,
-      customer_name: parsed.data.customerName,
-      customer_phone: parsed.data.customerPhone ?? null,
-      items: normalizedItems,
+      customer_name: parsed.data.customerName ?? String(booking.customer_name || "Pemain Meja"),
+      customer_phone: parsed.data.customerPhone ?? (booking.customer_phone ? String(booking.customer_phone) : null),
+      items: flatItems,
+      shop_orders: shopOrders,
       total_idr: totalIdr,
-      note: parsed.data.note ?? null,
-      status: "pending",
+      payment_method: payMeta.id,
+      payment_group: payMeta.group,
+      payment_status: paymentStatus,
+      note: shopOrders.map((s) => (s.note ? `${s.shopName}: ${s.note}` : "")).filter(Boolean).join(" | ") || null,
+      status: "diterima",
     })
     .select("*")
     .single();
@@ -160,7 +257,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const response = NextResponse.json({ ok: true, order: inserted });
+  const response = NextResponse.json({
+    ok: true,
+    order: inserted,
+    paymentLabel: payMeta.label,
+    simulated: payMeta.simulated,
+  });
   if (shouldSetCookie && guestToken) {
     response.cookies.set("rentalin_guest_token", guestToken, {
       httpOnly: true,
@@ -173,3 +275,51 @@ export async function POST(request: NextRequest) {
   return response;
 }
 
+export async function PATCH(request: NextRequest) {
+  if (process.env.NODE_ENV !== "development") {
+    return NextResponse.json(
+      { ok: false, error: "Panel Mode Admin (demo) hanya aktif saat development." },
+      { status: 403 }
+    );
+  }
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ ok: true, demoMode: true });
+  }
+  const admin = getSupabaseAdminClient();
+  if (!admin) {
+    return NextResponse.json({ ok: false, error: "Admin client belum tersedia." }, { status: 500 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = PatchStatusSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: "Payload status tidak valid." }, { status: 400 });
+  }
+
+  const { data: existing } = await admin
+    .from("food_orders")
+    .select("id, shop_orders")
+    .or(`code.eq.${parsed.data.orderId},order_id.eq.${parsed.data.orderId}`)
+    .maybeSingle();
+
+  if (!existing) {
+    return NextResponse.json({ ok: false, error: "Pesanan tidak ditemukan." }, { status: 404 });
+  }
+
+  const list = Array.isArray(existing.shop_orders) ? (existing.shop_orders as ShopOrderRecord[]) : [];
+  const updated = list.map((s) =>
+    s.shopId === parsed.data.shopId
+      ? { ...s, status: parsed.data.status, updatedAt: new Date().toISOString() }
+      : s
+  );
+
+  const { error } = await admin
+    .from("food_orders")
+    .update({ shop_orders: updated, status: parsed.data.status })
+    .eq("id", existing.id);
+
+  if (error) {
+    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+  }
+  return NextResponse.json({ ok: true, shopOrders: updated });
+}

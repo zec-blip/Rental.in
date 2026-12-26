@@ -540,6 +540,7 @@ const FOOD_OBJECT_POS: Record<string, string> = {
 function BentoMenuCard({
   item,
   qty,
+  justAdded,
   gridClass,
   onOpenDetail,
   onAdd,
@@ -547,9 +548,10 @@ function BentoMenuCard({
 }: {
   item: FoodItem;
   qty: number;
+  justAdded: boolean;
   gridClass: string;
   onOpenDetail: () => void;
-  onAdd: () => void;
+  onAdd: (el?: HTMLElement | null) => void;
   onDec: () => void;
 }) {
   return (
@@ -595,12 +597,12 @@ function BentoMenuCard({
         {qty === 0 ? (
           <button
             type="button"
-            onClick={onAdd}
+            onClick={(e) => onAdd(e.currentTarget)}
             aria-label={`Tambah ${item.name}`}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-base font-extrabold text-[#0B0F17] shadow-md transition-transform active:scale-90"
-            style={{ backgroundColor: "#CFE8FF" }}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-base font-extrabold text-[#0B0F17] shadow-md transition-transform active:scale-90"
+            style={{ backgroundColor: justAdded ? "#FFD60A" : "#CFE8FF" }}
           >
-            +
+            {justAdded ? "✓" : "+"}
           </button>
         ) : (
           <div className="flex items-center gap-1 rounded-full bg-[#0B0F17]/90 px-1.5 py-0.5 shadow-md">
@@ -616,11 +618,11 @@ function BentoMenuCard({
             </span>
             <button
               type="button"
-              onClick={onAdd}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#0B0F17]"
+              onClick={(e) => onAdd(e.currentTarget)}
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-xs font-bold text-[#0B0F17]"
               style={{ backgroundColor: "#FFD60A" }}
             >
-              +
+              {justAdded ? "✓" : "+"}
             </button>
           </div>
         )}
@@ -642,10 +644,39 @@ function TalFoodContent() {
   const [filterKey, setFilterKey] = useState<MenuFilterKey>("semua");
   const [query, setSearch] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [shopNotes, setShopNotes] = useState<Record<string, string>>({});
+  const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [detailQty, setDetailQty] = useState(1);
+  const [detailNote, setDetailNote] = useState("");
+  const [bookingCodeInput, setBookingCodeInput] = useState(bookingParam);
+  const [paymentMethod, setPaymentMethod] = useState("gabung_ps");
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [lastOrderSummary, setLastOrderSummary] = useState<{
+    orderId: string;
+    bookingCode: string;
+    paymentLabel: string;
+    simulated: boolean;
+    totalIdr: number;
+  } | null>(null);
   const [draftStationId, setDraftStationId] = useState<string | null>(null);
-  const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [cartBumpTick, setCartBumpTick] = useState(0);
+  const [flyingItem, setFlyingItem] = useState<{
+    id: string;
+    src: string;
+    startX: number;
+    startY: number;
+    tick: number;
+  } | null>(null);
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [isDraggingStrip, setIsDraggingStrip] = useState(false);
+  const dragStateRef = useRef<{ active: boolean; startX: number; startScroll: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    startScroll: 0,
+    moved: false,
+  });
   const reducedMotion = Boolean(useReducedMotion());
   const catStripRef = useRef<HTMLDivElement | null>(null);
   const catBtnRefs = useRef<Partial<Record<MenuFilterKey, HTMLButtonElement | null>>>({});
@@ -810,7 +841,94 @@ function TalFoodContent() {
   const totalQty = cartItems.reduce((sum, i) => sum + i.qty, 0);
   const totalIdr = cartItems.reduce((sum, i) => sum + i.price * i.qty, 0);
 
-  const updateQty = (id: string, delta: number) => {
+  const cartGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      { shop: FoodShop; items: (FoodItem & { qty: number })[]; subtotal: number }
+    >();
+    for (const item of cartItems) {
+      const shop = FOOD_SHOPS.find((s) => s.id === item.shopId);
+      if (!shop) continue;
+      const g = map.get(shop.id);
+      if (g) {
+        g.items.push(item);
+        g.subtotal += item.price * item.qty;
+      } else {
+        map.set(shop.id, { shop, items: [item], subtotal: item.price * item.qty });
+      }
+    }
+    return Array.from(map.values());
+  }, [cartItems]);
+
+  const PAYMENT_GROUPS = [
+    {
+      label: "Kasir",
+      methods: [
+        { id: "gabung_ps", label: "Gabung tagihan PS", simulated: false },
+        { id: "tunai_kasir", label: "Tunai di kasir", simulated: false },
+      ],
+    },
+    {
+      label: "QRIS",
+      methods: [{ id: "qris", label: "QRIS", simulated: true }],
+    },
+    {
+      label: "E-Wallet",
+      methods: [
+        { id: "gopay", label: "GoPay", simulated: true },
+        { id: "ovo", label: "OVO", simulated: true },
+        { id: "dana", label: "DANA", simulated: true },
+        { id: "shopeepay", label: "ShopeePay", simulated: true },
+        { id: "linkaja", label: "LinkAja", simulated: true },
+      ],
+    },
+    {
+      label: "Virtual Account",
+      methods: [
+        { id: "va_bca", label: "VA BCA", simulated: true },
+        { id: "va_bri", label: "VA BRI", simulated: true },
+        { id: "va_bni", label: "VA BNI", simulated: true },
+        { id: "va_mandiri", label: "VA Mandiri", simulated: true },
+        { id: "va_bsi", label: "VA BSI", simulated: true },
+      ],
+    },
+  ] as const;
+
+  const activeBooking = useMemo(
+    () =>
+      bookings.find(
+        (b) =>
+          b.code &&
+          !["cancelled", "completed", "expired", "no_show"].includes(String(b.status))
+      ) ?? null,
+    [bookings]
+  );
+
+  const effectiveBookingCode = bookingCodeInput.trim().toUpperCase() || activeBooking?.code?.toUpperCase() || "";
+
+  const triggerFlyToCart = (item: FoodItem, startEl?: HTMLElement | null) => {
+    setCartBumpTick((t) => {
+      const nextTick = t + 1;
+      if (!reducedMotion && typeof window !== "undefined") {
+        const rect = startEl?.getBoundingClientRect();
+        setFlyingItem({
+          id: item.id,
+          src: item.imageUrl,
+          startX: rect ? rect.left + rect.width / 2 : window.innerWidth / 2,
+          startY: rect ? rect.top + rect.height / 2 : window.innerHeight / 2,
+          tick: nextTick,
+        });
+        window.setTimeout(() => setFlyingItem(null), 650);
+      }
+      return nextTick;
+    });
+    setJustAddedId(item.id);
+    window.setTimeout(() => {
+      setJustAddedId((cur) => (cur === item.id ? null : cur));
+    }, 900);
+  };
+
+  const updateQty = (id: string, delta: number, triggerAnim = false) => {
     setCart((prev) => {
       const next = Math.max(0, (prev[id] ?? 0) + delta);
       if (next === 0) {
@@ -820,39 +938,109 @@ function TalFoodContent() {
       }
       return { ...prev, [id]: next };
     });
+    if (triggerAnim && delta > 0) {
+      const item = FOOD_MENU.find((m) => m.id === id);
+      if (item) triggerFlyToCart(item);
+    }
+  };
+
+  const openDetail = (item: FoodItem) => {
+    setDetailItem(item);
+    setDetailQty(Math.max(1, cart[item.id] ?? 1));
+    setDetailNote(itemNotes[item.id] ?? "");
   };
 
   const handleCheckout = async () => {
     if (submitting || cartItems.length === 0) return;
+    setCheckoutError(null);
+    if (!effectiveBookingCode) {
+      setCheckoutError("Masukkan kode booking PS aktif terlebih dahulu, atau booking meja di Denah.");
+      return;
+    }
+
     setSubmitting(true);
+    const allMethods: { id: string; label: string; simulated: boolean }[] =
+      PAYMENT_GROUPS.flatMap((g) => [...g.methods]);
+    const payMeta =
+      allMethods.find((m) => m.id === paymentMethod) ?? allMethods[0];
     try {
-      const linked = bookingParam
-        ? bookings.find((b) => b.code.toUpperCase() === bookingParam)
-        : undefined;
-      await fetch("/api/food-orders", {
+      const res = await fetch("/api/food-orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bookingCode: bookingParam || linked?.code || null,
-          stationId: selectedStationId || null,
+          bookingCode: effectiveBookingCode,
+          paymentMethod,
+          shopNotes,
+          itemNotes,
           customerName:
-            linked?.customer_name ??
-            (currentUser?.nickname !== "Pemain Tamu"
-              ? currentUser?.nickname
-              : "Pemain Meja"),
-          customerPhone: linked?.customer_phone ?? currentUser?.phone ?? "",
-          items: cartItems.map((i) => ({
-            id: i.id,
-            name: i.name,
-            price_idr: i.price,
-            qty: i.qty,
-          })),
-          note: note.trim() || null,
+            activeBooking?.customer_name ??
+            (currentUser?.nickname !== "Pemain Tamu" ? currentUser?.nickname : "Pemain Meja"),
+          customerPhone: activeBooking?.customer_phone ?? currentUser?.phone ?? "",
+          items: cartItems.map((i) => ({ id: i.id, qty: i.qty })),
         }),
-      }).catch(() => {});
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 501 && json?.demoMode) {
+        // Fallback demo record so status tracking & Mode Admin (demo) work offline
+        const demoId = `TF-DEMO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+        const demoOrder = {
+          code: demoId,
+          order_id: demoId,
+          booking_code: effectiveBookingCode,
+          total_idr: totalIdr,
+          payment_method: payMeta.id,
+          payment_group: PAYMENT_GROUPS.find((g) => g.methods.some((m) => m.id === payMeta.id))?.label ?? "Kasir",
+          payment_status: payMeta.simulated ? "awaiting_simulation" : "unpaid",
+          status: "diterima",
+          created_at: new Date().toISOString(),
+          shop_orders: cartGroups.map((g) => ({
+            shopId: g.shop.id,
+            shopName: g.shop.name,
+            eta: g.shop.eta,
+            note: shopNotes[g.shop.id]?.trim() || null,
+            subtotalIdr: g.subtotal,
+            status: "diterima",
+            items: g.items.map((it) => ({
+              id: it.id,
+              name: it.name,
+              price: it.price,
+              qty: it.qty,
+              note: itemNotes[it.id]?.trim() || null,
+            })),
+          })),
+        };
+        try {
+          const prev = JSON.parse(localStorage.getItem("talfood_demo_orders") ?? "[]");
+          localStorage.setItem("talfood_demo_orders", JSON.stringify([demoOrder, ...prev]));
+        } catch {
+          // ignore storage quota errors
+        }
+        setLastOrderSummary({
+          orderId: demoId,
+          bookingCode: effectiveBookingCode,
+          paymentLabel: payMeta.label,
+          simulated: payMeta.simulated,
+          totalIdr,
+        });
+        setConfirmed(true);
+        return;
+      }
+      if (!res.ok || !json?.ok) {
+        setCheckoutError(json?.error ?? "Gagal memvalidasi pesanan di server.");
+        return;
+      }
+      setLastOrderSummary({
+        orderId: String(json.order?.order_id ?? json.order?.code ?? ""),
+        bookingCode: effectiveBookingCode,
+        paymentLabel: String(json.paymentLabel ?? payMeta.label),
+        simulated: Boolean(json.simulated ?? payMeta.simulated),
+        totalIdr: Number(json.order?.total_idr ?? totalIdr),
+      });
+      setConfirmed(true);
+    } catch {
+      setCheckoutError("Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.");
     } finally {
       setSubmitting(false);
-      setConfirmed(true);
     }
   };
 
@@ -874,20 +1062,62 @@ function TalFoodContent() {
           Lanjut aja mabarnya, camilan segera datang ke{" "}
           <span className="font-bold text-white">{selectedStationName}</span>.
         </p>
-        <button
-          type="button"
-          onClick={() => {
-            setCart({});
-            setNote("");
-            setConfirmed(false);
-            setSelectedShop(null);
-            router.push("/makanan");
-          }}
-          className="mt-8 w-full max-w-xs rounded-full py-3.5 text-sm font-extrabold text-[#0B0F17] transition-transform active:scale-[0.98]"
-          style={{ backgroundColor: "#CFE8FF" }}
-        >
-          Kembali ke Daftar Warung
-        </button>
+        {lastOrderSummary && (
+          <div className="mt-5 w-full max-w-xs space-y-1.5 rounded-2xl border border-[#232A38] bg-[#121722] p-4 text-left text-xs">
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">Order ID</span>
+              <span className="font-mono font-bold text-[#38BDF8]">{lastOrderSummary.orderId}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">Booking PS</span>
+              <span className="font-mono font-bold text-white">{lastOrderSummary.bookingCode}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-400">Pembayaran</span>
+              <span className="font-bold text-white">
+                {lastOrderSummary.paymentLabel}
+                {lastOrderSummary.simulated ? " (SIMULASI)" : ""}
+              </span>
+            </div>
+            <div className="flex justify-between gap-2 border-t border-white/10 pt-1.5">
+              <span className="text-slate-400">Total</span>
+              <span className="font-mono font-extrabold text-[#FFD60A]">
+                {formatRupiah(lastOrderSummary.totalIdr)}
+              </span>
+            </div>
+          </div>
+        )}
+        <div className="mt-6 flex w-full max-w-xs flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setCart({});
+              setShopNotes({});
+              setItemNotes({});
+              setConfirmed(false);
+              router.push("/akun?tab=talfood");
+            }}
+            className="w-full cursor-pointer rounded-full py-3.5 text-sm font-extrabold text-[#0B0F17] transition-transform active:scale-[0.98]"
+            style={{ backgroundColor: "#FFD60A" }}
+          >
+            Lacak Pesanan
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCart({});
+              setShopNotes({});
+              setItemNotes({});
+              setConfirmed(false);
+              setSelectedShop(null);
+              router.push("/makanan");
+            }}
+            className="w-full cursor-pointer rounded-full py-3 text-sm font-extrabold text-[#0B0F17] transition-transform active:scale-[0.98]"
+            style={{ backgroundColor: "#CFE8FF" }}
+          >
+            Kembali ke Daftar Warung
+          </button>
+        </div>
       </div>
     );
   }
@@ -997,47 +1227,70 @@ function TalFoodContent() {
         </div>
       </header>
 
-      {/* Kategori Ilustrasi SVG Kartun (panah di luar area ikon + scroll-snap + ruang animasi utuh) */}
+      {/* Kategori Ilustrasi SVG Kartun (TANPA panah, drag-to-scroll di PC, scroll jari di HP, ruang animasi utuh) */}
       {!isCartTab && (
-        <div className="-mt-8 mb-5 flex items-center gap-2">
-          {/* Tombol panah kiri (HP & PC), di luar area ikon, hanya muncul jika bisa geser kiri */}
-          {stripCanScrollLeft && (
-            <button
-              type="button"
-              aria-label="Geser kategori ke kiri"
-              onClick={() =>
-                catStripRef.current?.scrollBy({ left: -240, behavior: "smooth" })
-              }
-              className="mt-5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#232A38] bg-[#121722] text-white shadow-md transition-colors hover:border-[#38BDF8] hover:text-[#FFD60A] active:scale-90"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-          )}
-
-          {/* Container scroll dengan padding-top 32px & padding-bottom 12px + scroll-snap */}
+        <div className="-mt-8 mb-5">
           <div
             ref={catStripRef}
             onTouchStart={() => setStripTouched(true)}
-            onPointerDown={() => setStripTouched(true)}
-            className="no-scrollbar relative min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto scroll-px-3 px-3 pt-8 pb-3"
+            onWheel={(e) => {
+              const el = catStripRef.current;
+              if (!el) return;
+              if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                el.scrollLeft += e.deltaY;
+              }
+            }}
+            onPointerDown={(e) => {
+              setStripTouched(true);
+              if (e.pointerType !== "mouse") return;
+              const el = catStripRef.current;
+              if (!el) return;
+              dragStateRef.current = {
+                active: true,
+                startX: e.clientX,
+                startScroll: el.scrollLeft,
+                moved: false,
+              };
+              setIsDraggingStrip(true);
+            }}
+            onPointerMove={(e) => {
+              const ds = dragStateRef.current;
+              const el = catStripRef.current;
+              if (!ds.active || !el) return;
+              const dx = e.clientX - ds.startX;
+              if (Math.abs(dx) > 5) {
+                ds.moved = true;
+              }
+              el.scrollLeft = ds.startScroll - dx;
+            }}
+            onPointerUp={() => {
+              dragStateRef.current.active = false;
+              setIsDraggingStrip(false);
+            }}
+            onPointerLeave={() => {
+              dragStateRef.current.active = false;
+              setIsDraggingStrip(false);
+            }}
+            className={`no-scrollbar relative overflow-x-auto px-3 pt-8 pb-3 select-none ${
+              isDraggingStrip ? "cursor-grabbing" : "cursor-grab"
+            }`}
             style={{
               maskImage:
                 stripCanScrollLeft && stripCanScrollRight
-                  ? "linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%)"
+                  ? "linear-gradient(to right, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%)"
                   : stripCanScrollLeft
-                    ? "linear-gradient(to right, transparent 0%, #000 18px, #000 100%)"
+                    ? "linear-gradient(to right, transparent 0%, #000 28px, #000 100%)"
                     : stripCanScrollRight
-                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%)"
+                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%)"
                       : undefined,
               WebkitMaskImage:
                 stripCanScrollLeft && stripCanScrollRight
-                  ? "linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%)"
+                  ? "linear-gradient(to right, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%)"
                   : stripCanScrollLeft
-                    ? "linear-gradient(to right, transparent 0%, #000 18px, #000 100%)"
+                    ? "linear-gradient(to right, transparent 0%, #000 28px, #000 100%)"
                     : stripCanScrollRight
-                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%)"
+                      ? "linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%)"
                       : undefined,
             }}
           >
@@ -1054,6 +1307,10 @@ function TalFoodContent() {
                     }}
                     type="button"
                     onClick={(e) => {
+                      if (dragStateRef.current.moved) {
+                        dragStateRef.current.moved = false;
+                        return;
+                      }
                       if (c.key !== filterKey) {
                         setSlideTick((s) => s + 1);
                       }
@@ -1068,7 +1325,7 @@ function TalFoodContent() {
                         block: "nearest",
                       });
                     }}
-                    className="group flex shrink-0 snap-start cursor-pointer flex-col items-center gap-1.5 px-2.5 pb-1.5 outline-none"
+                    className="group flex shrink-0 cursor-pointer flex-col items-center gap-1.5 px-2.5 pb-1.5 outline-none"
                   >
                     <motion.div
                       whileHover={
@@ -1156,22 +1413,6 @@ function TalFoodContent() {
               </motion.span>
             </div>
           </div>
-
-          {/* Tombol panah kanan (HP & PC), di luar area ikon, hanya muncul jika bisa geser kanan */}
-          {stripCanScrollRight && (
-            <button
-              type="button"
-              aria-label="Geser kategori ke kanan"
-              onClick={() =>
-                catStripRef.current?.scrollBy({ left: 240, behavior: "smooth" })
-              }
-              className="mt-5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#232A38] bg-[#121722] text-white shadow-md transition-colors hover:border-[#38BDF8] hover:text-[#FFD60A] active:scale-90"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </button>
-          )}
         </div>
       )}
 
@@ -1186,103 +1427,249 @@ function TalFoodContent() {
             className="space-y-6"
           >
             {cartItems.length === 0 ? (
-              <div className="py-16 text-center">
-                <p className="text-sm text-slate-300">
+              <div className="flex flex-col items-center py-14 text-center">
+                <motion.div
+                  animate={reducedMotion ? undefined : { y: [0, -8, 0] }}
+                  transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  <FoodBundleIllustration />
+                </motion.div>
+                <p className="mt-4 text-sm text-slate-300">
                   Keranjang masih kosong. Pilih warung dulu untuk menambah menu.
                 </p>
                 <button
                   type="button"
                   onClick={() => router.push("/makanan")}
-                  className="mt-4 rounded-full px-6 py-2.5 text-sm font-extrabold text-[#0B0F17]"
+                  className="mt-5 cursor-pointer rounded-full px-6 py-2.5 text-sm font-extrabold text-[#0B0F17]"
                   style={{ backgroundColor: "#CFE8FF" }}
                 >
                   Pilih Warung
                 </button>
               </div>
             ) : (
-              <>
-                <div className="divide-y divide-white/10 border-y border-white/10">
-                  {cartItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-4 py-4"
-                    >
-                      <div className="flex items-center gap-3.5">
-                        {item.imageUrl ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.name}
-                            loading="lazy"
-                            className="h-16 w-16 rounded-2xl object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#232A38] bg-[#121722] opacity-70">
-                            <FoodCategorySvg kind={item.visualCategory} tick={0} reduced={true} />
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+                {/* Kiri: Item dikelompokkan per warung */}
+                <div className="space-y-5">
+                  <AnimatePresence initial={false}>
+                    {cartGroups.map((group) => (
+                      <motion.div
+                        key={group.shop.id}
+                        layout
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, x: -24, scale: 0.96 }}
+                        transition={{ duration: 0.22 }}
+                        className="overflow-hidden rounded-[20px] border border-[#232A38] bg-[#121722]"
+                      >
+                        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+                          <div>
+                            <h3 className="font-display text-base font-extrabold text-white">
+                              {group.shop.name}
+                            </h3>
+                            <p className="text-[11px] text-slate-400">
+                              Estimasi {group.shop.eta} · {group.items.length} menu
+                            </p>
                           </div>
-                        )}
-                        <div>
-                          <h3 className="text-sm font-extrabold text-white">
-                            {item.name}
-                          </h3>
-                          <p className="font-mono mt-0.5 text-xs font-bold text-[#38BDF8]">
-                            {formatRupiah(item.price)}
-                          </p>
+                          <span className="font-mono text-xs font-extrabold text-[#FFD60A]">
+                            Subtotal {formatRupiah(group.subtotal)}
+                          </span>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => updateQty(item.id, -1)}
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white"
-                        >
-                          −
-                        </button>
-                        <span className="font-mono min-w-5 text-center text-sm font-extrabold text-white">
-                          {item.qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateQty(item.id, 1)}
-                          className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold text-[#0B0F17]"
-                          style={{ backgroundColor: "#FFD60A" }}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+
+                        <div className="divide-y divide-white/10 px-5">
+                          <AnimatePresence initial={false}>
+                            {group.items.map((item) => (
+                              <motion.div
+                                key={item.id}
+                                layout
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, x: -28, scale: 0.92 }}
+                                transition={{ duration: 0.2 }}
+                                className="flex items-center justify-between gap-4 py-4"
+                              >
+                                <div className="flex min-w-0 items-center gap-3.5">
+                                  {item.imageUrl ? (
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.name}
+                                      loading="lazy"
+                                      className="h-20 w-20 shrink-0 rounded-2xl object-cover"
+                                    />
+                                  ) : (
+                                    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#232A38] bg-[#0B0F17] opacity-70">
+                                      <FoodCategorySvg kind={item.visualCategory} tick={0} reduced={true} />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <h4 className="truncate text-sm font-extrabold text-white">
+                                      {item.name}
+                                    </h4>
+                                    <p className="font-mono mt-0.5 text-xs font-bold text-[#38BDF8]">
+                                      {formatRupiah(item.price)}
+                                    </p>
+                                    {itemNotes[item.id] && (
+                                      <p className="mt-1 truncate text-[11px] text-slate-400">
+                                        Catatan: {itemNotes[item.id]}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQty(item.id, -1)}
+                                    aria-label={`Kurangi ${item.name}`}
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white transition-transform active:scale-90"
+                                  >
+                                    −
+                                  </button>
+                                  <span className="font-mono min-w-6 text-center text-sm font-extrabold text-white">
+                                    {item.qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateQty(item.id, 1)}
+                                    aria-label={`Tambah ${item.name}`}
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-[#0B0F17] transition-transform active:scale-90"
+                                    style={{ backgroundColor: "#FFD60A" }}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </motion.div>
+                            ))}
+                          </AnimatePresence>
+                        </div>
+
+                        <div className="border-t border-white/10 px-5 py-3">
+                          <input
+                            type="text"
+                            value={shopNotes[group.shop.id] ?? ""}
+                            onChange={(e) =>
+                              setShopNotes((prev) => ({
+                                ...prev,
+                                [group.shop.id]: e.target.value,
+                              }))
+                            }
+                            placeholder={`Catatan untuk ${group.shop.name} (opsional)...`}
+                            className="w-full rounded-full border border-white/10 bg-[#0B0F17]/70 px-4 py-2 text-xs text-white outline-none focus:border-[#38BDF8]"
+                          />
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
                 </div>
 
-                <div className="max-w-md space-y-4">
+                {/* Kanan: Ringkasan biaya, validasi booking aktif, & pilihan bayar */}
+                <div className="h-fit space-y-5 rounded-[20px] border border-[#232A38] bg-[#121722] p-5 lg:sticky lg:top-24">
                   <div>
-                    <label className="text-xs font-bold text-slate-300">
-                      Catatan Pesanan (Opsional)
+                    <label className="text-xs font-extrabold text-white">
+                      Kode Booking PS Aktif
                     </label>
                     <input
                       type="text"
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="Contoh: pedas sedang, es sedikit"
-                      className="mt-1.5 w-full rounded-full border border-white/15 bg-[#121722]/80 px-4 py-2.5 text-sm text-white outline-none focus:border-[#38BDF8]"
+                      value={bookingCodeInput}
+                      onChange={(e) => {
+                        setBookingCodeInput(e.target.value.toUpperCase());
+                        setCheckoutError(null);
+                      }}
+                      placeholder={activeBooking?.code ?? "Contoh: RN84A2"}
+                      className="mt-1.5 w-full rounded-full border border-white/15 bg-[#0B0F17] px-4 py-2.5 font-mono text-sm font-bold text-white uppercase outline-none focus:border-[#38BDF8]"
                     />
+                    {!effectiveBookingCode && (
+                      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                        <span>Belum punya booking aktif?</span>
+                        <button
+                          type="button"
+                          onClick={() => router.push("/denah")}
+                          className="cursor-pointer font-bold text-[#38BDF8] hover:underline"
+                        >
+                          Booking Meja →
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex items-baseline justify-between pt-2">
-                    <span className="text-sm text-slate-300">Total</span>
-                    <span className="font-mono text-2xl font-extrabold text-white">
-                      {formatRupiah(totalIdr)}
-                    </span>
+
+                  {/* Pilihan Bayar dikelompokkan per jenis */}
+                  <div className="space-y-3">
+                    <p className="text-xs font-extrabold text-white">Metode Pembayaran</p>
+                    {PAYMENT_GROUPS.map((grp) => (
+                      <div key={grp.label} className="space-y-1.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {grp.label}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {grp.methods.map((m) => {
+                            const selected = paymentMethod === m.id;
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => setPaymentMethod(m.id)}
+                                className={`cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                                  selected
+                                    ? "border-[#FFD60A] bg-[#FFD60A] text-[#0B0F17]"
+                                    : "border-[#232A38] bg-[#0B0F17] text-slate-200 hover:border-[#38BDF8]"
+                                }`}
+                              >
+                                {m.label}
+                                {m.simulated && (
+                                  <span
+                                    className={`ml-1 text-[9px] font-extrabold ${
+                                      selected ? "text-[#0B0F17]/70" : "text-[#38BDF8]"
+                                    }`}
+                                  >
+                                    SIMULASI
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
+
+                  <div className="space-y-1.5 border-t border-white/10 pt-4">
+                    <div className="flex justify-between text-xs text-slate-400">
+                      <span>Jumlah warung</span>
+                      <span className="font-bold text-white">{cartGroups.length} tempat</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-slate-400">
+                      <span>Total item</span>
+                      <span className="font-bold text-white">{totalQty} item</span>
+                    </div>
+                    <div className="flex items-baseline justify-between pt-2">
+                      <span className="text-sm font-bold text-slate-200">Total Bayar</span>
+                      <motion.span
+                        key={totalIdr}
+                        initial={{ y: 6, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={{ duration: 0.22 }}
+                        className="font-mono text-2xl font-extrabold text-[#FFD60A]"
+                      >
+                        {formatRupiah(totalIdr)}
+                      </motion.span>
+                    </div>
+                  </div>
+
+                  {checkoutError && (
+                    <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300">
+                      {checkoutError}
+                    </p>
+                  )}
+
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={handleCheckout}
-                    className="w-full rounded-full py-3.5 text-sm font-extrabold text-[#0B0F17] disabled:opacity-60"
+                    className="w-full cursor-pointer rounded-full py-3.5 text-sm font-extrabold text-[#0B0F17] transition-transform active:scale-[0.98] disabled:opacity-60"
                     style={{ backgroundColor: "#CFE8FF" }}
                   >
-                    {submitting ? "Mengirim..." : "Pesan Sekarang"}
+                    {submitting ? "Memvalidasi & Mengirim..." : "Pesan Sekarang"}
                   </button>
                 </div>
-              </>
+              </div>
             )}
           </motion.section>
         ) : !selectedShop ? (
@@ -1409,9 +1796,13 @@ function TalFoodContent() {
                     <BentoMenuCard
                       item={chunk[0]}
                       qty={cart[chunk[0].id] ?? 0}
+                      justAdded={justAddedId === chunk[0].id}
                       gridClass="col-start-1 row-start-1 row-span-3"
-                      onOpenDetail={() => setDetailItem(chunk[0])}
-                      onAdd={() => updateQty(chunk[0].id, 1)}
+                      onOpenDetail={() => openDetail(chunk[0])}
+                      onAdd={(el) => {
+                        updateQty(chunk[0].id, 1);
+                        triggerFlyToCart(chunk[0], el);
+                      }}
                       onDec={() => updateQty(chunk[0].id, -1)}
                     />
                   )}
@@ -1419,9 +1810,13 @@ function TalFoodContent() {
                     <BentoMenuCard
                       item={chunk[1]}
                       qty={cart[chunk[1].id] ?? 0}
+                      justAdded={justAddedId === chunk[1].id}
                       gridClass="col-start-1 row-start-4 row-span-3"
-                      onOpenDetail={() => setDetailItem(chunk[1])}
-                      onAdd={() => updateQty(chunk[1].id, 1)}
+                      onOpenDetail={() => openDetail(chunk[1])}
+                      onAdd={(el) => {
+                        updateQty(chunk[1].id, 1);
+                        triggerFlyToCart(chunk[1], el);
+                      }}
                       onDec={() => updateQty(chunk[1].id, -1)}
                     />
                   )}
@@ -1429,9 +1824,13 @@ function TalFoodContent() {
                     <BentoMenuCard
                       item={chunk[2]}
                       qty={cart[chunk[2].id] ?? 0}
+                      justAdded={justAddedId === chunk[2].id}
                       gridClass="col-start-2 row-start-1 row-span-2"
-                      onOpenDetail={() => setDetailItem(chunk[2])}
-                      onAdd={() => updateQty(chunk[2].id, 1)}
+                      onOpenDetail={() => openDetail(chunk[2])}
+                      onAdd={(el) => {
+                        updateQty(chunk[2].id, 1);
+                        triggerFlyToCart(chunk[2], el);
+                      }}
                       onDec={() => updateQty(chunk[2].id, -1)}
                     />
                   )}
@@ -1439,9 +1838,13 @@ function TalFoodContent() {
                     <BentoMenuCard
                       item={chunk[3]}
                       qty={cart[chunk[3].id] ?? 0}
+                      justAdded={justAddedId === chunk[3].id}
                       gridClass="col-start-2 row-start-3 row-span-4"
-                      onOpenDetail={() => setDetailItem(chunk[3])}
-                      onAdd={() => updateQty(chunk[3].id, 1)}
+                      onOpenDetail={() => openDetail(chunk[3])}
+                      onAdd={(el) => {
+                        updateQty(chunk[3].id, 1);
+                        triggerFlyToCart(chunk[3], el);
+                      }}
                       onDec={() => updateQty(chunk[3].id, -1)}
                     />
                   )}
@@ -1452,7 +1855,7 @@ function TalFoodContent() {
         )}
       </AnimatePresence>
 
-      {/* Detail Menu Popup */}
+      {/* Detail Menu Popup: Bottom sheet bisa ditarik turun (HP), Modal di tengah (PC) */}
       <AnimatePresence>
         {detailItem && (
           <motion.div
@@ -1461,16 +1864,30 @@ function TalFoodContent() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setDetailItem(null)}
-            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[110] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm md:items-center md:p-4"
           >
             <motion.div
               key="detail-card"
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 260 }}
+              dragElastic={{ top: 0, bottom: 0.35 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 90 || info.velocity.y > 500) {
+                  setDetailItem(null);
+                }
+              }}
+              initial={{ opacity: 0, y: 40, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 40, scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 320, damping: 28 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm overflow-hidden rounded-[22px] border border-[#232A38] bg-[#121722] text-white shadow-2xl"
+              className="w-full max-w-md overflow-hidden rounded-t-[26px] border border-[#232A38] bg-[#121722] text-white shadow-2xl md:rounded-[22px]"
             >
+              {/* Drag handle (HP) */}
+              <div className="flex justify-center pt-2.5 pb-1 md:hidden">
+                <span className="h-1.5 w-11 rounded-full bg-white/25" />
+              </div>
+
               <div className="relative h-52 w-full bg-[#0B0F17]">
                 {detailItem.imageUrl ? (
                   <img
@@ -1487,42 +1904,88 @@ function TalFoodContent() {
                   type="button"
                   onClick={() => setDetailItem(null)}
                   aria-label="Tutup detail menu"
-                  className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-xs font-bold text-white"
+                  className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-xs font-bold text-white"
                 >
                   ✕
                 </button>
               </div>
-              <div className="space-y-3 p-5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                    {detailItem.category}
-                  </span>
-                  {detailItem.badge && (
-                    <span className="text-[11px] font-bold text-[#FFD60A]">
-                      · {detailItem.badge}
+              <div className="space-y-4 p-5 pb-7 md:pb-5">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                      {detailItem.category}
                     </span>
-                  )}
+                    {detailItem.badge && (
+                      <span className="text-[11px] font-bold text-[#FFD60A]">
+                        · {detailItem.badge}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-display mt-1 text-xl font-extrabold text-white">
+                    {detailItem.name}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    {detailItem.description}
+                  </p>
                 </div>
-                <h3 className="font-display text-xl font-extrabold text-white">
-                  {detailItem.name}
-                </h3>
-                <p className="text-xs leading-relaxed text-slate-300">
-                  {detailItem.description}
-                </p>
-                <div className="flex items-center justify-between pt-2">
-                  <span className="font-mono text-lg font-extrabold text-[#FFD60A]">
-                    {formatRupiah(detailItem.price)}
-                  </span>
+
+                {/* Catatan item */}
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400">
+                    Catatan Menu (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={detailNote}
+                    onChange={(e) => setDetailNote(e.target.value)}
+                    placeholder="Contoh: tanpa sambal, es sedikit..."
+                    className="mt-1 w-full rounded-full border border-white/15 bg-[#0B0F17] px-4 py-2 text-xs text-white outline-none focus:border-[#38BDF8]"
+                  />
+                </div>
+
+                {/* Stepper jumlah & tombol tambah dengan total live */}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2 rounded-full border border-[#232A38] bg-[#0B0F17] px-2 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setDetailQty((q) => Math.max(1, q - 1))}
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white"
+                    >
+                      −
+                    </button>
+                    <span className="font-mono min-w-6 text-center text-sm font-extrabold text-white">
+                      {detailQty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDetailQty((q) => Math.min(20, q + 1))}
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-[#0B0F17]"
+                      style={{ backgroundColor: "#FFD60A" }}
+                    >
+                      +
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
-                      updateQty(detailItem.id, 1);
+                      setCart((prev) => ({
+                        ...prev,
+                        [detailItem.id]: (prev[detailItem.id] ?? 0) + detailQty,
+                      }));
+                      if (detailNote.trim()) {
+                        setItemNotes((prev) => ({
+                          ...prev,
+                          [detailItem.id]: detailNote.trim(),
+                        }));
+                      }
+                      triggerFlyToCart(detailItem);
                       setDetailItem(null);
                     }}
-                    className="rounded-full px-5 py-2 text-xs font-extrabold text-[#0B0F17]"
+                    className="flex-1 cursor-pointer rounded-full px-4 py-2.5 text-xs font-extrabold text-[#0B0F17] transition-transform active:scale-95"
                     style={{ backgroundColor: "#CFE8FF" }}
                   >
-                    + Tambah ke Keranjang
+                    Tambah · {formatRupiah(detailItem.price * detailQty)}
                   </button>
                 </div>
               </div>
@@ -1531,10 +1994,43 @@ function TalFoodContent() {
         )}
       </AnimatePresence>
 
-      {/* Bar Keranjang Melayang */}
+      {/* Animasi foto terbang melengkung ke ikon Keranjang */}
+      <AnimatePresence>
+        {flyingItem && (
+          <motion.div
+            key={flyingItem.tick}
+            initial={{
+              x: flyingItem.startX - 24,
+              y: flyingItem.startY - 24,
+              scale: 1,
+              opacity: 1,
+            }}
+            animate={{
+              x: typeof window !== "undefined" ? window.innerWidth / 2 - 16 : 180,
+              y: typeof window !== "undefined" ? window.innerHeight - 108 : 620,
+              scale: 0.25,
+              opacity: 0.2,
+            }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none fixed top-0 left-0 z-[150] h-12 w-12 overflow-hidden rounded-full border-2 border-[#FFD60A] bg-[#121722] shadow-xl"
+          >
+            {flyingItem.src ? (
+              <img src={flyingItem.src} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-[#FFD60A] text-xs font-black text-[#0B0F17]">
+                +1
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bar Keranjang Melayang (membal jelly saat item ditambah + badge memantul) */}
       <AnimatePresence>
         {!isCartTab && totalQty > 0 && (
           <motion.div
+            key="floating-cart-bar"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 20, opacity: 0 }}
@@ -1542,24 +2038,50 @@ function TalFoodContent() {
             className="fixed right-4 left-4 z-50 mx-auto max-w-[460px]"
             style={{ bottom: "94px" }}
           >
-            <div className="flex items-center justify-between gap-3 rounded-full border border-[#232A38] bg-[#121722] py-2 pr-2 pl-5 shadow-2xl">
-              <div>
-                <p className="text-[11px] font-bold text-[#8B93A3]">
-                  {totalQty} item dipilih
-                </p>
-                <p className="font-mono text-sm font-extrabold text-white">
-                  {formatRupiah(totalIdr)}
-                </p>
+            <motion.div
+              key={cartBumpTick}
+              animate={
+                cartBumpTick > 0 && !reducedMotion
+                  ? { scaleX: [1, 1.07, 0.96, 1], scaleY: [1, 0.93, 1.06, 1] }
+                  : undefined
+              }
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center justify-between gap-3 rounded-full border border-[#232A38] bg-[#121722] py-2 pr-2 pl-4 shadow-2xl"
+            >
+              <div className="flex items-center gap-3">
+                <motion.span
+                  key={totalQty}
+                  initial={{ scale: 0.6 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 18 }}
+                  className="flex h-8 min-w-8 items-center justify-center rounded-full bg-[#FFD60A] px-2 font-mono text-xs font-extrabold text-[#0B0F17]"
+                >
+                  {totalQty}
+                </motion.span>
+                <div>
+                  <p className="text-[10px] font-bold text-[#8B93A3]">
+                    {cartGroups.length} warung dipilih
+                  </p>
+                  <motion.p
+                    key={totalIdr}
+                    initial={{ y: 5, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ duration: 0.2 }}
+                    className="font-mono text-sm font-extrabold text-white"
+                  >
+                    {formatRupiah(totalIdr)}
+                  </motion.p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => router.push("/makanan?tab=keranjang")}
-                className="rounded-full px-5 py-2.5 text-xs font-extrabold text-[#0B0F17]"
+                className="cursor-pointer rounded-full px-5 py-2.5 text-xs font-extrabold text-[#0B0F17]"
                 style={{ backgroundColor: "#CFE8FF" }}
               >
                 Lihat Keranjang
               </button>
-            </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import AkunLoading from "./loading";
+import { TalFoodHistoryPanel } from "@/components/food/TalFoodHistoryPanel";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
 function formatTimeRange(startIso: string, endIso: string): string {
@@ -22,6 +23,8 @@ function PesananContent() {
   const searchParams = useSearchParams();
   const notice = searchParams.get("notice");
   const authError = searchParams.get("auth_error");
+  const initialTab = searchParams.get("tab") === "talfood" ? "talfood" : "rental";
+  const [historyTab, setHistoryTab] = useState<"rental" | "talfood">(initialTab);
 
   const {
     currentUser,
@@ -84,8 +87,37 @@ function PesananContent() {
         </div>
       )}
 
-      {/* Daftar Pesanan Tersimpan (tanpa card) */}
-      <div>
+      {/* Tab Switcher: Rental PS | Tal.Food */}
+      <div className="inline-flex rounded-full border border-[#232A38] bg-[#121722] p-1">
+        <button
+          type="button"
+          onClick={() => setHistoryTab("rental")}
+          className={`cursor-pointer rounded-full px-5 py-2 text-xs font-extrabold transition-colors ${
+            historyTab === "rental"
+              ? "bg-[#38BDF8] text-[#0B0F17]"
+              : "text-slate-300 hover:text-white"
+          }`}
+        >
+          Rental PS
+        </button>
+        <button
+          type="button"
+          onClick={() => setHistoryTab("talfood")}
+          className={`cursor-pointer rounded-full px-5 py-2 text-xs font-extrabold transition-colors ${
+            historyTab === "talfood"
+              ? "bg-[#FFD60A] text-[#0B0F17]"
+              : "text-slate-300 hover:text-white"
+          }`}
+        >
+          Tal.Food
+        </button>
+      </div>
+
+      {historyTab === "talfood" ? (
+        <TalFoodHistoryPanel />
+      ) : (
+        /* Daftar Pesanan Tersimpan (tanpa card) */
+        <div>
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <h2 className="font-display text-xl">
             Riwayat Pesanan ({myBookings.length})
@@ -164,6 +196,7 @@ function PesananContent() {
           </div>
         )}
       </div>
+      )}
 
       {/* Lacak / Pulihkan Tiket Tanpa Login */}
       <div className="sticker-box rounded-2xl p-5">
