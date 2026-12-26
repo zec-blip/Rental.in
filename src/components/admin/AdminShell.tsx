@@ -377,9 +377,9 @@ export function AdminShell({
             {children}
           </main>
 
-          {/* PC Right Detail Panel */}
+          {/* PC Right Detail Panel (420px) */}
           {detailPanel && (
-            <aside className="sticky top-[72px] hidden h-[calc(100dvh-72px)] w-80 shrink-0 overflow-y-auto border-l border-[#232A38] bg-[#121722] p-5 xl:block">
+            <aside className="sticky top-[72px] hidden h-[calc(100dvh-72px)] w-[420px] shrink-0 overflow-y-auto border-l border-[#232A38] bg-[#121722] p-6 xl:block">
               {detailPanel}
             </aside>
           )}

@@ -34,8 +34,9 @@ export interface TimelineBooking {
 
 const START_HOUR = 10;
 const END_HOUR = 24;
-const TOTAL_MINUTES = (END_HOUR - START_HOUR) * 60;
+const HOUR_PX = 120; // Minimum 120px per 1 hour!
 const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR + i);
+const GRID_WIDTH_PX = HOURS.length * HOUR_PX;
 
 function minutesSinceMidnightJkt(ms: number): number {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -49,10 +50,10 @@ function minutesSinceMidnightJkt(ms: number): number {
 }
 
 const COLOR_STYLES = {
-  blue: { bg: "rgba(56, 189, 248, 0.22)", text: "#CFE8FF", dot: "#38BDF8" },
-  yellow: { bg: "rgba(255, 214, 10, 0.2)", text: "#FEF08A", dot: "#FFD60A" },
-  green: { bg: "rgba(52, 211, 153, 0.2)", text: "#A7F3D0", dot: "#34D399" },
-  red: { bg: "rgba(248, 113, 113, 0.2)", text: "#FECACA", dot: "#F87171" },
+  blue: { bg: "rgba(56, 189, 248, 0.24)", text: "#E0F2FE", dot: "#38BDF8" },
+  yellow: { bg: "rgba(255, 214, 10, 0.22)", text: "#FEF08A", dot: "#FFD60A" },
+  green: { bg: "rgba(52, 211, 153, 0.22)", text: "#D1FAE5", dot: "#34D399" },
+  red: { bg: "rgba(248, 113, 113, 0.22)", text: "#FEE2E2", dot: "#F87171" },
 };
 
 export function AdminTimelineSchedule({
@@ -104,10 +105,7 @@ export function AdminTimelineSchedule({
   }, [bookings, activeDateKey]);
 
   const nowMin = minutesSinceMidnightJkt(serverNowMs);
-  const nowPct = Math.min(
-    100,
-    Math.max(0, ((nowMin - START_HOUR * 60) / TOTAL_MINUTES) * 100)
-  );
+  const nowLeftPx = ((nowMin - START_HOUR * 60) / 60) * HOUR_PX;
   const showNowLine = nowMin >= START_HOUR * 60 && nowMin <= END_HOUR * 60;
 
   const toggleZone = (zone: string) => {
@@ -141,20 +139,28 @@ export function AdminTimelineSchedule({
         </div>
       </div>
 
-      {/* Desktop Timeline */}
-      <div className="hidden overflow-x-auto md:block">
-        <div className="min-w-[880px]">
+      {/* Desktop Horizontal Scrollable Timeline (1 hour = 120px) */}
+      <div className="hidden overflow-x-auto pb-2 md:block">
+        <div style={{ width: `${156 + GRID_WIDTH_PX}px` }}>
           {/* Sticky Hour Header */}
           <div className="grid grid-cols-[156px_1fr] items-end border-b border-[#232A38] pb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8B93A3]">
+            <span className="sticky left-0 z-30 bg-[#0B0F17] text-[11px] font-bold uppercase tracking-wider text-[#8B93A3]">
               Meja
             </span>
-            <div className="relative grid grid-cols-14 font-mono text-[10px] text-[#8B93A3]">
+            <div className="relative flex font-mono text-[10px] text-[#8B93A3]">
               {HOURS.map((h) => (
-                <span key={h} className="pl-1">
+                <span key={h} style={{ width: `${HOUR_PX}px` }} className="shrink-0 pl-1.5">
                   {String(h).padStart(2, "0")}.00
                 </span>
               ))}
+              {showNowLine && (
+                <span
+                  style={{ left: `${nowLeftPx}px` }}
+                  className="pointer-events-none absolute -bottom-1 -translate-x-1/2 rounded bg-[#F87171] px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-[#0B0F17]"
+                >
+                  SEKARANG
+                </span>
+              )}
             </div>
           </div>
 
@@ -167,7 +173,7 @@ export function AdminTimelineSchedule({
                   <button
                     type="button"
                     onClick={() => toggleZone(zone)}
-                    className="flex h-10 w-full cursor-pointer items-center gap-2 text-left text-xs font-extrabold uppercase tracking-wider text-white hover:text-[#38BDF8]"
+                    className="sticky left-0 z-20 flex h-10 cursor-pointer items-center gap-2 bg-[#0B0F17] pr-4 text-left text-xs font-extrabold uppercase tracking-wider text-white hover:text-[#38BDF8]"
                   >
                     <svg
                       width="12"
@@ -196,67 +202,93 @@ export function AdminTimelineSchedule({
                             key={st.id}
                             onClick={() => onSelectStation(st.id)}
                             className={`grid h-12 cursor-pointer grid-cols-[156px_1fr] items-center transition-colors ${
-                              isSelected ? "bg-[#171E2C]" : "hover:bg-[#121722]/70"
+                              isSelected ? "bg-[#171E2C]" : "hover:bg-[#121722]/60"
                             }`}
                           >
-                            <span className="truncate pr-3 font-mono text-xs font-bold text-slate-200">
+                            <span className="sticky left-0 z-20 truncate bg-[#0B0F17] pr-3 font-mono text-xs font-bold text-slate-200">
                               {st.name}
                             </span>
 
-                            <div className="relative h-full">
+                            <div className="relative h-full" style={{ width: `${GRID_WIDTH_PX}px` }}>
                               {/* Subtle vertical hour ticks */}
-                              <div className="pointer-events-none absolute inset-0 grid grid-cols-14">
+                              <div className="pointer-events-none absolute inset-0 flex">
                                 {HOURS.map((h) => (
-                                  <span key={h} className="border-l border-[#232A38]/40" />
+                                  <span
+                                    key={h}
+                                    style={{ width: `${HOUR_PX}px` }}
+                                    className="shrink-0 border-l border-[#232A38]/40"
+                                  />
                                 ))}
                               </div>
 
-                              {/* Smooth SEKARANG indicator line */}
+                              {/* SEKARANG line sits BEHIND booking blocks (z-[5]) */}
                               {showNowLine && (
                                 <span
                                   aria-hidden="true"
-                                  className="pointer-events-none absolute inset-y-0 z-10 w-[1.5px] bg-[#F87171]/80"
-                                  style={{ left: `${nowPct}%` }}
+                                  className="pointer-events-none absolute inset-y-0 z-[5] w-[1.5px] bg-[#F87171]/60"
+                                  style={{ left: `${nowLeftPx}px` }}
                                 />
                               )}
 
-                              {/* Booking pill blocks (empty stations stay cleanly blank!) */}
+                              {/* Booking pill blocks (z-20, full name never cut into "h...") */}
                               {rowBookings.map((b) => {
-                                const bStartMin = Math.max(START_HOUR * 60, minutesSinceMidnightJkt(b.start_ms));
-                                const bEndMin = Math.min(END_HOUR * 60, minutesSinceMidnightJkt(b.end_ms));
-                                if (bEndMin <= bStartMin) return null;
-                                const leftPct = ((bStartMin - START_HOUR * 60) / TOTAL_MINUTES) * 100;
-                                const widthPct = Math.max(
-                                  3.5,
-                                  ((bEndMin - bStartMin) / TOTAL_MINUTES) * 100
+                                const bStartMin = Math.max(
+                                  START_HOUR * 60,
+                                  minutesSinceMidnightJkt(b.start_ms)
                                 );
+                                const bEndMin = Math.min(
+                                  END_HOUR * 60,
+                                  minutesSinceMidnightJkt(b.end_ms)
+                                );
+                                if (bEndMin <= bStartMin) return null;
+                                const leftPx = ((bStartMin - START_HOUR * 60) / 60) * HOUR_PX;
+                                const widthPx = Math.max(
+                                  24,
+                                  ((bEndMin - bStartMin) / 60) * HOUR_PX
+                                );
+                                const isNarrow = widthPx < 130;
                                 const meta = getBookingDisplayStatus(b, serverNowMs);
                                 const c = COLOR_STYLES[meta.color];
+                                const labelText = `${b.customer_name} · ${formatTimeJkt(b.start_at)}–${formatTimeJkt(b.end_at)}`;
 
                                 return (
-                                  <motion.button
+                                  <div
                                     key={b.id}
-                                    type="button"
-                                    whileTap={{ scale: 0.96, transition: adminSpring.press }}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onSelectStation(st.id);
-                                    }}
-                                    style={{
-                                      left: `${leftPct}%`,
-                                      width: `${widthPct}%`,
-                                      backgroundColor: c.bg,
-                                      color: c.text,
-                                    }}
-                                    title={`${b.customer_name} · ${formatTimeJkt(b.start_at)}–${formatTimeJkt(b.end_at)} · ${meta.label}`}
-                                    className="absolute top-2 bottom-2 z-20 flex cursor-pointer items-center gap-1.5 overflow-hidden rounded-full px-2.5 text-left text-[11px] font-bold"
+                                    style={{ left: `${leftPx}px` }}
+                                    className="absolute top-2 bottom-2 z-20 flex items-center gap-2"
                                   >
-                                    <span
-                                      className="h-1.5 w-1.5 shrink-0 rounded-full"
-                                      style={{ backgroundColor: c.dot }}
-                                    />
-                                    <span className="truncate font-mono">{b.customer_name}</span>
-                                  </motion.button>
+                                    <motion.button
+                                      type="button"
+                                      whileTap={{ scale: 0.96, transition: adminSpring.press }}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onSelectStation(st.id);
+                                      }}
+                                      style={{
+                                        width: `${widthPx}px`,
+                                        backgroundColor: c.bg,
+                                        color: c.text,
+                                      }}
+                                      title={`${labelText} (${meta.label})`}
+                                      className="flex h-full cursor-pointer items-center gap-1.5 rounded-full px-3 text-left text-[11px] font-bold whitespace-nowrap"
+                                    >
+                                      <span
+                                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                        style={{ backgroundColor: c.dot }}
+                                      />
+                                      {!isNarrow && (
+                                        <span className="font-mono">{labelText}</span>
+                                      )}
+                                    </motion.button>
+                                    {isNarrow && (
+                                      <span
+                                        className="whitespace-nowrap font-mono text-[11px] font-bold"
+                                        style={{ color: c.text }}
+                                      >
+                                        {labelText}
+                                      </span>
+                                    )}
+                                  </div>
                                 );
                               })}
                             </div>
@@ -287,7 +319,7 @@ export function AdminTimelineSchedule({
                     key={st.id}
                     type="button"
                     onClick={() => onSelectStation(st.id)}
-                    className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2 text-left active:scale-[0.98] transition-transform"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2 text-left transition-transform active:scale-[0.98]"
                   >
                     <span className="font-mono text-xs font-bold text-white">{st.name}</span>
                     {rowBookings.length === 0 ? (

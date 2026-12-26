@@ -5,6 +5,8 @@ import { motion } from "motion/react";
 import { AdminShell, type AdminSection, type SidebarFavoriteGame } from "@/components/admin/AdminShell";
 import { AdminQrScanner } from "@/components/admin/AdminQrScanner";
 import { AdminTimelineSchedule } from "@/components/admin/AdminTimelineSchedule";
+import { AdminGameCatalog } from "@/components/admin/AdminGameCatalog";
+import { PressButton } from "@/components/admin/AdminMotionPrimitives";
 import { adminPageVariants } from "@/lib/admin/motion";
 import {
   BookingNotchCard,
@@ -1065,54 +1067,129 @@ export default function InternalAdminPage() {
           </button>
         </div>
 
-        <div
-          className={`rounded-xl border p-3.5 text-xs ${
-            st.kind === "hampir_habis"
-              ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
-              : st.kind === "dimainkan"
-                ? "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#CFE8FF]"
-                : st.kind === "dibooking"
-                  ? "border-[#FFD60A]/40 bg-[#FFD60A]/10 text-[#FEF08A]"
-                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-          }`}
-        >
-          <p className="font-extrabold uppercase tracking-wide">
-            {st.kind === "hampir_habis"
-              ? "Waktu Hampir Habis"
-              : st.kind === "dimainkan"
-                ? "Sedang Dimainkan"
-                : st.kind === "dibooking"
-                  ? "Sudah Dibooking"
-                  : "Meja Kosong"}
+        {/* Status row: crisp dot + text (NO green box!) */}
+        <div className="space-y-2 border-b border-[#232A38] pb-4 text-xs">
+          <p className="inline-flex items-center gap-2 font-bold">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{
+                backgroundColor:
+                  st.kind === "hampir_habis"
+                    ? "#F87171"
+                    : st.kind === "dimainkan"
+                      ? "#38BDF8"
+                      : st.kind === "dibooking"
+                        ? "#FFD60A"
+                        : "#34D399",
+              }}
+            />
+            <span className="text-white">
+              {st.kind === "hampir_habis"
+                ? "Waktu hampir habis"
+                : st.kind === "dimainkan"
+                  ? "Sedang dimainkan"
+                  : st.kind === "dibooking"
+                    ? "Sudah dibooking"
+                    : "Meja kosong"}
+            </span>
           </p>
+
           {st.kind === "kosong" && (
-            <p className="mt-1">
-              {st.nextBooking
-                ? `Bebas sampai ${formatTimeJkt(st.nextBooking.start_at)} WIB (${st.nextBooking.customer_name}).`
-                : "Bebas sepanjang sisa hari ini."}
-            </p>
+            <div className="space-y-1 text-[#8B93A3]">
+              <p>
+                {st.nextBooking
+                  ? `Booking berikutnya: ${formatTimeJkt(st.nextBooking.start_at)} WIB (${st.nextBooking.customer_name})`
+                  : "Tidak ada booking tersisa hari ini."}
+              </p>
+              {st.station.price_per_hour && (
+                <p className="font-mono text-white">
+                  Tarif: {formatRupiah(st.station.price_per_hour)} / jam
+                </p>
+              )}
+            </div>
           )}
+
           {b && (
-            <div className="mt-2 space-y-1 text-white">
+            <div className="space-y-1 text-white">
               <p className="font-bold">{b.customer_name}</p>
-              <p className="font-mono text-[11px] text-slate-300">
+              <p className="font-mono text-[11px] text-[#8B93A3]">
                 Kode: {b.code} · {formatTimeJkt(b.start_at)}–{formatTimeJkt(b.end_at)} WIB
               </p>
               <p className="text-[11px]">
                 Bayar:{" "}
-                <strong className={b.payment_status === "paid" ? "text-emerald-300" : "text-amber-300"}>
+                <strong className={b.payment_status === "paid" ? "text-[#34D399]" : "text-[#F87171]"}>
                   {b.payment_status === "paid" ? "Lunas" : "Belum bayar"}
                 </strong>
                 {b.amount_idr > 0 ? ` · ${formatRupiah(b.amount_idr)}` : ""}
               </p>
               {(st.kind === "dimainkan" || st.kind === "hampir_habis") && (
                 <p className="font-mono text-xs font-extrabold text-[#FFD60A]">
-                  Sisa waktu: {formatMinutesRemaining(b.end_ms, serverNowMs)}
+                  Sisa waktu: {formatMinutesRemaining(getClampedRemainingMs(b.start_ms, b.end_ms, serverNowMs) + serverNowMs, serverNowMs)}
                 </p>
               )}
             </div>
           )}
         </div>
+
+        {/* Empty station actions: walk-in, other slot, available games, mark broken */}
+        {st.kind === "kosong" && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <PressButton
+                type="button"
+                onClick={() => {
+                  setSection("dashboard");
+                  setActionMsg(`Pilih durasi & buat walk-in untuk ${st.station.name}.`);
+                }}
+                className="h-11 w-full rounded-full bg-[#CFE8FF] text-xs font-extrabold text-[#0B0F17]"
+              >
+                Mulai walk-in
+              </PressButton>
+              <PressButton
+                type="button"
+                onClick={() => setSection("booking")}
+                className="h-10 w-full rounded-full bg-[#171E2C] text-xs font-bold text-white hover:bg-[#232A38]"
+              >
+                Booking jam lain
+              </PressButton>
+            </div>
+
+            {games.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold text-[#8B93A3]">Game tersedia di meja ini</p>
+                <div className="flex flex-wrap gap-2">
+                  {games.slice(0, 6).map((g) => (
+                    <div key={g.id} className="w-12" title={g.title}>
+                      <div className="aspect-[3/4] overflow-hidden rounded-lg bg-[#171E2C]">
+                        {g.cover_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={g.cover_url}
+                            alt={g.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <Kosi size={22} mood="happy" />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setActionMsg(`Status "${st.station.name}" ditandai perlu pengecekan.`)}
+              className="w-full cursor-pointer py-2 text-center text-xs font-bold text-[#F87171] hover:underline"
+            >
+              Tandai rusak
+            </button>
+          </div>
+        )}
 
         {b && (
           <div className="space-y-2.5">
@@ -2187,24 +2264,19 @@ export default function InternalAdminPage() {
         </div>
       )}
 
-      {/* 6. GAME */}
+      {/* 6. GAME (6 cols PC, 3 cols HP, real WebP covers, edit/add/hide sheets) */}
       {section === "game" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="font-display text-2xl font-extrabold">Katalog Game ({games.length})</h1>
-            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold text-amber-200">
-              Baru tampil daftar (form tambah/edit menyusul)
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {games.map((g) => (
-              <div key={g.id} className="rounded-xl border border-[#232A38] bg-[#121722] p-3.5 text-xs font-bold text-white">
-                {g.title}
-                {g.genre && <span className="ml-2 text-slate-400">· {g.genre}</span>}
-              </div>
-            ))}
-          </div>
-        </div>
+        <motion.div
+          key="katalog-game"
+          variants={adminPageVariants}
+          initial="initial"
+          animate="animate"
+        >
+          <AdminGameCatalog
+            games={games}
+            onSaveNotice={(msg) => setActionMsg(msg)}
+          />
+        </motion.div>
       )}
 
       {/* 7. PAKET & JAM BUKA */}
