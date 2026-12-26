@@ -347,13 +347,12 @@ export function AdminNotificationDrawer({
   onClose,
   items,
   sidebarCollapsed,
-  onTriggerTest,
 }: {
   open: boolean;
   onClose: () => void;
   items: AdminNotificationItem[];
   sidebarCollapsed: boolean;
-  onTriggerTest: () => void;
+  onTriggerTest?: () => void;
 }) {
   const reduced = Boolean(useReducedMotion());
   const [tab, setTab] = useState<NotifTab>("all");
@@ -517,23 +516,6 @@ export function AdminNotificationDrawer({
           );
         })}
       </div>
-
-      {/* Development test button */}
-      {process.env.NODE_ENV === "development" && (
-        <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#232A38] pb-2.5">
-          <span className="text-[10px] font-semibold text-[#8B93A3]">
-            {reduced ? "Reduced motion aktif" : "Mode dev · Animasi penuh"}
-          </span>
-          <motion.button
-            type="button"
-            whileTap={reduced ? undefined : { scale: 0.95 }}
-            onClick={onTriggerTest}
-            className="cursor-pointer rounded-full bg-[#FFD60A]/18 px-3 py-1 text-[10px] font-extrabold text-[#FFD60A]"
-          >
-            Tes notifikasi
-          </motion.button>
-        </div>
-      )}
 
       {/* List */}
       <div className="no-scrollbar flex-1 overflow-y-auto">
