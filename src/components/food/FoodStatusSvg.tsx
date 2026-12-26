@@ -19,12 +19,11 @@ const FEATHER_MASK = {
 
 /**
  * 1. DITERIMA (viewBox 600x320, lantai y=280, loop 4 detik):
- * - Printer di atas meja kasir kanan dengan celah keluar di bagian ATAS (y=158), dipotong clipPath tepat di garis celah.
- * - 0-1.4s: lampu printer berkedip, kertas naik tersentak dari dalam celah.
- * - 1.4-2.0s: tangan koki meraih ujung kertas, menyobeknya.
- * - 2.0-2.7s: kertas diletakkan di meja, tangan satunya mengambil stempel.
- * - 2.7-3.3s: stempel diangkat, "cetok", meja & printer membal, muncul centang hijau.
- * - 3.3-4.0s: koki tersenyum, kertas geser kanan keluar sambil memudar, stempel kembali.
+ * - Meja x=250..520, permukaan y=210. Koki pusat x=200.
+ * - Printer x=270..340, celah x=305, y=170 (clipPath y<=170).
+ * - Stempel berdiri di meja x=400.
+ * - Lengan pendek gemuk strokeWidth=34 round, telapak r=22 + jempol.
+ * - Kertas 1.8-2.5s = child tangan kanan; stempel 2.8-3.3s = child tangan kanan.
  */
 function DiterimaScene({ reduce, slow }: { reduce: boolean | null; slow: boolean }) {
   const uid = useId().replace(/:/g, "");
@@ -48,187 +47,203 @@ function DiterimaScene({ reduce, slow }: { reduce: boolean | null; slow: boolean
           <stop offset="0%" stopColor="#1E293B" />
           <stop offset="100%" stopColor="#0F172A" />
         </linearGradient>
-        {/* Batas bawah tepat di garis celah printer (y=158) agar kertas di bawah celah tersembunyi */}
+        {/* clipPath dengan batas bawah tepat di celah printer y=170 */}
         <clipPath id={clipSlotId}>
-          <rect x="410" y="60" width="120" height="98" />
+          <rect x="260" y="70" width="90" height="100" />
         </clipPath>
       </defs>
 
-      {/* Garis lantai penuh di y=280 */}
+      {/* Garis lantai y=280 */}
       <line x1="20" y1="280" x2="580" y2="280" stroke="#334155" strokeWidth="2.5" strokeLinecap="round" />
-      <ellipse cx="300" cy="285" rx="220" ry="12" fill="#38BDF8" opacity="0.05" />
+      <ellipse cx="320" cy="285" rx="220" ry="11" fill="#38BDF8" opacity="0.05" />
 
       {/* Bayangan kontak */}
-      <ellipse cx="182" cy="280" rx="54" ry="8" fill="#020617" opacity="0.56" />
-      <ellipse cx="410" cy="280" rx="138" ry="9" fill="#020617" opacity="0.54" />
+      <ellipse cx="200" cy="280" rx="54" ry="8" fill="#020617" opacity="0.56" />
+      <ellipse cx="385" cy="280" rx="142" ry="9" fill="#020617" opacity="0.54" />
 
-      {/* === MASKOT KOKI TAL.FOOD (menapak di y=280) === */}
+      {/* === MASKOT KOKI TAL.FOOD (pusat x=200, menempel kiri meja) === */}
       <g>
-        <ellipse cx="160" cy="274" rx="17" ry="9" fill="#C96D00" />
-        <ellipse cx="204" cy="274" rx="17" ry="9" fill="#C96D00" />
+        {/* Kaki menapak di y=280 */}
+        <ellipse cx="178" cy="274" rx="17" ry="9" fill="#C96D00" />
+        <ellipse cx="222" cy="274" rx="17" ry="9" fill="#C96D00" />
 
         <motion.g
           style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
           animate={reduce ? undefined : { scaleY: [1, 1.03, 0.98, 1.03, 1], scaleX: [1, 0.98, 1.02, 0.98, 1] }}
           transition={loop4}
         >
-          <ellipse cx="182" cy="222" rx="48" ry="48" fill={`url(#cbody-${uid})`} />
-          <ellipse cx="182" cy="186" rx="30" ry="6" fill="#B45309" opacity="0.34" />
-          <path d="M150 200C150 192 156 188 164 188H200C208 188 214 192 214 200V256C214 266 200 272 182 272C164 272 150 266 150 256V200Z" fill="#FF6B2B" />
+          {/* Badan chubby */}
+          <ellipse cx="200" cy="222" rx="48" ry="48" fill={`url(#cbody-${uid})`} />
+          <ellipse cx="200" cy="186" rx="30" ry="6" fill="#B45309" opacity="0.34" />
+          <path d="M168 200C168 192 174 188 182 188H218C226 188 232 192 232 200V256C232 266 218 272 200 272C182 272 168 266 168 256V200Z" fill="#FF6B2B" />
 
           {/* Grup Kepala */}
           <motion.g
             style={{ transformBox: "fill-box", transformOrigin: "50% 88%" }}
-            animate={reduce ? undefined : { rotate: [0, 0, 5, 2, 6, 0], y: [0, 0, 2, 0, 2, 0] }}
+            animate={reduce ? undefined : { rotate: [0, 0, 4, 2, 5, 0], y: [0, 0, 2, 0, 2, 0] }}
             transition={{ ...loop4, times: [0, 0.35, 0.52, 0.65, 0.78, 1] }}
           >
-            <ellipse cx="182" cy="146" rx="48" ry="42" fill={`url(#cbody-${uid})`} />
-            <ellipse cx="160" cy="124" rx="16" ry="8" fill="#FFFFFF" opacity="0.28" transform="rotate(-16 160 124)" />
-            <ellipse cx="152" cy="155" rx="8.5" ry="4.8" fill="#FF5A3C" opacity="0.52" />
-            <ellipse cx="212" cy="155" rx="8.5" ry="4.8" fill="#FF5A3C" opacity="0.52" />
+            <ellipse cx="200" cy="146" rx="48" ry="42" fill={`url(#cbody-${uid})`} />
+            <ellipse cx="178" cy="124" rx="16" ry="8" fill="#FFFFFF" opacity="0.28" transform="rotate(-16 178 124)" />
+            <ellipse cx="170" cy="155" rx="8.5" ry="4.8" fill="#FF5A3C" opacity="0.52" />
+            <ellipse cx="230" cy="155" rx="8.5" ry="4.8" fill="#FF5A3C" opacity="0.52" />
             <motion.g
               style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
               animate={reduce ? undefined : { scaleY: [1, 1, 0.12, 1, 1, 1] }}
-              transition={{ duration: d, repeat: Infinity, times: [0, 0.2, 0.23, 0.26, 0.72, 1] }}
+              transition={{ duration: d, repeat: Infinity, times: [0, 0.2, 0.23, 0.26, 0.74, 1] }}
             >
-              <ellipse cx="166" cy="144" rx="5.5" ry="6.5" fill="#1D1A2F" />
-              <circle cx="164" cy="142" r="2" fill="#FFFFFF" />
-              <ellipse cx="198" cy="144" rx="5.5" ry="6.5" fill="#1D1A2F" />
-              <circle cx="196" cy="142" r="2" fill="#FFFFFF" />
+              <ellipse cx="184" cy="144" rx="5.5" ry="6.5" fill="#1D1A2F" />
+              <circle cx="182" cy="142" r="2" fill="#FFFFFF" />
+              <ellipse cx="216" cy="144" rx="5.5" ry="6.5" fill="#1D1A2F" />
+              <circle cx="214" cy="142" r="2" fill="#FFFFFF" />
             </motion.g>
-            <path d="M172 162C177 167 187 167 192 162" stroke="#1D1A2F" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M190 162C195 167 205 167 210 162" stroke="#1D1A2F" strokeWidth="3.2" strokeLinecap="round" />
 
             {/* Topi koki */}
             <motion.g
               style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-              animate={reduce ? undefined : { rotate: [0, -2, 4, -2, 4, 0] }}
+              animate={reduce ? undefined : { rotate: [0, -2, 3, -2, 4, 0] }}
               transition={{ ...loop4, delay: slow ? 0.32 : 0.08 }}
             >
-              <path d="M146 108C134 108 128 92 138 82C138 66 152 56 166 60C172 48 192 48 198 60C212 56 226 66 226 82C236 92 230 108 218 108H146Z" fill={`url(#chat-${uid})`} />
-              <rect x="148" y="102" width="68" height="11" rx="5.5" fill="#E2E8F0" />
+              <path d="M164 108C152 108 146 92 156 82C156 66 170 56 184 60C190 48 210 48 216 60C230 56 244 66 244 82C254 92 248 108 236 108H164Z" fill={`url(#chat-${uid})`} />
+              <rect x="166" y="102" width="68" height="11" rx="5.5" fill="#E2E8F0" />
             </motion.g>
           </motion.g>
         </motion.g>
-
-        {/* Tangan kanan meraih struk & meletakkannya di meja */}
-        <motion.g
-          style={{ transformBox: "fill-box", transformOrigin: "10% 50%" }}
-          animate={
-            reduce
-              ? undefined
-              : {
-                  x: [0, 0, 12, 4, 0, 0],
-                  y: [0, 0, -28, 12, 0, 0],
-                  rotate: [0, 0, -24, 6, 0, 0],
-                }
-          }
-          transition={{ ...loop4, times: [0, 0.32, 0.44, 0.58, 0.72, 1] }}
-        >
-          <path d="M214 206C236 202 256 196 276 194" stroke="#FFC815" strokeWidth="16" strokeLinecap="round" />
-          <circle cx="278" cy="194" r="9" fill="#FFE55C" />
-        </motion.g>
-
-        {/* Tangan kiri mengambil stempel & mencap "cetok" */}
-        <motion.g
-          style={{ transformBox: "fill-box", transformOrigin: "10% 50%" }}
-          animate={
-            reduce
-              ? undefined
-              : {
-                  x: [0, 0, 0, 88, 72, 72, 0],
-                  y: [0, 0, 0, -18, -32, -8, 0],
-                }
-          }
-          transition={{ ...loop4, times: [0, 0.46, 0.56, 0.66, 0.72, 0.8, 0.94] }}
-        >
-          <path d="M180 218C200 220 222 216 240 212" stroke="#F59E0B" strokeWidth="14" strokeLinecap="round" />
-          <circle cx="242" cy="211" r="8" fill="#FFC815" />
-        </motion.g>
       </g>
 
-      {/* === MEJA KASIR + PRINTER + STEMPEL (membal saat dicap 2.7-3.3s) === */}
+      {/* === MEJA KASIR x=250..520, permukaan y=210 (membal saat dicap 2.8-3.3s) === */}
       <motion.g
         style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-        animate={reduce ? undefined : { scaleY: [1, 1, 1, 1, 0.94, 1.03, 1], scaleX: [1, 1, 1, 1, 1.03, 0.98, 1] }}
-        transition={{ ...loop4, times: [0, 0.5, 0.7, 0.77, 0.81, 0.89, 1] }}
+        animate={reduce ? undefined : { scaleY: [1, 1, 1, 1, 0.94, 1.03, 1], scaleX: [1, 1, 1, 1, 1.02, 0.99, 1] }}
+        transition={{ ...loop4, times: [0, 0.5, 0.72, 0.78, 0.82, 0.9, 1] }}
       >
-        <rect x="276" y="206" width="268" height="74" rx="12" fill={`url(#desk-${uid})`} />
-        <rect x="270" y="198" width="280" height="12" rx="6" fill="#334155" />
+        <rect x="250" y="210" width="270" height="70" rx="12" fill={`url(#desk-${uid})`} />
+        <rect x="246" y="204" width="278" height="10" rx="5" fill="#334155" />
 
-        {/* Printer dengan celah di bagian ATAS (y=158) */}
-        <rect x="424" y="156" width="94" height="44" rx="9" fill="#334155" />
-        <rect x="438" y="155" width="66" height="6" rx="3" fill="#0B0F17" />
-        {/* Lampu printer berkedip (0-1.4s) */}
+        {/* Printer x=270..340, celah di x=305, y=170 */}
+        <rect x="270" y="168" width="70" height="38" rx="8" fill="#334155" />
+        <rect x="282" y="167" width="46" height="6" rx="3" fill="#0B0F17" />
         <motion.circle
-          cx="502"
-          cy="178"
-          r="4"
+          cx="328"
+          cy="187"
+          r="3.8"
           fill="#22C55E"
-          animate={reduce ? undefined : { opacity: [0.25, 1, 0.25, 1, 0.25, 1, 0.6] }}
-          transition={{ duration: d, repeat: Infinity, times: [0, 0.08, 0.16, 0.24, 0.32, 0.4, 1] }}
+          animate={reduce ? undefined : { opacity: [0.25, 1, 0.25, 1, 0.25, 1, 0.65] }}
+          transition={{ duration: d, repeat: Infinity, times: [0, 0.08, 0.16, 0.24, 0.3, 0.36, 1] }}
         />
 
-        {/* Kertas struk keluar DARI DALAM celah printer (clipPath tepat di y=158) */}
+        {/* Kertas naik dari celah printer (0-1.4s -> ujung atas y=115), clipPath batas y=170 */}
         <g clipPath={`url(#${clipSlotId})`}>
           <motion.g
             animate={
               reduce
                 ? undefined
                 : {
-                    y: [52, 34, 24, 12, 0, -48],
-                    opacity: [1, 1, 1, 1, 1, 0],
+                    y: [55, 36, 18, 0, 0, 0],
+                    opacity: [1, 1, 1, 1, 0, 0],
                   }
             }
-            transition={{ ...loop4, times: [0, 0.1, 0.18, 0.26, 0.35, 0.42] }}
+            transition={{ ...loop4, times: [0, 0.12, 0.24, 0.35, 0.45, 0.46] }}
           >
-            <path d="M446 158H496V96L490 100L484 96L478 100L472 96L466 100L460 96L454 100L446 96V158Z" fill="#F8FAFC" />
-            <line x1="454" y1="114" x2="488" y2="114" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="454" y1="126" x2="480" y2="126" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="454" y1="138" x2="484" y2="138" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M284 170H326V115L320 119L314 115L308 119L302 115L296 119L290 115L284 119V170Z" fill="#F8FAFC" />
+            <line x1="291" y1="130" x2="319" y2="130" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1="291" y1="142" x2="314" y2="142" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1="291" y1="154" x2="317" y2="154" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
           </motion.g>
         </g>
 
-        {/* Kertas struk di atas meja (muncul halus saat diletakkan 2s -> dicap 3s -> geser kanan memudar 3.3-4s) */}
+        {/* Kertas diletakkan di meja x=370 (mulai 2.5s), dicap (3s -> centang hijau), geser ke belakang meja memudar */}
         <motion.g
           animate={
             reduce
               ? undefined
               : {
-                  x: [120, 120, 0, 0, 0, 180],
-                  y: [-54, -54, 0, 0, 0, 0],
+                  x: [0, 0, 0, 0, 0, 88],
+                  y: [0, 0, 0, 0, 0, -10],
                   opacity: [0, 0, 1, 1, 1, 0],
                 }
           }
-          transition={{ ...loop4, times: [0, 0.38, 0.56, 0.72, 0.84, 0.98] }}
+          transition={{ ...loop4, times: [0, 0.61, 0.625, 0.78, 0.84, 0.99] }}
         >
-          <rect x="304" y="191" width="76" height="8" rx="2" fill="#F8FAFC" />
-          {/* Centang hijau muncul setelah dicap (2.7-3.3s) */}
+          <rect x="342" y="198" width="56" height="8" rx="2" fill="#F8FAFC" />
           <motion.g
             style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
-            animate={reduce ? undefined : { scale: [0, 0, 1.3, 1, 0], opacity: [0, 0, 1, 1, 0] }}
-            transition={{ ...loop4, times: [0, 0.76, 0.81, 0.9, 0.98] }}
+            animate={reduce ? undefined : { scale: [0, 0, 1.28, 1, 0], opacity: [0, 0, 1, 1, 0] }}
+            transition={{ ...loop4, times: [0, 0.76, 0.81, 0.9, 0.99] }}
           >
-            <circle cx="342" cy="176" r="14" fill="#22C55E" />
-            <path d="M335 176L340 181L349 171" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="370" cy="182" r="14" fill="#22C55E" />
+            <path d="M363 182L368 187L377 177" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
           </motion.g>
         </motion.g>
 
-        {/* Stempel (gagang bulat, alas karet) berdiri di meja -> diangkat -> "cetok" -> kembali */}
+        {/* Stempel diam di x=400 (hanya terlihat saat TIDAK dipegang tangan kanan) */}
         <motion.g
-          style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-          animate={
-            reduce
-              ? undefined
-              : {
-                  x: [0, 0, 0, -52, -52, 0],
-                  y: [0, 0, 0, -24, 0, 0],
-                }
-          }
-          transition={{ ...loop4, times: [0, 0.45, 0.58, 0.72, 0.8, 0.96] }}
+          animate={reduce ? undefined : { opacity: [1, 1, 0, 0, 1, 1] }}
+          transition={{ ...loop4, times: [0, 0.68, 0.7, 0.88, 0.9, 1] }}
         >
-          <rect x="380" y="190" width="28" height="8" rx="3" fill="#FFD60A" />
-          <rect x="388" y="176" width="12" height="15" rx="4" fill="#38BDF8" />
-          <circle cx="394" cy="172" r="8" fill="#0EA5E9" />
+          <rect x="386" y="194" width="28" height="10" rx="4" fill="#FFD60A" />
+          <rect x="394" y="176" width="12" height="19" rx="4" fill="#38BDF8" />
+          <circle cx="400" cy="172" r="9" fill="#0EA5E9" />
+        </motion.g>
+      </motion.g>
+
+      {/* === TANGAN KIRI CHUBBY (pangkal di dalam bahu x=178, y=208, menahan kertas di meja 2.5-3.3s) === */}
+      <motion.g
+        style={{ transformBox: "fill-box", transformOrigin: "0% 50%" }}
+        animate={
+          reduce
+            ? undefined
+            : {
+                x: [0, 0, 0, 118, 118, 0],
+                y: [0, 0, 0, -6, -6, 0],
+              }
+        }
+        transition={{ ...loop4, times: [0, 0.56, 0.62, 0.66, 0.82, 0.94] }}
+      >
+        <path d="M178 208 Q 204 206 232 204" stroke="#FFC815" strokeWidth="34" strokeLinecap="round" fill="none" />
+        {/* Telapak bulat r=22 + jempol menempel di ujung lengan */}
+        <circle cx="232" cy="204" r="22" fill="#FFE55C" />
+        <ellipse cx="228" cy="186" rx="9" ry="7" fill="#FFE55C" />
+      </motion.g>
+
+      {/* === TANGAN KANAN CHUBBY (pangkal di dalam bahu x=216, y=208) === */}
+      {/* Kertas (1.8-2.5s) dan stempel (2.8-3.3s) menjadi CHILD dari grup tangan ini! */}
+      <motion.g
+        animate={
+          reduce
+            ? undefined
+            : {
+                x: [0, 0, 72, 72, 136, 162, 136, 136, 162, 0],
+                y: [0, 0, -88, -76, -8, -8, -28, -4, -8, 0],
+              }
+        }
+        transition={{ ...loop4, times: [0, 0.34, 0.45, 0.5, 0.62, 0.69, 0.74, 0.8, 0.89, 1] }}
+      >
+        {/* Lengan pendek gemuk strokeWidth=34 round */}
+        <path d="M216 208 Q 226 206 234 204" stroke="#FFC815" strokeWidth="34" strokeLinecap="round" fill="none" />
+        {/* Telapak bulat r=22 + jempol menempel di ujung lengan */}
+        <circle cx="234" cy="204" r="22" fill="#FFE55C" />
+        <ellipse cx="230" cy="186" rx="9" ry="7" fill="#FFE55C" />
+
+        {/* CHILD 1: Kertas tersobek menempel di tangan kanan (1.8-2.5s) */}
+        <motion.g
+          animate={reduce ? undefined : { opacity: [0, 0, 1, 1, 0, 0] }}
+          transition={{ ...loop4, times: [0, 0.44, 0.45, 0.61, 0.625, 1] }}
+        >
+          <path d="M214 204H256V250L250 246L244 250L238 246L232 250L226 246L220 250L214 246V204Z" fill="#F8FAFC" />
+          <line x1="221" y1="216" x2="249" y2="216" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="221" y1="228" x2="244" y2="228" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+        </motion.g>
+
+        {/* CHILD 2: Stempel dipegang tangan kanan (2.8-3.3s) */}
+        <motion.g
+          animate={reduce ? undefined : { opacity: [0, 0, 1, 1, 0, 0] }}
+          transition={{ ...loop4, times: [0, 0.68, 0.7, 0.88, 0.9, 1] }}
+        >
+          <rect x="220" y="218" width="28" height="10" rx="4" fill="#FFD60A" />
+          <rect x="228" y="200" width="12" height="19" rx="4" fill="#38BDF8" />
+          <circle cx="234" cy="196" r="9" fill="#0EA5E9" />
         </motion.g>
       </motion.g>
     </svg>
