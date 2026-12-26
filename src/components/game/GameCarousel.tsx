@@ -43,6 +43,12 @@ export const GameCarousel = memo(function GameCarousel({ games }: GameCarouselPr
   }, []);
 
   const playCardTick = useCallback(() => {
+    if (
+      typeof window !== "undefined" &&
+      (window.innerWidth < 768 || window.matchMedia?.("(pointer: coarse)").matches)
+    ) {
+      return;
+    }
     const ctx = ensureAudio();
     if (!ctx || ctx.state !== "running") return;
     const now = ctx.currentTime;

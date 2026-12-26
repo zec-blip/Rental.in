@@ -42,6 +42,13 @@ const NavIcons = {
       <path d="M20 21a8 8 0 0 0-16 0" />
     </svg>
   ),
+  food: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+      <path d="M7 2v20" />
+      <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+    </svg>
+  ),
 };
 
 const DESKTOP_ITEMS: GooeyNavItem[] = [
@@ -55,6 +62,20 @@ const MOBILE_ITEMS: GooeyNavItem[] = [
   { label: "Home", href: "/", icon: NavIcons.home },
   { label: "Denah", href: "/denah", icon: NavIcons.map },
   { label: "Game", href: "/game", icon: NavIcons.game },
+  { label: "Pesanan", href: "/akun", icon: NavIcons.account },
+];
+
+const TALFOOD_DESKTOP_ITEMS: GooeyNavItem[] = [
+  { label: "Beranda", href: "/", icon: NavIcons.home },
+  { label: "Denah Live", href: "/denah", icon: NavIcons.map },
+  { label: "Warung", href: "/makanan", icon: NavIcons.food },
+  { label: "Pesanan", href: "/akun", icon: NavIcons.account },
+];
+
+const TALFOOD_MOBILE_ITEMS: GooeyNavItem[] = [
+  { label: "Home", href: "/", icon: NavIcons.home },
+  { label: "Denah", href: "/denah", icon: NavIcons.map },
+  { label: "Warung", href: "/makanan", icon: NavIcons.food },
   { label: "Pesanan", href: "/akun", icon: NavIcons.account },
 ];
 
@@ -75,12 +96,15 @@ function DesktopGooeyNav({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const activeIndex = getActiveIndex(pathname, DESKTOP_ITEMS);
+  const navItems = pathname.startsWith("/makanan")
+    ? TALFOOD_DESKTOP_ITEMS
+    : DESKTOP_ITEMS;
+  const activeIndex = getActiveIndex(pathname, navItems);
 
   return (
     <div className="pointer-events-auto hidden justify-self-center md:flex">
       <GooeyNav
-        items={DESKTOP_ITEMS}
+        items={navItems}
         activeIndex={activeIndex}
         theme={theme}
         size="lg"
@@ -101,7 +125,10 @@ function MobileGooeyDock({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const activeIndex = getActiveIndex(pathname, MOBILE_ITEMS);
+  const navItems = pathname.startsWith("/makanan")
+    ? TALFOOD_MOBILE_ITEMS
+    : MOBILE_ITEMS;
+  const activeIndex = getActiveIndex(pathname, navItems);
 
   const dock = (
     <div
@@ -115,7 +142,7 @@ function MobileGooeyDock({
       }}
     >
       <GooeyNav
-        items={MOBILE_ITEMS}
+        items={navItems}
         activeIndex={activeIndex}
         theme={theme}
         size="sm"
@@ -203,10 +230,17 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
     };
 
     measure();
-    const timer = window.setInterval(measure, 350);
+    const el = document.querySelector<HTMLElement>("[data-pricelist-section]");
+    const ro =
+      el && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measure)
+        : null;
+    if (el && ro) ro.observe(el);
+    const timeoutId = window.setTimeout(measure, 400);
     window.addEventListener("resize", measure, { passive: true });
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timeoutId);
+      ro?.disconnect();
       window.removeEventListener("resize", measure);
     };
   }, [isHome]);
@@ -280,6 +314,8 @@ function SubpageLightRays({ theme }: { theme: "dark" | "light" }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isFoodRoute = pathname.startsWith("/makanan");
   const { theme } = useTheme();
   const [navReady, setNavReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -309,11 +345,25 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Minimalist Floating Transparent Top Bar with GooeyNav on PC */}
       <header className="pointer-events-none fixed top-0 left-0 right-0 z-40 bg-transparent">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
-          <Link href="/" className="pointer-events-auto flex items-center gap-2.5 justify-self-start">
-            <Kosi size={32} mood="happy" />
-            <span className="font-display text-base sm:text-lg">
-              Rental.in
-            </span>
+          <Link
+            href={isFoodRoute ? "/makanan" : "/"}
+            className="pointer-events-auto flex items-center gap-2.5 justify-self-start"
+          >
+            {isFoodRoute ? (
+              <>
+                <TalFoodMascot size={32} />
+                <span className="font-display text-base sm:text-lg">
+                  Tal.Food
+                </span>
+              </>
+            ) : (
+              <>
+                <Kosi size={32} mood="happy" />
+                <span className="font-display text-base sm:text-lg">
+                  Rental.in
+                </span>
+              </>
+            )}
           </Link>
 
           {navReady ? (

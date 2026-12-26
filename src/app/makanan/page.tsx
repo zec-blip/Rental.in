@@ -1,10 +1,15 @@
 "use client";
 
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import SplitText from "@/components/ui/SplitText";
 import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
-import { FOOD_MENU, type FoodCategory } from "@/data/foodMenu";
+import {
+  FOOD_MENU,
+  FOOD_SHOPS,
+  type FoodCategory,
+  type FoodShop,
+} from "@/data/foodMenu";
 import { formatRupiah } from "@/lib/domain/codes";
 import { useVenue } from "@/lib/realtime/VenueProvider";
 
@@ -22,10 +27,10 @@ interface FoodOrderRecord {
 }
 
 const CATEGORIES: { key: "Semua" | FoodCategory; label: string }[] = [
-  { key: "Semua", label: "Semua Menu" },
+  { key: "Semua", label: "Semua" },
   { key: "Makanan", label: "Makanan" },
   { key: "Minuman", label: "Minuman" },
-  { key: "Paket", label: "Paket Hemat" },
+  { key: "Paket", label: "Paket" },
 ];
 
 function TalFoodContent() {
@@ -34,18 +39,17 @@ function TalFoodContent() {
 
   const { stations, bookings, currentUser } = useVenue();
 
+  const [selectedShop, setSelectedShop] = useState<FoodShop | null>(null);
   const [category, setCategory] = useState<"Semua" | FoodCategory>("Semua");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [draftBookingCode, setDraftBookingCode] = useState<string | null>(null);
   const [draftStationId, setDraftStationId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState<string | null>(null);
-  const [draftPhone, setDraftPhone] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [orders, setOrders] = useState<FoodOrderRecord[]>([]);
 
-  // Active user bookings for quick linking
   const activeBookings = useMemo(() => {
     return bookings.filter(
       (b) =>
@@ -77,7 +81,6 @@ function TalFoodContent() {
     currentUser?.nickname ??
     "";
   const customerPhone =
-    draftPhone ??
     defaultBooking?.customer_phone ??
     currentUser?.phone ??
     "";
@@ -85,13 +88,15 @@ function TalFoodContent() {
   const loadOrders = useCallback(async () => {
     try {
       const res = await fetch("/api/food-orders");
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.ok) {
-        setOrders(data.orders ?? []);
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        orders?: FoodOrderRecord[];
+      } | null;
+      if (json?.ok && Array.isArray(json.orders)) {
+        setOrders(json.orders);
       }
     } catch {
-      // ignore transient error
+      // ignore
     }
   }, []);
 
@@ -99,405 +104,398 @@ function TalFoodContent() {
     let active = true;
     fetch("/api/food-orders")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.ok) {
-          setOrders(data.orders ?? []);
+      .then(
+        (
+          json: { ok?: boolean; orders?: FoodOrderRecord[] } | null
+        ) => {
+          if (active && json?.ok && Array.isArray(json.orders)) {
+            setOrders(json.orders);
+          }
         }
-      })
+      )
       .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  const filteredMenu = useMemo(() => {
-    if (category === "Semua") return FOOD_MENU;
-    return FOOD_MENU.filter((m) => m.category === category);
-  }, [category]);
+  const shopMenu = useMemo(() => {
+    if (!selectedShop) return [];
+    const byShop = FOOD_MENU.filter((m) => m.shopId === selectedShop.id);
+    return category === "Semua"
+      ? byShop
+      : byShop.filter((m) => m.category === category);
+  }, [selectedShop, category]);
 
   const cartItems = useMemo(() => {
     return FOOD_MENU.filter((m) => (cart[m.id] ?? 0) > 0).map((m) => ({
-      item: m,
+      ...m,
       qty: cart[m.id] ?? 0,
-      subtotal: m.price * (cart[m.id] ?? 0),
     }));
   }, [cart]);
 
-  const totalQty = cartItems.reduce((sum, c) => sum + c.qty, 0);
-  const totalPrice = cartItems.reduce((sum, c) => sum + c.subtotal, 0);
+  const totalQty = cartItems.reduce((acc, i) => acc + i.qty, 0);
+  const totalIdr = cartItems.reduce((acc, i) => acc + i.price * i.qty, 0);
 
-  function updateQty(id: string, delta: number) {
+  const updateQty = (id: string, delta: number) => {
     setCart((prev) => {
-      const next = Math.max(0, Math.min(20, (prev[id] ?? 0) + delta));
-      const copy = { ...prev };
-      if (next === 0) delete copy[id];
-      else copy[id] = next;
-      return copy;
+      const next = Math.max(0, (prev[id] ?? 0) + delta);
+      if (next === 0) {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      }
+      return { ...prev, [id]: next };
     });
-  }
+  };
 
-  async function handleCheckout(e: React.FormEvent) {
+  const handleOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cartItems.length === 0) {
-      setFeedback("Pilih minimal 1 menu terlebih dahulu.");
-      return;
-    }
-    if (!customerName.trim()) {
-      setFeedback("Isi nama pemesan agar staf mudah mengantar ke meja.");
-      return;
-    }
-
+    if (submitting || cartItems.length === 0) return;
     setSubmitting(true);
     setFeedback(null);
+
     try {
       const res = await fetch("/api/food-orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bookingCode: selectedBookingCode || undefined,
-          stationId: selectedStationId || undefined,
+          bookingCode: selectedBookingCode || null,
+          stationId: selectedStationId || null,
           customerName: customerName.trim(),
-          customerPhone: customerPhone.trim() || undefined,
-          note: note.trim() || undefined,
-          items: cartItems.map((c) => ({ id: c.item.id, qty: c.qty })),
+          customerPhone: customerPhone.trim(),
+          items: cartItems.map((i) => ({
+            id: i.id,
+            name: i.name,
+            price_idr: i.price,
+            qty: i.qty,
+          })),
+          note: note.trim() || null,
         }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setFeedback(data.error ?? "Gagal mengirim pesanan Tal.Food.");
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+      } | null;
+      if (!res.ok || !json?.ok) {
+        setFeedback(json?.error ?? "Gagal mengirim pesanan makanan.");
         return;
       }
       setCart({});
       setNote("");
-      setFeedback(
-        "Pesanan Tal.Food masuk dapur! Staf akan mengantar langsung ke mejamu (bayar di kasir saat selesai)."
-      );
-      await loadOrders();
-    } catch {
-      setFeedback("Koneksi bermasalah saat mengirim pesanan.");
+      setFeedback("Pesanan diterima! Segera disiapkan & diantar ke mejamu.");
+      void loadOrders();
     } finally {
       setSubmitting(false);
     }
-  }
+  };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      {/* Hero Header */}
-      <div className="sticker-box flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5 sm:p-6">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-[#141925]">
-            <TalFoodMascot size={36} />
-          </div>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
+      {/* Header ringkas tanpa badge berlebihan */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <TalFoodMascot size={46} className="shrink-0" />
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE047]/35 bg-[#FDE047]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE047]">
-              Tal.Food · Antar Langsung ke Meja
-            </span>
-            <SplitText
-              text="Snack & Minuman Mabar"
-              tag="h1"
-              effect="rise"
-              splitType="words"
-              delay={40}
-              duration={0.7}
-              textAlign="left"
-              className="font-display mt-1 text-2xl sm:text-3xl"
-            />
+            <h1 className="font-display text-2xl sm:text-3xl">
+              {selectedShop ? selectedShop.name : "Pilih Warung & Kantin"}
+            </h1>
+            <p className="text-xs sm:text-sm" style={{ color: "var(--ink-muted)" }}>
+              {selectedShop
+                ? `${selectedShop.distance} · Estimasi ${selectedShop.eta}`
+                : "Pesan langsung dari meja, bayar digabung ke kasir saat sesi selesai."}
+            </p>
           </div>
         </div>
-        <p className="max-w-sm text-xs leading-relaxed text-slate-400">
-          Pesan langsung dari meja tanpa jeda main. Pembayaran digabung ke
-          kasir saat sesi selesai.
-        </p>
+        {selectedShop && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedShop(null);
+              setCategory("Semua");
+            }}
+            className="shrink-0 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.08]"
+          >
+            ← Semua Warung
+          </button>
+        )}
       </div>
 
-      {/* Category Filter */}
-      <div className="flex flex-wrap items-center gap-2">
-        {CATEGORIES.map((c) => {
-          const active = category === c.key;
-          return (
+      {/* Mode 1: Daftar Warung (6 toko dengan jarak & gambar kanan ber-feather) */}
+      {!selectedShop ? (
+        <div className="space-y-3.5">
+          {FOOD_SHOPS.map((shop) => (
             <button
-              key={c.key}
+              key={shop.id}
               type="button"
-              onClick={() => setCategory(c.key)}
-              className="sticker-btn rounded-xl px-3.5 py-1.5 text-xs font-bold"
-              style={{
-                backgroundColor: active ? "var(--kuning)" : "var(--paper)",
-                color: active ? "#1D1A2F" : "var(--ink)",
-              }}
+              onClick={() => setSelectedShop(shop)}
+              className="group relative flex w-full items-stretch overflow-hidden rounded-2xl border border-white/10 bg-[#13151C] text-left transition-colors hover:border-[#38BDF8]/45"
             >
-              {c.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Menu Grid + Cart */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Menu List */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-          {filteredMenu.map((item) => {
-            const qty = cart[item.id] ?? 0;
-            return (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0F131C] p-4 transition-colors hover:border-white/20"
-              >
+              {/* Kiri: Info Warung */}
+              <div className="relative z-10 flex flex-1 flex-col justify-between gap-2 p-4 sm:p-5">
                 <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-[10px] font-bold text-[#7FE3FF]">
-                      {item.category}
-                    </span>
-                    {item.badge && (
-                      <span className="rounded-full bg-[#FDE047]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#FDE047]">
-                        {item.badge}
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-display text-base text-white sm:text-lg">
+                      {shop.name}
+                    </h2>
+                    {shop.tag && (
+                      <span className="rounded-full bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-bold text-[#7FE3FF]">
+                        {shop.tag}
                       </span>
                     )}
                   </div>
-                  <h2 className="font-display mt-2.5 text-base font-bold text-white">
-                    {item.name}
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                    {item.description}
+                  <p
+                    className="mt-1 line-clamp-2 text-xs leading-relaxed"
+                    style={{ color: "var(--ink-muted)" }}
+                  >
+                    {shop.subtitle}
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-                  <span className="font-mono text-sm font-extrabold text-[#CFE9FF]">
-                    {formatRupiah(item.price)}
-                  </span>
+                <div className="flex items-center gap-3 font-mono text-[11px] font-semibold text-slate-300">
+                  <span className="text-[#38BDF8]">{shop.distance}</span>
+                  <span className="text-slate-600">•</span>
+                  <span>{shop.eta}</span>
+                </div>
+              </div>
+
+              {/* Kanan: Gambar Warung + Feather Gradient ke Solid #13151C */}
+              <div className="relative w-32 shrink-0 overflow-hidden sm:w-44">
+                <Image
+                  src={shop.imageUrl}
+                  alt={shop.name}
+                  fill
+                  sizes="(max-width: 640px) 128px, 176px"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(to right, #13151C 0%, rgba(19, 21, 28, 0.78) 32%, rgba(19, 21, 28, 0.15) 72%, transparent 100%)",
+                  }}
+                />
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        /* Mode 2: Menu dari Warung Terpilih (list bersih tanpa card berlebihan) */
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((c) => {
+              const active = c.key === category;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => setCategory(c.key)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                    active
+                      ? "bg-[#38BDF8] text-[#0B0F17]"
+                      : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="divide-y divide-white/10 border-y border-white/10">
+            {shopMenu.map((item) => {
+              const qty = cart[item.id] ?? 0;
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-4 py-3.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-white">
+                        {item.name}
+                      </h3>
+                      {item.badge && (
+                        <span className="text-[10px] font-bold text-[#7FE3FF]">
+                          · {item.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p
+                      className="mt-0.5 text-xs"
+                      style={{ color: "var(--ink-muted)" }}
+                    >
+                      {item.description}
+                    </p>
+                    <p className="font-mono mt-1 text-xs font-extrabold text-[#38BDF8]">
+                      {formatRupiah(item.price)}
+                    </p>
+                  </div>
 
                   {qty === 0 ? (
                     <button
                       type="button"
                       onClick={() => updateQty(item.id, 1)}
-                      className="rounded-full bg-[#CFE9FF] px-4 py-1.5 text-xs font-extrabold text-[#0B0F17] transition-transform hover:scale-[1.03]"
+                      className="shrink-0 rounded-full bg-[#CFE9FF] px-4 py-1.5 text-xs font-extrabold text-[#0B0F17] transition-transform hover:-translate-y-0.5"
                     >
                       + Tambah
                     </button>
                   ) : (
-                    <div className="flex items-center gap-2 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2 py-1">
+                    <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-2 py-1">
                       <button
                         type="button"
                         onClick={() => updateQty(item.id, -1)}
                         className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white"
                       >
-                        -
+                        −
                       </button>
-                      <span className="min-w-[1.25rem] text-center font-mono text-xs font-bold text-white">
+                      <span className="font-mono min-w-5 text-center text-xs font-extrabold text-white">
                         {qty}
                       </span>
                       <button
                         type="button"
                         onClick={() => updateQty(item.id, 1)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full bg-[#CFE9FF] text-xs font-bold text-[#0B0F17]"
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8] text-xs font-bold text-[#0B0F17]"
                       >
                         +
                       </button>
                     </div>
                   )}
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
+      )}
 
-        {/* Cart & Delivery Form */}
-        <div className="space-y-4 lg:col-span-5">
-          <form
-            onSubmit={handleCheckout}
-            className="rounded-3xl border border-white/10 bg-[#0F131C] p-5 shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h2 className="font-display text-lg font-bold text-white">
-                Keranjang Meja
-              </h2>
-              <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-xs font-bold text-[#CFE9FF]">
-                {totalQty} item
-              </span>
-            </div>
+      {/* Keranjang & Checkout */}
+      {totalQty > 0 && (
+        <form
+          onSubmit={handleOrder}
+          className="space-y-4 rounded-2xl border border-[#38BDF8]/30 bg-[#13151C] p-5"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg">
+              Ringkasan Pesanan ({totalQty} item)
+            </h2>
+            <span className="font-mono text-base font-extrabold text-[#38BDF8]">
+              {formatRupiah(totalIdr)}
+            </span>
+          </div>
 
-            {cartItems.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-400">
-                Keranjang masih kosong. Pilih snack atau minuman di sebelah.
-              </p>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                {cartItems.map(({ item, qty, subtotal }) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-white">
-                        {item.name}
-                      </p>
-                      <p className="font-mono text-[11px] text-slate-400">
-                        {qty}x {formatRupiah(item.price)}
-                      </p>
-                    </div>
-                    <span className="font-mono font-bold text-[#CFE9FF]">
-                      {formatRupiah(subtotal)}
-                    </span>
-                  </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-[11px] font-bold text-slate-400">
+                Meja Tujuan
+              </label>
+              <select
+                value={selectedStationId}
+                onChange={(e) => setDraftStationId(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0B0C10] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
+              >
+                <option value="">Pilih Meja (Opsional)</option>
+                {stations.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
                 ))}
-                <div className="flex items-center justify-between border-t border-white/10 pt-3 text-sm font-extrabold">
-                  <span className="text-white">Total Tagihan</span>
-                  <span className="font-mono text-[#FDE047]">
-                    {formatRupiah(totalPrice)}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
-              {activeBookings.length > 0 && (
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-300">
-                    Tautkan ke Tiket Aktif (Opsional)
-                  </label>
-                  <select
-                    value={selectedBookingCode}
-                    onChange={(e) => {
-                      const code = e.target.value;
-                      setDraftBookingCode(code);
-                      const found = bookings.find((b) => b.code === code);
-                      if (found) setDraftStationId(found.station_id);
-                    }}
-                    className="w-full rounded-xl border border-white/10 bg-[#0B0E16] px-3 py-2 text-xs text-white focus:outline-none"
-                  >
-                    <option value="">Pesan tanpa tautan tiket</option>
-                    {activeBookings.map((b) => {
-                      const st = stations.find((s) => s.id === b.station_id);
-                      return (
-                        <option key={b.id} value={b.code}>
-                          {b.code} — {st?.name ?? b.station_id}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-300">
-                  Antar ke Meja / Station
-                </label>
-                <select
-                  value={selectedStationId}
-                  onChange={(e) => setDraftStationId(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#0B0E16] px-3 py-2 text-xs text-white focus:outline-none"
-                >
-                  <option value="">Pilih meja atau ambil di kasir</option>
-                  {stations
-                    .filter((s) => s.is_active)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} (Lt. {s.floor})
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  placeholder="Nama Pemesan *"
-                  required
-                  className="rounded-xl border border-white/10 bg-[#0B0E16] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
-                />
-                <input
-                  type="tel"
-                  value={customerPhone}
-                  onChange={(e) => setDraftPhone(e.target.value)}
-                  placeholder="No. WA (opsional)"
-                  className="rounded-xl border border-white/10 bg-[#0B0E16] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
-                />
-              </div>
-
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-slate-400">
+                Kode Booking (Opsional)
+              </label>
+              <input
+                type="text"
+                value={selectedBookingCode}
+                onChange={(e) =>
+                  setDraftBookingCode(e.target.value.toUpperCase())
+                }
+                placeholder="Contoh: R9K4M7X2Q8"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0B0C10] px-3 py-2 font-mono text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-slate-400">
+                Nama Pemesan
+              </label>
+              <input
+                type="text"
+                required
+                value={customerName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder="Nama kamu"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0B0C10] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-slate-400">
+                Catatan (Pedas / Es Sedikit)
+              </label>
               <input
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Catatan dapur (misal: pedas sedang / es sedikit)"
-                className="w-full rounded-xl border border-white/10 bg-[#0B0E16] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
+                placeholder="Opsional"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#0B0C10] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#38BDF8]"
               />
-
-              {feedback && (
-                <p className="rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-2 text-xs text-[#CFE9FF]">
-                  {feedback}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting || cartItems.length === 0}
-                className="w-full rounded-full bg-[#FDE047] py-3 text-xs font-extrabold text-[#0B0F17] transition-transform hover:scale-[1.01] disabled:opacity-50"
-              >
-                {submitting
-                  ? "Mengirim Pesanan..."
-                  : `Pesan Sekarang (${formatRupiah(totalPrice)}) →`}
-              </button>
             </div>
-          </form>
+          </div>
 
-          {/* Riwayat Pesanan Tal.Food */}
-          {orders.length > 0 && (
-            <div className="rounded-3xl border border-white/10 bg-[#0F131C] p-5">
-              <h3 className="font-display text-base font-bold text-white">
-                Pesanan Tal.Food Kamu
-              </h3>
-              <div className="mt-3 space-y-2.5">
-                {orders.slice(0, 5).map((ord) => {
-                  const st = stations.find((s) => s.id === ord.station_id);
-                  return (
-                    <div
-                      key={ord.id}
-                      className="rounded-xl border border-white/10 bg-[#141925] p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-white">
-                          {st?.name ?? "Ambil di Kasir"}
-                          {ord.booking_code ? ` · ${ord.booking_code}` : ""}
-                        </span>
-                        <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                          {ord.status === "delivered"
-                            ? "Diantar"
-                            : ord.status === "preparing"
-                              ? "Disiapkan"
-                              : "Diterima Dapur"}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[11px] text-slate-400">
-                        {ord.items.map((i) => `${i.qty}x ${i.name}`).join(", ")}
-                      </p>
-                      <p className="mt-1 font-mono text-[11px] font-bold text-[#CFE9FF]">
-                        {formatRupiah(ord.total_idr)}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          {feedback && (
+            <p className="rounded-xl bg-[#38BDF8]/15 px-3 py-2 text-xs font-semibold text-[#7FE3FF]">
+              {feedback}
+            </p>
           )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-full bg-[#CFE9FF] py-3 text-sm font-extrabold text-[#0B0F17] transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+          >
+            {submitting
+              ? "Mengirim Pesanan..."
+              : `Pesan Sekarang · ${formatRupiah(totalIdr)}`}
+          </button>
+        </form>
+      )}
+
+      {/* Riwayat Pesanan Makanan */}
+      {orders.length > 0 && (
+        <div className="space-y-2 border-t border-white/10 pt-4">
+          <h2 className="font-display text-base">
+            Pesanan Makanan Terbaru ({orders.length})
+          </h2>
+          <div className="divide-y divide-white/10">
+            {orders.slice(0, 5).map((ord) => (
+              <div
+                key={ord.id}
+                className="flex items-center justify-between py-2.5 text-xs"
+              >
+                <div>
+                  <p className="font-bold text-white">
+                    {ord.items.map((i) => `${i.qty}x ${i.name}`).join(", ")}
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    {ord.customer_name} · {ord.status}
+                  </p>
+                </div>
+                <span className="font-mono font-bold text-[#38BDF8]">
+                  {formatRupiah(ord.total_idr)}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
 export default function MakananPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-slate-400">
-          Memuat menu Tal.Food...
-        </div>
-      }
-    >
+    <Suspense fallback={null}>
       <TalFoodContent />
     </Suspense>
   );
 }
-
