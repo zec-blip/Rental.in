@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { Kosi } from "@/components/ui/Kosi";
 import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
+import { adminJellyKeyframes, adminSpring } from "@/lib/admin/motion";
 import {
   IconCalendar,
   IconChart,
@@ -145,27 +147,41 @@ export function AdminShell({
           </button>
         </div>
 
-        {/* Main flat menu */}
+        {/* Main flat menu (sliding layoutId active pill + jelly icon) */}
         <nav className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto">
           {SIDEBAR_MAIN.map((item) => {
             const isActive = active === item.key;
             return (
-              <button
+              <motion.button
                 key={item.key}
                 type="button"
+                whileTap={{ scale: 0.95, transition: adminSpring.press }}
                 onClick={() => onSelect(item.key)}
                 title={item.label}
-                className={`flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold transition-colors ${
-                  isActive
-                    ? "bg-[#171E2C] text-white"
-                    : "text-[#8B93A3] hover:bg-[#121722] hover:text-white"
+                className={`relative flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold transition-colors ${
+                  isActive ? "text-white" : "text-[#8B93A3] hover:bg-[#121722] hover:text-white"
                 }`}
               >
-                <span className={isActive ? "text-[#38BDF8]" : "text-[#8B93A3]"}>
+                {isActive && (
+                  <motion.span
+                    layoutId="admin-sidebar-active"
+                    transition={adminSpring.layout}
+                    className="absolute inset-0 rounded-xl bg-[#171E2C]"
+                  />
+                )}
+                <motion.span
+                  key={isActive ? `${item.key}-on` : `${item.key}-off`}
+                  animate={isActive ? adminJellyKeyframes : { scaleX: 1, scaleY: 1 }}
+                  className={`relative z-10 flex items-center justify-center ${
+                    isActive ? "text-[#38BDF8]" : "text-[#8B93A3]"
+                  }`}
+                >
                   {item.icon({ size: 17 })}
-                </span>
-                {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
-              </button>
+                </motion.span>
+                {!collapsed && (
+                  <span className="relative z-10 min-w-0 flex-1 truncate">{item.label}</span>
+                )}
+              </motion.button>
             );
           })}
 

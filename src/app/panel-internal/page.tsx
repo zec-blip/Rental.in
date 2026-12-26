@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { AdminShell, type AdminSection, type SidebarFavoriteGame } from "@/components/admin/AdminShell";
 import { AdminQrScanner } from "@/components/admin/AdminQrScanner";
+import { AdminTimelineSchedule } from "@/components/admin/AdminTimelineSchedule";
+import { adminPageVariants } from "@/lib/admin/motion";
 import {
   BookingNotchCard,
   CancelReasonModal,
@@ -1892,123 +1895,23 @@ export default function InternalAdminPage() {
           );
         })()}
 
-      {/* 2. DENAH LIVE */}
+      {/* 2. JADWAL (Apple-clean horizontal timeline, empty rows blank, SEKARANG line) */}
       {section === "denah" && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="font-display text-2xl font-extrabold">Denah Live Meja</h1>
-              <p className="text-xs text-slate-400">
-                Status dihitung otomatis dari waktu sekarang ({formatTimeJkt(serverNowMs)} WIB). Booking lama tidak ikut.
-              </p>
-            </div>
-            {/* Color Legend */}
-            <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-300">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> Kosong
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#FFD60A]" /> Dibooking
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" /> Dimainkan
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /> Hampir habis
-              </span>
-            </div>
-          </div>
-
-          {groupedStations.map((group) => (
-            <section key={group.title} className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                {group.title === "VIP Room" ? (
-                  <IconCrown size={15} className="text-[#FFD60A]" />
-                ) : group.title === "Meja Board" ? (
-                  <IconDice size={15} className="text-[#38BDF8]" />
-                ) : (
-                  <IconGamepad size={15} className="text-[#7FE3FF]" />
-                )}
-                <span>{group.title}</span>
-                <span className="font-mono text-slate-500">({group.items.length})</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-                {group.items.map((st) => {
-                  const isSelected = selectedStationId === st.station.id;
-                  const styleClass =
-                    st.kind === "hampir_habis"
-                      ? "border-rose-500/50 bg-rose-500/10"
-                      : st.kind === "dimainkan"
-                        ? "border-[#38BDF8]/50 bg-[#38BDF8]/10"
-                        : st.kind === "dibooking"
-                          ? "border-[#FFD60A]/50 bg-[#FFD60A]/10"
-                          : "border-[#232A38] bg-[#121722] hover:border-emerald-400/40";
-                  const dotClass =
-                    st.kind === "hampir_habis"
-                      ? "bg-rose-400"
-                      : st.kind === "dimainkan"
-                        ? "bg-[#38BDF8]"
-                        : st.kind === "dibooking"
-                          ? "bg-[#FFD60A]"
-                          : "bg-emerald-400";
-
-                  return (
-                    <button
-                      key={st.station.id}
-                      type="button"
-                      onClick={() => setSelectedStationId(st.station.id)}
-                      className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${styleClass} ${
-                        isSelected ? "ring-2 ring-white/60" : ""
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-extrabold text-white">
-                          {st.station.name}
-                        </span>
-                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} />
-                      </div>
-
-                      <div className="mt-2 space-y-0.5 text-[11px]">
-                        {st.kind === "kosong" && (
-                          <p className="font-semibold text-emerald-300">
-                            {st.nextBooking
-                              ? `Bebas sampai ${formatTimeJkt(st.nextBooking.start_at)}`
-                              : "Bebas hari ini"}
-                          </p>
-                        )}
-                        {st.kind === "dibooking" && st.activeBooking && (
-                          <>
-                            <p className="truncate font-bold text-[#FEF08A]">
-                              {st.activeBooking.customer_name}
-                            </p>
-                            <p className="font-mono text-slate-300">
-                              {formatTimeJkt(st.activeBooking.start_at)}–{formatTimeJkt(st.activeBooking.end_at)}
-                            </p>
-                          </>
-                        )}
-                        {(st.kind === "dimainkan" || st.kind === "hampir_habis") && st.activeBooking && (
-                          <>
-                            <p className="truncate font-bold text-white">
-                              {st.activeBooking.customer_name}
-                            </p>
-                            <p
-                              className={`font-mono font-bold ${
-                                st.kind === "hampir_habis" ? "text-rose-300" : "text-[#7FE3FF]"
-                              }`}
-                            >
-                              Sisa {formatMinutesRemaining(st.activeBooking.end_ms, serverNowMs)}
-                            </p>
-                          </>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-        </div>
+        <motion.div
+          key="jadwal-timeline"
+          variants={adminPageVariants}
+          initial="initial"
+          animate="animate"
+        >
+          <AdminTimelineSchedule
+            stations={stations}
+            bookings={bookings}
+            serverNowMs={serverNowMs}
+            todayJkt={todayJkt}
+            selectedStationId={selectedStationId}
+            onSelectStation={setSelectedStationId}
+          />
+        </motion.div>
       )}
 
       {/* 3. PESANAN TAL.FOOD (Status tabs with counts + big next-step CTA) */}
