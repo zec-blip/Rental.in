@@ -511,16 +511,39 @@ function DiantarScene({ reduce, slow }: { reduce: boolean | null; slow: boolean 
       <line x1="0" y1="280" x2="600" y2="280" stroke="#475569" strokeWidth="3" />
       <ellipse cx="290" cy="285" rx="140" ry="8" fill="#38BDF8" opacity="0.06" />
 
-      {/* Debu kecil 3 bulatan lembut di belakang tumit saat menapak */}
-      <motion.g
-        animate={reduce ? undefined : { x: [0, -34], scale: [0.4, 1.2], opacity: [0.5, 0] }}
-        transition={{ duration: dustDur, repeat: Infinity, ease: "easeOut" }}
-        style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
-      >
-        <circle cx="242" cy="276" r="7" fill="#E2E8F0" />
-        <circle cx="228" cy="270" r="5" fill="#CFE8FF" />
-        <circle cx="216" cy="277" r="4" fill="#CBD5E1" />
-      </motion.g>
+      {/* Debu kecil 3 bulatan lembut: stagger fade-in -> drift -> fade-out (tidak kedip-kedip) */}
+      <g>
+        {[
+          { cx: 242, cy: 276, r: 7, fill: "#E2E8F0", delay: 0 },
+          { cx: 230, cy: 270, r: 5, fill: "#CFE8FF", delay: slow ? 1.12 : 0.28 },
+          { cx: 218, cy: 277, r: 4, fill: "#CBD5E1", delay: slow ? 2.24 : 0.56 },
+        ].map((p, i) => (
+          <motion.circle
+            key={i}
+            cx={p.cx}
+            cy={p.cy}
+            r={p.r}
+            fill={p.fill}
+            style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
+            animate={
+              reduce
+                ? { opacity: 0 }
+                : {
+                    x: [0, -14, -34],
+                    scale: [0.45, 0.9, 1.2],
+                    opacity: [0, 0.36, 0],
+                  }
+            }
+            transition={{
+              duration: dustDur * 2.2,
+              repeat: Infinity,
+              ease: "easeOut",
+              delay: p.delay,
+              times: [0, 0.25, 1],
+            }}
+          />
+        ))}
+      </g>
 
       {/* Bayangan kontak di y=280 */}
       <motion.ellipse
