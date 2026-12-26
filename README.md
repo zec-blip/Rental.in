@@ -1,224 +1,234 @@
-# Rental.in — Sistem Pemantauan & Booking Meja PS4, PS5 VIP, dan Board Game
+<p align="center">
+  <img src="docs/banner.webp" alt="Rental.in dan Tal.Food" width="100%" />
+</p>
 
-**Rental.in** adalah aplikasi web real-time untuk memantau ketersediaan meja/konsol, melihat katalog game terpasang, dan melakukan pemesanan (booking) slot bermain PlayStation 4, PlayStation 5 VIP Room, serta Board Game secara langsung dari ponsel maupun desktop tanpa harus datang dan mengantre di tempat.
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=next.js" height="22" alt="Next.js" />
+  <img src="https://img.shields.io/badge/React-19.3-149ECA?style=flat-square&logo=react" height="22" alt="React" />
+  <img src="https://img.shields.io/badge/Supabase-Postgres-3ECF8E?style=flat-square&logo=supabase" height="22" alt="Supabase" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss" height="22" alt="Tailwind CSS" />
+</p>
 
----
+Rental.in membantu kamu mengecek meja PS dan board game yang kosong lalu mengunci jadwal main langsung dari ponsel. Saat sesi berlangsung, kamu juga bisa memesan camilan lewat Tal.Food dan makanannya diantar ke meja.
 
-## Progres Proyek Saat Ini: `61%`
+<p align="center">
+  <a href="#tampilan">Tampilan</a> · <a href="#cara-pakai">Cara pakai</a> · <a href="#instalasi">Instalasi</a> · <a href="#detail-teknis">Teknologi</a> · <a href="CREDITS.md">Kredit</a>
+</p>
 
-| Modul / Fitur | Status | Keterangan |
-| :--- | :---: | :--- |
-| **Desain UI/UX, Animasi & Shader WebGL2** | Selesai | Hero `GradientASCII`, `LightRays`, `GooeyNav`, `GameCarousel`, `CountUp`, `FoldText`, `SplitText`, `RotatingText` |
-| **Denah Meja Interaktif & Booking Paket** | Selesai | Denah Lantai 1 & 2 (`FloorMap`), `ScheduleBoardModal` (`Timeline` & `Tabel 30 Mnt`), `StationSheet` pilih jam mulai & paket bermain |
-| **Katalog Game & Optimasi Aset** | Selesai | **66 judul game** (`9:16` AVIF/WebP), filter platform, detail game, cache aset 1 tahun |
-| **Backend Supabase & API Routes** | Selesai | Skema PostgreSQL (`btree_gist`), `/api/bookings`, `/api/payments/*`, `/api/cron/expire`, `/api/time` |
-| **Maskot Interaktif** | Selesai | `Kosi` (Rental.in) & `TalFoodMascot` (Tal.Food) dengan animasi jelly squish & idle acak |
-| **Pesanan, Verifikasi WA & Panel Admin** | Berjalan | Riwayat pesanan tanpa card (`/akun`), Order ID 14-karakter + entropi hex, verifikasi format & operator WhatsApp Indonesia (`/api/whatsapp/verify`), panel admin (`/admin`) |
-| **Tal.Food (Pesan Makanan & Minuman)** | Belum Dilanjut | Baru tersedia entry sidebar (`Segera`) dan maskot `TalFoodMascot`; menu, keranjang, dan transaksi belum dibangun |
+## Kenapa dibuat
 
----
+Di rental PS biasa, orang sering sudah berangkat dulu baru sadar semua unit penuh atau game yang dicari tidak terpasang. Catatan jadwal di kertas atau chat juga mudah tabrakan kalau dua pelanggan memesan jam yang sama.
 
-## Kapasitas Studio, Tarif & Katalog Game
+Belum lagi kalau lapar di tengah pertandingan, kamu harus bangun ke kasir dan memutus permainan. Rental.in dan Tal.Food dibuat supaya pengecekan meja, jadwal, check-in, dan pesanan makan berjalan di satu tempat.
 
-Studio **Rental.in** beroperasi setiap **Senin – Jumat, pukul 10.20 – 21.00 WIB** dan **Sabtu – Minggu, pukul 14.00 – 00.00 WIB** dengan total **20 unit/meja** yang terbagi ke dalam 2 lantai dan 3 zona:
+## Tampilan
 
-| Lantai | Zona / Tipe | Jumlah Unit / Seat | Tarif Dasar | Fasilitas Utama |
-| :--- | :--- | :---: | :--- | :--- |
-| **Lantai 1** | **Reguler PS4** | **10 Unit** (`#1` – `#10`) | **Rp 8.000** / jam | Lesehan nyaman dengan bantal duduk, TV & stik PS4 |
-| **Lantai 2** | **VIP Room PS5** | **4 Ruang Privat** | **Rp 20.000** / jam | Ruang privat ber-AC khusus PS5, TV besar, sofa empuk |
-| **Lantai 1** | **Board Game** | **6 Meja Besar** (`Meja 1` – `Meja 6`) | **Rp 15.000** / meja / jam | Akses ke seluruh koleksi papan permainan studio |
+### Untuk pelanggan
 
-### Daftar Paket Bermain (Ciri Khas Rental.in)
+Sebelum berangkat, cek dulu meja mana yang kosong. Tinggal buka denahnya, pilih lantai dan tanggal, lalu ketuk meja untuk mengunci jam main.
 
-Pemesanan menggunakan sistem **pilih jam mulai + pilih paket durasi** (bukan ketik jam bebas) agar jadwal rapi dan terhindar dari selisih menit:
+<p align="center">
+  <img src="docs/screenshots/denah-pc.webp" width="100%" alt="Denah meja live Rental.in" />
+</p>
 
-| Nama Paket | Durasi | Reguler PS4 | Board Game | VIP Room PS5 | Keterangan |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **Warmup** | 1 Jam (60 Mnt) | Rp 8.000 | Rp 15.000 | Rp 20.000 | Pemanasan singkat 1–2 match |
-| **Chill Run** | 2 Jam (120 Mnt) | Rp 16.000 | Rp 30.000 | Rp 40.000 | Durasi pas buat mabar santai |
-| **Deep Dive** | 3 Jam (180 Mnt) | Rp 22.000 | Rp 42.000 | Rp 55.000 | Paket Hemat |
-| **Full Push** | 4 Jam (240 Mnt) | Rp 28.000 | Rp 54.000 | Rp 75.000 | Paket Hemat |
-| **Overtime** | 5 Jam (300 Mnt) | Rp 35.000 | Rp 65.000 | Rp 90.000 | Best Value |
+Bingung mau main apa bersama teman? Cari game PS5, PS4, atau board game lewat katalog lengkap, lalu lihat di meja mana saja game itu tersedia.
 
-- **Total Koleksi Game**: **66 judul** (mencakup **50 game PS4/PS5** dan **16 Board Game**), lengkap dengan informasi jumlah pemain (`1p`, `1–4p`, dll.), badge game baru, sinopsis, dan daftar meja yang kompatibel.
+<p align="center">
+  <img src="docs/screenshots/game-pc.webp" width="100%" alt="Katalog game Rental.in" />
+</p>
 
----
+Setelah memilih meja dan paket durasi, kamu langsung lanjut ke halaman pembayaran online. Pembayaran online saat ini masih simulasi, dan begitu selesai tiket QR check-in langsung muncul untuk ditunjukkan ke staf saat datang.
 
-## Maskot & Identitas Visual
+<p align="center">
+  <img src="docs/screenshots/game-hp.webp" width="31%" alt="Katalog game di HP" />
+  <img src="docs/screenshots/denah-hp.webp" width="31%" alt="Denah meja di HP" />
+  <img src="docs/screenshots/makanan-menu-hp.webp" width="31%" alt="Menu Tal.Food di HP" />
+</p>
 
-Aplikasi ini memiliki dua maskot interaktif yang dibangun dengan SVG vektor berlapis dan animasi `motion/react` (efek *jelly squish* 2-lapis serta ekspresi idle acak berdurasi panjang: `blink`, `lookLeft`, `lookRight`, `yawn`, `laugh`, `sad`, dan `angry`):
+### Untuk pesan makanan
 
-1. **Kosi (`src/components/ui/Kosi.tsx`)**
-   - Maskot utama **Rental.in** bertema *gaming* dengan bodi squircle biru mengilap, telinga karakter, dan headset neon cyan.
-   - Tampil di header navigasi, sidebar switcher, serta kartu game mode tipografi.
-2. **TalFoodMascot (`src/components/ui/TalFoodMascot.tsx`)**
-   - Maskot untuk fitur mendatang **Tal.Food** (layanan pemesanan makanan/minuman pendamping main) dengan desain squircle oranye-kuning dan topi koki.
-   - Saat ini **Tal.Food** masih berstatus nonaktif (`Segera` / dicoret) di sidebar kanan karena pengembangan modul pemesanan makanan belum dilanjutkan.
+Lagi asyik main tapi lapar? Kamu tinggal buka Tal.Food dari ponsel, pilih kantin studio atau warung sekitar, lalu masukkan camilan ke keranjang tanpa pindah dari kursi.
 
----
+<p align="center">
+  <img src="docs/screenshots/makanan-warung-pc.webp" width="100%" alt="Daftar warung Tal.Food" />
+</p>
 
-## Desain UI/UX & Teknologi Animasi
+Setiap warung punya kategori makanan dan tampilan menu yang mudah dipindai. Kamu bahkan bisa menggabung pesanan dari beberapa warung dalam satu kali kirim, lalu memantau tahapannya sampai tiba di meja.
 
-Seluruh antarmuka mengusung tema **Dark Studio** (`#0B0C10`) dengan aksen biru-cyan (`#38BDF8` / `#7FE3FF`), border tipis `1px`, dan efek kedalaman bertahap:
+<p align="center">
+  <img src="docs/screenshots/makanan-menu-pc.webp" width="100%" alt="Menu makanan Tal.Food" />
+</p>
 
-- **WebGL2 Shaders**:
-  - `GradientASCII`: Latar belakang hero interaktif berbasis karakter ASCII dinamis yang merespons kursor dan gelombang klik (`horizon` shape, `dpr={1.25}`).
-  - `LightRays`: Efek sinar volumetrik di belakang pricelist beranda dan halaman subpage, di-feather halus dengan `maskImage` gradasi vertikal serta dibatasi *pixel budget* (`1.1e6`) agar ringan di GPU.
-- **Navigasi & Interaksi**:
-  - `GooeyNav`: Pill navigasi melingkar dengan efek cairan *gooey* (desktop di atas, mobile sebagai *bottom dock* mengambang yang ter-portal ke `document.body`).
-  - Sidebar kanan ter-portal dengan animasi blur latar belakang yang melambat halus (`backdropFilter: blur(10px)`).
-- **Mikro-animasi & Tipografi**:
-  - `FoldText`, `SplitText`, `RotatingText`: Animasi teks hero berbasis GSAP dan Motion.
-  - `CountUp`: Penghitung angka tarif otomatis saat masuk viewport (`easing="expo"`, format `Rp 8.000`).
-  - `GameCarousel`: Kipas kartu melingkar tak terbatas dengan fisika momentum drag, *pointer capture*, dan efek suara klik mekanikal Web Audio API.
-  - `SpecularButton`, `SlideCommit`, `FadeContent`: Tombol kilau spekular, konfirmasi geser pembayaran, dan transisi halaman.
+### Untuk staf
 
----
+Staf tidak perlu lagi menebak jadwal dari buku catatan. Dari panel admin yang tersembunyi, semua booking hari ini, panggilan staf dari meja, dan pesanan makanan masuk dalam satu layar.
 
-## Sistem, Logika & Algoritma Inti
+Staf cukup memindai QR pelanggan lewat kamera HP atau upload foto saat check-in. Perubahan status meja, jadwal, dan laporan omzet langsung ikut diperbarui tanpa harus memuat ulang halaman.
 
-### 1. Algoritma Validasi Jadwal & Anti-Bentrok (`tsrange`)
-- Jam operasional disesuaikan otomatis per hari (`src/lib/domain/schedule.ts`): **Senin – Jumat (`10.20–21.00 WIB`)** dan **Sabtu – Minggu (`14.00–00.00 WIB`)**.
-- Setiap pemesanan disimpan dengan rentang waktu PostgreSQL `tsrange` (`during`).
-- Di database (`supabase/migrations/0001_schema.sql`), tabel `bookings` dilindungi constraint **`EXCLUDE USING gist (station_id WITH =, during WITH &&)`** untuk status aktif (`pending`, `confirmed`, `checked_in`), sehingga secara matematis dua booking tidak mungkin bentrok pada meja dan jam yang sama.
-- Di sisi frontend (`StationSheet.tsx` & `ScheduleBoardModal.tsx`), slot terisi dan sesi aktif digabung menjadi `busyIntervals` untuk memfilter pilihan jam mulai per 30 menit serta menonaktifkan paket yang melewati jam tutup atau berbenturan dengan jadwal lain.
-
-### 2. Algoritma Harga Paket Bertingkat (`getPackagePrice`)
-- Harga dihitung dari tabel paket resmi (`Warmup`, `Chill Run`, `Deep Dive`, `Full Push`, `Overtime`) di `src/lib/domain/schedule.ts` dan divalidasi ulang di server (`POST /api/bookings`) serta ditampilkan di struk digital (`/booking/[kode]`).
-- Durasi 3–5 jam mendapatkan potongan harga otomatis dibandingkan tarif dasar per jam.
-
-### 3. Batas Waktu Pembayaran (10 Menit) & Sinkronisasi Waktu Server
-- Booking baru berstatus `pending` dan memiliki `expires_at = created_at + 10 menit`.
-- Klien menyinkronkan jam lokal dengan server melalui `/api/time` untuk mencegah selisih jam perangkat pengguna (WIB).
-- Endpoint `/api/cron/expire` secara berkala membatalkan booking `pending` yang melewati `expires_at` agar meja langsung kembali berstatus `Kosong`.
-
-### 4. Optimasi Performa & Memori
-- **Cover Game**: 136 aset (`public/covers/*.webp` & `.avif`, total ~7.25 MB, rata-rata ~56 KB) dimuat dengan `loading="lazy"`, `decoding="async"`, dan header `Cache-Control: public, max-age=31536000, immutable`.
-- **Rendering Carousel**: Menghapus duplikasi layer gambar blur di setiap `GameCard` dan membatasi `contain: layout style paint` serta pixel budget WebGL2 sehingga penggunaan memori browser tetap rendah saat menggeser carousel.
-
----
-
-## Arsitektur Sistem & Flowchart
-
-### Diagram Alur Pemesanan (User Booking Flow)
+## Cara pakai
 
 ```mermaid
 flowchart TD
-    A["Buka Rental.in (/)"] --> B["Pilih Meja di Denah Live (/denah)"]
-    B --> C["Buka StationSheet (Pilih Hari & Jam 10.20-21.00 WIB)"]
-    C --> D{"Cek Bentrok & Jam Valid?"}
-    D -- "Tidak" --> C
-    D -- "Ya" --> E{"Identitas Tamu / Akun Ada?"}
-    E -- "Belum" --> F["Isi Nama & WhatsApp (AuthModal)"]
-    F --> G["POST /api/bookings (Status: pending, TTL 10 Menit)"]
-    E -- "Sudah" --> G
-    G --> H["Halaman Checkout & Struk (/booking/[kode])"]
-    H --> I{"Bayar Sebelum 10 Menit?"}
-    I -- "Ya (Bayar / Konfirmasi)" --> J["Status: confirmed -> Tiket & QR Check-in Aktif"]
-    I -- "Lewat 10 Menit" --> K["/api/cron/expire -> Status: expired (Meja Kosong Lagi)"]
+  A[Cek meja kosong di denah] --> B[Pilih paket dan kunci jadwal]
+  B --> C[Selesaikan pembayaran simulasi]
+  C --> D[Dapat tiket QR check-in]
+  D --> E[Staf scan QR di lokasi]
+  E --> F[Pesan makan lewat Tal.Food]
+  F --> G[Sesi selesai dan meja kembali kosong]
 ```
 
-### Diagram Urutan Transaksi & Real-Time Sync
+## Instalasi
 
-```mermaid
-sequenceDiagram
-    actor User
-    participant UI as "Next.js Client (VenueProvider)"
-    participant API as "Next.js API (/api/bookings & /api/payments)"
-    participant DB as "Supabase PostgreSQL (btree_gist + Realtime)"
+Pastikan kamu sudah memasang Node.js 22 LTS, npm, dan memiliki project Supabase.
 
-    User->>UI: Pilih meja & jam main di StationSheet
-    UI->>API: POST /api/bookings (stationId, startIso, endIso)
-    API->>DB: Insert booking (validasi EXCLUDE USING gist)
-    alt Jadwal bentrok
-        DB-->>API: Constraint violation (23P01)
-        API-->>UI: 409 Conflict (Slot sudah terisi)
-    else Jadwal tersedia
-        DB-->>API: Booking pending + kode 10 karakter
-        API-->>UI: Redirect ke /booking/[kode]
-        User->>API: POST /api/payments/create (metode pembayaran)
-        API-->>UI: Detail pembayaran + countdown 10 menit
-        DB-->>UI: Realtime broadcast perubahan status ke semua klien
-    end
+1. Ambil repositori ke komputermu.
+
+```bash
+git clone https://github.com/zec-blip/Rental.in.git
 ```
 
-### Skema Relasi Data Utama (ER Diagram)
+2. Masuk ke folder proyek dan pasang paket.
+
+```bash
+cd Rental.in && npm install
+```
+
+3. Salin file contoh environment lalu isi kredensial Supabase dan kunci acakmu.
+
+```bash
+cp .env.example .env.local
+```
+
+4. Jalankan semua file SQL di folder `supabase/migrations/` secara berurutan (dari `0001_schema.sql` sampai `0013_food_orders_payment.sql`) di SQL Editor Supabase, lalu ubah `role` satu akun kamu di `public.profiles` menjadi `'admin'`.
+
+5. Nyalakan server lokal.
+
+```bash
+npm run dev
+```
+
+6. Untuk build produksi, jalankan perintah ini.
+
+```bash
+npm run build && npm start
+```
+
+## Detail teknis
+
+<details>
+<summary>Teknologi yang dipakai</summary>
+
+- Next.js 16.5 (App Router) untuk antarmuka pelanggan, API route server, dan rewrite path admin.
+- React 19 dan TypeScript 5 untuk komponen UI dan keamanan tipe data jadwal.
+- Tailwind CSS 4 untuk styling responsif gelap.
+- Supabase (Postgres, Auth, Realtime) untuk database jadwal, login admin, dan pembaruan otomatis tanpa refresh.
+- Motion (`motion/react`) untuk transisi berbasis `transform` dan `opacity`.
+- Recharts untuk grafik omzet dan laporan pendapatan.
+- `qrcode` dan `jsqr` (ditambah `BarcodeDetector` native) untuk membuat dan membaca QR check-in.
+
+Route utama yang tersedia: `/`, `/denah`, `/game`, `/game/[slug]`, `/booking/[kode]`, `/makanan`, dan `/akun`. Panel admin berjalan di `/panel-internal` yang hanya bisa dibuka lewat rewrite dari `ADMIN_PATH`.
+
+</details>
+
+<details>
+<summary>Environment variable</summary>
+
+Nilai asli hanya boleh disimpan di `.env.local` atau dashboard hosting.
+
+| Nama | Wajib | Fungsi |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Ya | URL project Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Ya | Anon key untuk client dan Realtime |
+| `SUPABASE_SERVICE_ROLE_KEY` | Ya | Service key khusus API route server |
+| `ADMIN_PATH` | Ya | Segmen path acak untuk membuka panel admin |
+| `QR_SIGNING_SECRET` | Ya | Kunci rahasia HMAC untuk tanda tangan token QR |
+| `ADMIN_LOGIN_EMAIL_MAP` | Opsional | Pemetaan username login admin ke email Auth |
+| `PAYMENT_PROVIDER` | Opsional | Mode provider pembayaran (`sandbox`) |
+| `MIDTRANS_SERVER_KEY` | Opsional | Server key Midtrans jika nanti dihubungkan |
+| `MIDTRANS_IS_PRODUCTION` | Opsional | Flag mode produksi Midtrans |
+| `XENDIT_SECRET_KEY` | Opsional | Secret key Xendit jika nanti dihubungkan |
+| `XENDIT_WEBHOOK_TOKEN` | Opsional | Token verifikasi webhook Xendit |
+| `WHATSAPP_VERIFY_API_URL` | Opsional | Endpoint layanan verifikasi WhatsApp |
+| `WHATSAPP_VERIFY_TOKEN` | Opsional | Token layanan verifikasi WhatsApp |
+| `CRON_SECRET` | Opsional | Rahasia untuk endpoint `/api/cron/expire` |
+
+</details>
+
+<details>
+<summary>Struktur database</summary>
 
 ```mermaid
 erDiagram
-    STATIONS ||--o{ BOOKINGS : "memiliki"
-    STATIONS ||--o{ SESSIONS : "menjalankan"
-    STATIONS ||--o{ STATION_GAMES : "memasang"
-    GAMES ||--o{ STATION_GAMES : "terpasang_di"
-    BOOKINGS ||--o| SESSIONS : "memulai"
+  profiles ||--o{ bookings : membuat
+  stations ||--o{ bookings : ditempati
+  stations ||--o{ station_games : memiliki
+  games ||--o{ station_games : dipasang
+  games ||--o{ bookings : dimainkan
+  bookings ||--o{ sessions : menjalankan
+  bookings ||--o{ staff_requests : memanggil
+  bookings ||--o{ food_orders : terhubung
+  stations ||--o{ food_orders : diantar_ke
+  food_shops ||--o{ food_items : menjual
+  profiles ||--o{ admin_audit_logs : mencatat
 
-    STATIONS {
-        uuid id PK
-        text name
-        text type "reguler | vip | board"
-        int floor "1 | 2"
-        int hourly_rate
-        boolean is_maintenance
-    }
-    GAMES {
-        uuid id PK
-        text slug
-        text title
-        text platform "PS4 | PS5 | Board"
-        int players_min
-        int players_max
-    }
-    BOOKINGS {
-        uuid id PK
-        text code
-        uuid station_id FK
-        tsrange during "EXCLUDE USING gist"
-        text status "pending | confirmed | checked_in | completed | expired"
-        int total_price
-        timestamptz expires_at
-    }
+  profiles {
+    uuid id PK
+    text display_name
+    text role
+  }
+  stations {
+    uuid id PK
+    text name
+    station_type type
+    int price_per_hour
+  }
+  bookings {
+    uuid id PK
+    text code UK
+    uuid station_id FK
+    tstzrange during
+    booking_status status
+    text payment_status
+  }
+  food_orders {
+    uuid id PK
+    text code UK
+    text booking_code
+    text status
+    text payment_status
+    int total_idr
+  }
+  qr_tokens {
+    text token_hash PK
+    text kind
+    text ref_id
+    timestamptz used_at
+  }
 ```
 
----
+</details>
 
-## Peta Rute Halaman & API
+<details>
+<summary>Keamanan</summary>
 
-### Halaman Frontend
-- `/` — Beranda (Hero `GradientASCII`, `GameCarousel`, Pricelist `CountUp` + `LightRays`, `FloorMap` ringkas, FAQ & Lokasi)
-- `/denah` — Denah Meja Live (Filter Reguler/VIP/Board Game, filter game terpasang, pilih hari)
-- `/game` — Katalog 66 Game (Pencarian & filter platform)
-- `/game/[slug]` — Detail Game & daftar meja yang cocok
-- `/booking/[kode]` — Halaman Checkout, 9 metode pembayaran (QRIS, GoPay, DANA, ShopeePay, OVO, BCA, Mandiri, BRI, BNI), timer 10 menit, dan struk QR
-- `/akun` — Riwayat pesanan pada perangkat/akun pengguna
+- Panel admin disembunyikan lewat rewrite `ADMIN_PATH` di `src/proxy.ts`. Membuka path internal langsung mengembalikan `404`.
+- Autentikasi admin memakai Supabase Auth dengan batas percobaan gagal dan masa sesi 8 jam.
+- Setiap API admin memvalidasi sesi dan `role = 'admin'` di sisi server. Service key tidak pernah dikirim ke browser.
+- Row Level Security (RLS) aktif pada tabel utama dan bentrok jadwal dicegah langsung oleh constraint `EXCLUDE USING gist` pada Postgres.
+- QR check-in hanya memuat token acak bertanda tangan HMAC tanpa data pribadi, sekali pakai, dan dicatat di `qr_tokens`.
 
-### API Route Handlers
-- `GET / POST /api/bookings` — Ambil jadwal/pesanan dan buat booking baru dengan proteksi guest cookie
-- `POST /api/payments/create` — Inisiasi pembayaran booking
-- `POST /api/payments/webhook` — Verifikasi webhook pembayaran
-- `GET /api/cron/expire` — Pembersihan otomatis booking `pending` yang kedaluwarsa
-- `GET /api/time` — Sinkronisasi waktu server WIB
-- `GET /auth/callback` — Callback autentikasi Supabase Auth
+</details>
 
----
+## Kredit dan Hak Cipta
 
-## Menjalankan Proyek Secara Lokal
+Ringkasan aset yang dipakai di repositori ini:
 
-1. **Instal dependensi**:
-   ```bash
-   npm install
-   ```
-2. **Siapkan environment variables** di `.env.local`:
-   ```env
-   NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
-   SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
-   ```
-3. **Jalankan server pengembangan**:
-   ```bash
-   npm run dev
-   ```
-4. **Verifikasi lint dan production build**:
-   ```bash
-   npm run lint
-   npm run build
-   ```
+- **Foto zona panel admin** (`public/admin/zones/`): PS5 (Soberian, `CC BY-SA 4.0`), PS4 (Evan-Amos, `Public domain`), dadu board game (Unmismoobjetivo, `CC BY 4.0`) dari Wikimedia Commons.
+- **Sampul game** (`public/covers/`): hak cipta penerbit masing-masing (tidak berlisensi bebas), dipakai hanya untuk simulasi lomba.
+- **Logo bank, e-wallet, dan QRIS** (`public/logos/payments/`, `public/payments/`): merek dagang pemiliknya, bukan tanda kerja sama resmi.
+- **Foto warung dan menu** (`public/food/`): sebagian belum memiliki URL sumber per file; rincian dan status risikonya dicatat jujur di dokumen kredit.
+- **Maskot, font, ikon, dan library QR**: `Kosi` dan maskot koki `Tal.Food` karya **Delano Zeco Javier**, font Google (`SIL OFL 1.1`), Hugeicons (`MIT`), `qrcode` (`MIT`, "QR Code" adalah merek dagang terdaftar DENSO WAVE), dan `jsqr` (`Apache-2.0`).
+
+Daftar lengkap per file, URL sumber, lisensi, dan laporan aset berisiko tersedia di [CREDITS.md](CREDITS.md).
+
+Copyright © 2026 Delano Zeco Javier. All rights reserved. Lisensi proprietary tercatat di [LICENSE](LICENSE). Lisensi kode tidak mencakup gambar, logo, sampul game, dan merek dagang milik pihak lain.
