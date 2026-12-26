@@ -1289,6 +1289,7 @@ export default function InternalAdminPage() {
         dashboard: needActionItems.length,
         pesanan: activeFoodCountTab,
       }}
+      notifications={needActionItems}
       favoriteGames={favoriteGames}
       onTogglePinGame={handleTogglePinGame}
       onSelectFavoriteGame={(gameId) => {

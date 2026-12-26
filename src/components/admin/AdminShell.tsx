@@ -7,12 +7,12 @@ import { TalFoodMascot } from "@/components/ui/TalFoodMascot";
 import { AdminMobileTabBar } from "@/components/admin/AdminMobileTabBar";
 import { adminJellyKeyframes, adminSpring } from "@/lib/admin/motion";
 import {
+  IconCalendar,
   IconChart,
   IconGamepad,
   IconHome,
   IconLogout,
   IconMap,
-  IconMenu,
   IconQr,
   IconUsers,
 } from "@/components/admin/AdminIcons";
@@ -40,11 +40,20 @@ const SIDEBAR_MAIN: NavItem[] = [
   { key: "denah", label: "Jadwal", icon: (p) => <IconMap {...p} /> },
   { key: "pesanan", label: "Pesanan", icon: (p) => <TalFoodMascot size={p.size ?? 18} /> },
   { key: "scan", label: "Scan", icon: (p) => <IconQr {...p} /> },
+  { key: "booking", label: "Booking", icon: (p) => <IconCalendar {...p} /> },
   { key: "game", label: "Menu", icon: (p) => <IconGamepad {...p} /> },
   { key: "pelanggan", label: "Pelanggan", icon: (p) => <IconUsers {...p} /> },
   { key: "laporan", label: "Laporan", icon: (p) => <IconChart {...p} /> },
-  { key: "booking", label: "Lainnya", icon: (p) => <IconMenu {...p} /> },
 ];
+
+export interface SidebarNotification {
+  id: string;
+  tag: string;
+  title: string;
+  subtitle: string;
+  cta: string;
+  onClick: () => void;
+}
 
 export interface SidebarFavoriteGame {
   id: string;
@@ -58,6 +67,7 @@ export function AdminShell({
   displayName,
   active,
   badges,
+  notifications = [],
   favoriteGames = [],
   onSelectFavoriteGame,
   onTogglePinGame,
@@ -73,6 +83,7 @@ export function AdminShell({
   displayName: string;
   active: AdminSection;
   badges?: Partial<Record<AdminSection, number>>;
+  notifications?: SidebarNotification[];
   favoriteGames?: SidebarFavoriteGame[];
   onSelectFavoriteGame?: (gameId: string) => void;
   onTogglePinGame?: (gameId: string) => void;
@@ -86,6 +97,7 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [spinningStarId, setSpinningStarId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -191,13 +203,17 @@ export function AdminShell({
 
           <div className="my-3 h-px bg-[#232A38]" />
 
-          {/* Notifications row */}
+          {/* Notifications row — opens interactive notification drawer */}
           <button
             type="button"
-            onClick={() => onSelect("booking")}
-            className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold text-[#8B93A3] hover:bg-[#121722] hover:text-white"
+            onClick={() => setNotifOpen((v) => !v)}
+            className={`flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold transition-colors ${
+              notifOpen
+                ? "bg-[#171E2C] text-white"
+                : "text-[#8B93A3] hover:bg-[#121722] hover:text-white"
+            }`}
           >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={notifOpen ? "#38BDF8" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
@@ -395,6 +411,78 @@ export function AdminShell({
           )}
         </div>
       </div>
+
+      {/* PC Notification Drawer */}
+      {notifOpen && (
+        <div
+          className="fixed inset-0 z-[90] flex justify-start bg-black/40"
+          onClick={() => setNotifOpen(false)}
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            className={`mt-[0px] flex h-dvh w-[340px] max-w-[90vw] flex-col border-r border-[#232A38] bg-[#121722] p-5 shadow-2xl ${
+              collapsed ? "ml-[72px]" : "ml-[220px]"
+            }`}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-[#232A38] pb-3">
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-base font-extrabold text-white">
+                  Notifikasi
+                </h2>
+                {notifications.length > 0 && (
+                  <span className="rounded-full bg-[#F87171] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#0B0F17]">
+                    {notifications.length}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotifOpen(false)}
+                className="cursor-pointer rounded-lg bg-[#171E2C] px-2.5 py-1 text-xs font-bold text-[#8B93A3] hover:text-white"
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div className="no-scrollbar flex-1 space-y-2 overflow-y-auto">
+              {notifications.length === 0 ? (
+                <p className="py-10 text-center text-xs text-[#8B93A3]">
+                  Tidak ada notifikasi baru.
+                </p>
+              ) : (
+                notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className="space-y-2 border-b border-[#232A38] pb-3 pt-1"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFD60A]">
+                          {n.tag}
+                        </p>
+                        <p className="mt-0.5 text-[13px] font-bold text-white">
+                          {n.title}
+                        </p>
+                        <p className="text-[11px] text-[#8B93A3]">{n.subtitle}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        n.onClick();
+                      }}
+                      className="cursor-pointer rounded-full bg-[#CFE8FF] px-3 py-1.5 text-[11px] font-extrabold text-[#0B0F17]"
+                    >
+                      {n.cta}
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Mobile iOS HIG Tab Bar + Draggable "Lainnya" Settings Sheet */}
       <AdminMobileTabBar
