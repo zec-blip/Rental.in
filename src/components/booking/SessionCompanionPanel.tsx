@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { useVenue, useVenueClock } from "@/lib/realtime/VenueProvider";
+import { useVenueClock } from "@/lib/realtime/VenueProvider";
 import type { StationBookingSlot } from "@/types/rentalin";
 
 interface StaffRequestItem {
@@ -11,16 +11,6 @@ interface StaffRequestItem {
   request_type: string;
   note?: string | null;
   status: string;
-  created_at: string;
-}
-
-interface MatchRecordItem {
-  id: string;
-  game_title: string;
-  player_a: string;
-  score_a: number;
-  player_b: string;
-  score_b: number;
   created_at: string;
 }
 
@@ -95,39 +85,14 @@ export function SessionCompanionPanel({
   stationName: string;
 }) {
   const nowMs = useVenueClock();
-  const { games } = useVenue();
 
   const [requests, setRequests] = useState<StaffRequestItem[]>([]);
-  const [matches, setMatches] = useState<MatchRecordItem[]>([]);
   const [disconnected, setDisconnected] = useState(false);
 
-  // Staff call state (never reset on realtime update)
   const [selectedStaffKey, setSelectedStaffKey] = useState<string | null>(null);
   const [staffNote, setStaffNote] = useState("");
   const [busyStaff, setBusyStaff] = useState(false);
   const [staffFeedback, setStaffFeedback] = useState<string | null>(null);
-
-  // Scoreboard state (never reset on realtime update)
-  const defaultGame = useMemo(() => {
-    const matched = games.find((g) => g.id === booking.game_id);
-    return matched?.title ?? games[0]?.title ?? "EA SPORTS FC 25";
-  }, [games, booking.game_id]);
-
-  const [gameTitle, setGameTitle] = useState<string>("");
-  const [playerA, setPlayerA] = useState("Pemain 1");
-  const [playerB, setPlayerB] = useState("Pemain 2");
-  const [scoreA, setScoreA] = useState(0);
-  const [scoreB, setScoreB] = useState(0);
-  const [busyMatch, setBusyMatch] = useState(false);
-  const [busyUndo, setBusyUndo] = useState(false);
-  const [matchFeedback, setMatchFeedback] = useState<string | null>(null);
-
-  const effectiveGameTitle = gameTitle || defaultGame;
-  const gameOptions = useMemo(() => {
-    const titles = games.map((g) => g.title);
-    if (!titles.includes(effectiveGameTitle)) titles.unshift(effectiveGameTitle);
-    return Array.from(new Set(titles));
-  }, [games, effectiveGameTitle]);
 
   const loadCompanion = useCallback(async () => {
     try {
@@ -139,7 +104,6 @@ export function SessionCompanionPanel({
       const data = await res.json();
       if (data.ok) {
         setRequests(data.requests ?? []);
-        setMatches(data.matches ?? []);
       }
     } catch {
       // ignore transient network errors
@@ -151,7 +115,6 @@ export function SessionCompanionPanel({
     loadRef.current = loadCompanion;
   }, [loadCompanion]);
 
-  // Initial load + Supabase Realtime + 10s fallback polling (no "Live" indicator!)
   useEffect(() => {
     if (booking.status !== "checked_in") return;
     void loadRef.current();
@@ -176,11 +139,6 @@ export function SessionCompanionPanel({
         { event: "*", schema: "public", table: "staff_requests" },
         () => void loadRef.current()
       )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "match_records" },
-        () => void loadRef.current()
-      )
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
           setDisconnected(false);
@@ -196,28 +154,6 @@ export function SessionCompanionPanel({
     };
   }, [booking.status, booking.code]);
 
-  // Tally wins & draws from match history
-  const standings = useMemo(() => {
-    let winsA = 0;
-    let winsB = 0;
-    let draws = 0;
-    const nameA = (playerA.trim() || "Pemain 1").toLowerCase();
-    const nameB = (playerB.trim() || "Pemain 2").toLowerCase();
-    for (const m of matches) {
-      if (m.score_a === m.score_b) {
-        draws += 1;
-      } else if (m.score_a > m.score_b) {
-        if (m.player_a.toLowerCase() === nameB) winsB += 1;
-        else winsA += 1;
-      } else {
-        if (m.player_b.toLowerCase() === nameA) winsA += 1;
-        else winsB += 1;
-      }
-    }
-    return { winsA, winsB, draws };
-  }, [matches, playerA, playerB]);
-
-  // Strictly gated: only appears after admin check-in
   if (booking.status !== "checked_in") {
     return null;
   }
@@ -225,7 +161,8 @@ export function SessionCompanionPanel({
   const startMs = new Date(booking.start_at).getTime();
   const endMs = new Date(booking.end_at).getTime();
   const totalMs = Math.max(1, endMs - startMs);
-  const remainingMs = Math.max(0, endMs - nowMs);
+  // A.4: Sisa waktu tidak boleh melebihi durasi paket
+  const remainingMs = Math.min(totalMs, Math.max(0, endMs - nowMs));
   const progressPct = Math.min(100, Math.max(0, ((totalMs - remainingMs) / totalMs) * 100));
   const isLastTenMin = remainingMs > 0 && remainingMs <= 10 * 60 * 1000;
 
@@ -260,60 +197,6 @@ export function SessionCompanionPanel({
     }
   }
 
-  async function handleFinishMatch() {
-    if (busyMatch) return;
-    setBusyMatch(true);
-    setMatchFeedback(null);
-    try {
-      const res = await fetch("/api/session-companion", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "match_record",
-          bookingCode: booking.code,
-          gameTitle: effectiveGameTitle,
-          playerA: (playerA.trim() || "Pemain 1").slice(0, 16),
-          scoreA,
-          playerB: (playerB.trim() || "Pemain 2").slice(0, 16),
-          scoreB,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setMatchFeedback(data.error ?? "Gagal menyimpan hasil.");
-        return;
-      }
-      setScoreA(0);
-      setScoreB(0);
-      setMatchFeedback("Hasil pertandingan tersimpan.");
-      await loadCompanion();
-    } catch {
-      setMatchFeedback("Gagal menyimpan hasil.");
-    } finally {
-      setBusyMatch(false);
-    }
-  }
-
-  async function handleUndoLastMatch() {
-    const latest = matches[0];
-    if (!latest || busyUndo) return;
-    setBusyUndo(true);
-    setMatchFeedback(null);
-    try {
-      const res = await fetch(
-        `/api/session-companion?code=${encodeURIComponent(booking.code)}&matchId=${encodeURIComponent(latest.id)}`,
-        { method: "DELETE" }
-      );
-      if (!res.ok) {
-        setMatchFeedback("Gagal mengurungkan catatan.");
-        return;
-      }
-      await loadCompanion();
-    } finally {
-      setBusyUndo(false);
-    }
-  }
-
   const openTypes = new Set(
     requests
       .filter((r) => r.status !== "done" && r.status !== "completed" && r.status !== "selesai")
@@ -322,7 +205,6 @@ export function SessionCompanionPanel({
 
   return (
     <div className="mt-6 border-t border-white/15 pt-5 text-left">
-      {/* Only shown if connection drops */}
       {disconnected && (
         <p className="mb-4 rounded-lg bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200">
           Koneksi terputus — menyambung ulang...
@@ -366,7 +248,7 @@ export function SessionCompanionPanel({
       </div>
 
       {/* 3. Panggil staf (4 icon rows, tap -> optional note -> send) */}
-      <div className="border-t border-white/10 py-5">
+      <div className="border-t border-white/10 pt-5">
         <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
           Panggil staf
         </p>
@@ -440,146 +322,6 @@ export function SessionCompanionPanel({
                 </div>
               );
             })}
-          </div>
-        )}
-      </div>
-
-      {/* 4. Skor Mabar (Scoreboard style, no card nesting) */}
-      <div className="border-t border-white/10 pt-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-            Skor mabar
-          </p>
-          <select
-            aria-label="Pilih game"
-            value={effectiveGameTitle}
-            onChange={(e) => setGameTitle(e.target.value)}
-            className="h-9 max-w-[200px] rounded-lg border border-white/15 bg-[#0B0F17] px-2.5 text-xs font-bold text-white outline-none focus:border-[#38BDF8]"
-          >
-            {gameOptions.map((title) => (
-              <option key={title} value={title}>
-                {title}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Scoreboard Grid */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2 text-center">
-          {/* Player A */}
-          <div className="space-y-2">
-            <input
-              type="text"
-              maxLength={16}
-              value={playerA}
-              onChange={(e) => setPlayerA(e.target.value)}
-              aria-label="Nama pemain kiri"
-              className="w-full bg-transparent text-center text-sm font-extrabold text-white outline-none border-b border-white/15 pb-1 focus:border-[#38BDF8]"
-            />
-            <p className="font-mono text-5xl font-extrabold tabular-nums text-white">
-              {scoreA}
-            </p>
-            <div className="flex justify-center gap-2 pt-1">
-              <button
-                type="button"
-                aria-label="Kurangi skor kiri"
-                onClick={() => setScoreA((v) => Math.max(0, v - 1))}
-                className="h-11 w-11 cursor-pointer rounded-xl bg-white/10 text-xl font-bold text-white active:scale-95"
-              >
-                −
-              </button>
-              <button
-                type="button"
-                aria-label="Tambah skor kiri"
-                onClick={() => setScoreA((v) => v + 1)}
-                className="h-11 w-11 cursor-pointer rounded-xl bg-[#38BDF8] text-xl font-extrabold text-[#0B0F17] active:scale-95"
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          <span className="font-mono text-2xl font-bold text-slate-600">:</span>
-
-          {/* Player B */}
-          <div className="space-y-2">
-            <input
-              type="text"
-              maxLength={16}
-              value={playerB}
-              onChange={(e) => setPlayerB(e.target.value)}
-              aria-label="Nama pemain kanan"
-              className="w-full bg-transparent text-center text-sm font-extrabold text-white outline-none border-b border-white/15 pb-1 focus:border-[#FFD60A]"
-            />
-            <p className="font-mono text-5xl font-extrabold tabular-nums text-white">
-              {scoreB}
-            </p>
-            <div className="flex justify-center gap-2 pt-1">
-              <button
-                type="button"
-                aria-label="Kurangi skor kanan"
-                onClick={() => setScoreB((v) => Math.max(0, v - 1))}
-                className="h-11 w-11 cursor-pointer rounded-xl bg-white/10 text-xl font-bold text-white active:scale-95"
-              >
-                −
-              </button>
-              <button
-                type="button"
-                aria-label="Tambah skor kanan"
-                onClick={() => setScoreB((v) => v + 1)}
-                className="h-11 w-11 cursor-pointer rounded-xl bg-[#FFD60A] text-xl font-extrabold text-[#0B0F17] active:scale-95"
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          disabled={busyMatch}
-          onClick={() => void handleFinishMatch()}
-          className="mt-4 h-11 w-full cursor-pointer rounded-xl bg-white/12 text-sm font-extrabold text-white transition-colors hover:bg-white/20 disabled:opacity-50"
-        >
-          {busyMatch ? "Menyimpan..." : "Selesai pertandingan"}
-        </button>
-
-        {matchFeedback && (
-          <p className="mt-2 text-center text-xs font-semibold text-emerald-400">
-            {matchFeedback}
-          </p>
-        )}
-
-        {/* Standings & History */}
-        {matches.length > 0 && (
-          <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-300">
-                {playerA || "Pemain 1"} <strong className="font-mono text-[#38BDF8]">{standings.winsA}</strong>
-                {" · "}Seri <strong className="font-mono text-white">{standings.draws}</strong>
-                {" · "}
-                {playerB || "Pemain 2"} <strong className="font-mono text-[#FFD60A]">{standings.winsB}</strong>
-              </span>
-              <button
-                type="button"
-                disabled={busyUndo}
-                onClick={() => void handleUndoLastMatch()}
-                className="cursor-pointer text-xs font-bold text-rose-300 hover:underline disabled:opacity-50"
-              >
-                {busyUndo ? "..." : "Urungkan"}
-              </button>
-            </div>
-
-            <div className="divide-y divide-white/[0.06] text-xs">
-              {matches.map((m) => (
-                <div key={m.id} className="flex items-center justify-between gap-2 py-2">
-                  <span className="truncate text-slate-400">{m.game_title}</span>
-                  <span className="shrink-0 font-mono font-bold text-white">
-                    {m.player_a} {m.score_a} – {m.score_b} {m.player_b}
-                  </span>
-                </div>
-              ))}
-            </div>
           </div>
         )}
       </div>

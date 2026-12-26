@@ -49,7 +49,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Tidak memiliki akses ke tiket ini." }, { status: 403 });
   }
 
-  // Already checked-in -> hide QR completely
   if (booking.status === "checked_in") {
     return NextResponse.json({
       ok: true,
@@ -87,14 +86,49 @@ export async function GET(request: NextRequest) {
     : Math.floor(Date.now() / 1000) + 24 * 3600;
   const expirySec = Math.max(Math.floor(Date.now() / 1000) + 3600, endSec);
 
-  // Random signed token with NO personal data
-  const { token } = signQrToken({
-    k: "booking_checkin",
-    r: String(booking.code),
-    e: expirySec,
-  });
+  // Reuse existing persistent QR token from DB so it NEVER changes until used or cancelled
+  let token: string | null = null;
+  try {
+    const { data: existing } = await admin
+      .from("qr_tokens")
+      .select("token, expires_at")
+      .eq("kind", "booking_checkin")
+      .eq("ref_id", String(booking.code))
+      .is("used_at", null)
+      .maybeSingle();
 
-  // Real scannable QR: pure black on pure white, 4-module quiet zone, zero decoration
+    if (
+      existing?.token &&
+      typeof existing.token === "string" &&
+      Date.parse(String(existing.expires_at)) > Date.now()
+    ) {
+      token = existing.token;
+    }
+  } catch {
+    // Column `token` may not exist yet before migration 0012
+  }
+
+  if (!token) {
+    const generated = signQrToken({
+      k: "booking_checkin",
+      r: String(booking.code),
+      e: expirySec,
+    });
+    token = generated.token;
+
+    // Best-effort persist into qr_tokens (requires migration 0012 for `token` column)
+    await admin
+      .from("qr_tokens")
+      .upsert({
+        token_hash: generated.hash,
+        kind: "booking_checkin",
+        ref_id: String(booking.code),
+        expires_at: new Date(expirySec * 1000).toISOString(),
+        token,
+      })
+      .then(() => undefined, () => undefined);
+  }
+
   const qrDataUrl = await QRCode.toDataURL(token, {
     width: 320,
     margin: 4,
@@ -110,7 +144,9 @@ export async function GET(request: NextRequest) {
     checkedIn: false,
     eligible: true,
     code: booking.code,
-    isCash: String(booking.payment_method ?? "").toLowerCase() === "cash" && booking.payment_status !== "paid",
+    isCash:
+      String(booking.payment_method ?? "").toLowerCase() === "cash" &&
+      booking.payment_status !== "paid",
     qrDataUrl,
   });
 }

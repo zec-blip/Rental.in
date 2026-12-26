@@ -8,6 +8,7 @@ const BookingActionSchema = z.object({
   bookingId: z.string().min(1),
   action: z.enum(["mark_paid", "checkin", "complete", "cancel", "no_show", "extend", "move"]),
   reason: z.string().trim().max(240).optional(),
+  paymentMethod: z.string().trim().max(40).optional(),
   extraMinutes: z.number().int().min(30).max(180).optional(),
   targetStationId: z.string().min(1).optional(),
 });
@@ -28,7 +29,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Payload booking tidak valid." }, { status: 400 });
   }
 
-  const { bookingId, action, reason, extraMinutes, targetStationId } = parsed.data;
+  const { bookingId, action, reason, paymentMethod, extraMinutes, targetStationId } = parsed.data;
   const { data: booking } = await admin
     .from("bookings")
     .select("*")
@@ -47,9 +48,20 @@ export async function PATCH(request: NextRequest) {
   let updates: Record<string, unknown> = {};
 
   if (action === "mark_paid") {
+    const nowIso = new Date().toISOString();
+    const chosenMethod = paymentMethod || String(booking.payment_method ?? "cash");
     updates = {
       payment_status: "paid",
-      paid_at: new Date().toISOString(),
+      payment_method: chosenMethod,
+      paid_at: nowIso,
+      payment_payload: {
+        ...(typeof booking.payment_payload === "object" && booking.payment_payload ? booking.payment_payload : {}),
+        mode: "manual",
+        method: chosenMethod,
+        confirmed_by: auth.session.displayName || auth.session.userId,
+        confirmed_by_id: auth.session.userId,
+        confirmed_at: nowIso,
+      },
       status: booking.status === "pending" ? "confirmed" : booking.status,
     };
   } else if (action === "checkin") {

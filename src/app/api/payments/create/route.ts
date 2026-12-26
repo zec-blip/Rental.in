@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
   ALLOWED_PAYMENT_METHODS,
-  finalizeBookingPayment,
   markBookingPaymentExpired,
 } from "@/lib/payments/bookingPayment";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -258,24 +257,38 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // Default: Server-side persisted Sandbox payment (for direct Supabase testing without external gateway keys)
-  const settled = await finalizeBookingPayment({
-    admin,
-    bookingId,
-    orderId,
-    method: methodId,
-    provider: "sandbox",
-    rawPayload: {
-      mode: "sandbox",
-      confirmed_by: user?.id ?? guestToken ?? "guest",
-      confirmed_at: new Date().toISOString(),
-    },
-  });
+  // Default (tanpa payment gateway): tetap 'pending' / belum bayar sampai kasir menekan "Terima pembayaran"
+  const { error: updErr } = await admin
+    .from("bookings")
+    .update({
+      order_id: orderId,
+      payment_method: methodId,
+      payment_provider: "manual",
+      payment_status: "pending",
+      payment_payload: {
+        mode: "manual",
+        method: methodId,
+        requested_by: user?.id ?? guestToken ?? "guest",
+        requested_at: new Date().toISOString(),
+      },
+    })
+    .eq("id", bookingId);
+
+  if (updErr) {
+    return NextResponse.json(
+      { ok: false, error: "Gagal menyimpan metode pembayaran." },
+      { status: 400 }
+    );
+  }
 
   return NextResponse.json({
     ok: true,
-    mode: "sandbox",
-    ...settled,
+    mode: "manual",
+    paid: false,
+    orderId,
+    method: methodId,
+    amountIdr: bookingAmountIdr,
+    message: "Menunggu konfirmasi pembayaran oleh kasir.",
   });
 }
 

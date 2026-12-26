@@ -5,23 +5,12 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-const ActionSchema = z.discriminatedUnion("action", [
-  z.object({
-    action: z.literal("staff_request"),
-    bookingCode: z.string().trim().min(4).max(24),
-    requestType: z.enum(["stik_tambahan", "ganti_game", "kendala_teknis", "panggil_staf"]),
-    note: z.string().trim().max(200).optional(),
-  }),
-  z.object({
-    action: z.literal("match_record"),
-    bookingCode: z.string().trim().min(4).max(24),
-    gameTitle: z.string().trim().min(1).max(80),
-    playerA: z.string().trim().min(1).max(16),
-    scoreA: z.number().int().min(0).max(999),
-    playerB: z.string().trim().min(1).max(16),
-    scoreB: z.number().int().min(0).max(999),
-  }),
-]);
+const StaffRequestSchema = z.object({
+  action: z.literal("staff_request"),
+  bookingCode: z.string().trim().min(4).max(24),
+  requestType: z.enum(["stik_tambahan", "ganti_game", "kendala_teknis", "panggil_staf"]),
+  note: z.string().trim().max(200).optional(),
+});
 
 async function resolveBookingAccess(code: string) {
   const supabase = await getSupabaseServerClient();
@@ -54,7 +43,7 @@ async function resolveBookingAccess(code: string) {
 
 export async function GET(request: NextRequest) {
   if (!isSupabaseConfigured()) {
-    return NextResponse.json({ ok: true, requests: [], matches: [] });
+    return NextResponse.json({ ok: true, requests: [] });
   }
   const code = request.nextUrl.searchParams.get("code")?.trim();
   if (!code) {
@@ -67,25 +56,16 @@ export async function GET(request: NextRequest) {
   }
 
   const { admin, booking } = resolved;
-  const [reqRes, matchRes] = await Promise.all([
-    admin
-      .from("staff_requests")
-      .select("*")
-      .eq("booking_id", booking.id)
-      .order("created_at", { ascending: false })
-      .limit(15),
-    admin
-      .from("match_records")
-      .select("*")
-      .eq("booking_id", booking.id)
-      .order("created_at", { ascending: false })
-      .limit(30),
-  ]);
+  const { data } = await admin
+    .from("staff_requests")
+    .select("*")
+    .eq("booking_id", booking.id)
+    .order("created_at", { ascending: false })
+    .limit(15);
 
   return NextResponse.json({
     ok: true,
-    requests: reqRes.data ?? [],
-    matches: matchRes.data ?? [],
+    requests: data ?? [],
   });
 }
 
@@ -98,7 +78,7 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => null);
-  const parsed = ActionSchema.safeParse(body);
+  const parsed = StaffRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: parsed.error.issues[0]?.message ?? "Data tidak valid." },
@@ -119,49 +99,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (parsed.data.action === "staff_request") {
-    // Prevent duplicate rapid spam of the same open request type
-    const { data: openExisting } = await admin
-      .from("staff_requests")
-      .select("id, status")
-      .eq("booking_id", booking.id)
-      .eq("request_type", parsed.data.requestType)
-      .in("status", ["pending", "in_progress"])
-      .limit(1);
+  const { data: openExisting } = await admin
+    .from("staff_requests")
+    .select("id, status")
+    .eq("booking_id", booking.id)
+    .eq("request_type", parsed.data.requestType)
+    .in("status", ["pending", "in_progress"])
+    .limit(1);
 
-    if (openExisting && openExisting.length > 0) {
-      return NextResponse.json(
-        { ok: false, error: "Permintaan yang sama sedang diproses staf." },
-        { status: 409 }
-      );
-    }
-
-    const { data, error } = await admin
-      .from("staff_requests")
-      .insert({
-        booking_id: booking.id,
-        station_id: booking.station_id,
-        request_type: parsed.data.requestType,
-        note: parsed.data.note ?? null,
-      })
-      .select("*")
-      .single();
-
-    if (error) {
-      return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
-    }
-    return NextResponse.json({ ok: true, request: data });
+  if (openExisting && openExisting.length > 0) {
+    return NextResponse.json(
+      { ok: false, error: "Permintaan yang sama sedang diproses staf." },
+      { status: 409 }
+    );
   }
 
   const { data, error } = await admin
-    .from("match_records")
+    .from("staff_requests")
     .insert({
       booking_id: booking.id,
-      game_title: parsed.data.gameTitle,
-      player_a: parsed.data.playerA,
-      score_a: parsed.data.scoreA,
-      player_b: parsed.data.playerB,
-      score_b: parsed.data.scoreB,
+      station_id: booking.station_id,
+      request_type: parsed.data.requestType,
+      note: parsed.data.note ?? null,
     })
     .select("*")
     .single();
@@ -169,33 +128,5 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
   }
-  return NextResponse.json({ ok: true, match: data });
-}
-
-export async function DELETE(request: NextRequest) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ ok: false, error: "Mode demo lokal." }, { status: 501 });
-  }
-  const code = request.nextUrl.searchParams.get("code")?.trim();
-  const matchId = request.nextUrl.searchParams.get("matchId")?.trim();
-  if (!code || !matchId) {
-    return NextResponse.json({ ok: false, error: "Parameter tidak lengkap." }, { status: 400 });
-  }
-
-  const resolved = await resolveBookingAccess(code);
-  if ("error" in resolved) {
-    return NextResponse.json({ ok: false, error: resolved.error }, { status: resolved.status });
-  }
-
-  const { admin, booking } = resolved;
-  const { error } = await admin
-    .from("match_records")
-    .delete()
-    .eq("id", matchId)
-    .eq("booking_id", booking.id);
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: "Gagal membatalkan catatan skor." }, { status: 400 });
-  }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, request: data });
 }

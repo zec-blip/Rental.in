@@ -305,6 +305,9 @@ function BookingTicketContent() {
     const json = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       error?: string;
+      paid?: boolean;
+      mode?: string;
+      message?: string;
       redirectUrl?: string | null;
       orderId?: string;
       paidAt?: string;
@@ -324,9 +327,20 @@ function BookingTicketContent() {
     if (json.orderId) setOrderIdOverride(json.orderId);
     if (json.paidAt) setPaidAtOverride(fmtDateTime(json.paidAt));
     await refreshVenueData();
+
+    // Without payment gateway, booking stays unpaid until cashier confirms
+    if (json.mode === "manual" && json.paid === false) {
+      setPaymentError(
+        json.message ?? "Metode tersimpan. Status: Belum bayar — silakan bayar di kasir."
+      );
+      return;
+    }
   };
 
   const handlePaymentDone = () => {
+    if (booking.payment_status !== "paid" && booking.status !== "confirmed" && booking.status !== "checked_in") {
+      return;
+    }
     if (!paidAtOverride) {
       setPaidAtOverride(fmtDateTime(new Date()));
     }
