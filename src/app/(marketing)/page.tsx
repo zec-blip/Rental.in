@@ -26,8 +26,8 @@ const ROTATING_TEXTS = [
 
 const FAQS = [
   {
-    q: "Apakah harus bayar DP online dulu?",
-    a: "Tidak perlu. Kunci meja untuk dapat kode booking 6 huruf, lalu bayar langsung di kasir saat datang (tunai atau QRIS).",
+    q: "Bagaimana cara bayar booking meja?",
+    a: "Semua booking dibayar lunas secara online lewat QRIS. Setelah pembayaran terkonfirmasi, kode booking dan QR check-in langsung aktif untuk ditunjukkan saat datang.",
   },
   {
     q: "Bagaimana cara cek game yang tersedia di tiap meja?",
