@@ -403,35 +403,35 @@ export function AdminReportView({
         </div>
       </div>
 
-      {/* Single-row KPI strip (ZERO cards, ZERO borders) */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:grid-cols-7">
-        <div className="lg:col-span-2">
+      {/* Single-row KPI strip (ZERO cards, ZERO borders, generous spacing, zero overlap) */}
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-5">
+        <div className="min-w-0">
           <p className="text-xs text-[#8B93A3]">Total Pendapatan (Lunas)</p>
-          <p className="mt-1 font-mono text-3xl font-bold text-white">{formatRupiah(totalRev)}</p>
-          <p className="mt-0.5 text-[11px] text-[#34D399]">{deltaLabel(totalRev, prevTotalRev)} vs periode lalu</p>
+          <p className="mt-1 whitespace-nowrap font-mono text-3xl font-bold text-white">{formatRupiah(totalRev)}</p>
+          <p className="mt-0.5 whitespace-nowrap text-[11px] text-[#34D399]">{deltaLabel(totalRev, prevTotalRev)} vs periode lalu</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-[#8B93A3]">PS</p>
-          <p className="mt-1 font-mono text-lg font-bold text-[#38BDF8]">{formatRupiah(psRev)}</p>
-          <p className="mt-0.5 text-[11px] text-[#8B93A3]">{deltaLabel(psRev, prevPsRev)}</p>
+          <p className="mt-1 whitespace-nowrap font-mono text-lg font-bold text-[#38BDF8]">{formatRupiah(psRev)}</p>
+          <p className="mt-0.5 whitespace-nowrap text-[11px] text-[#8B93A3]">{deltaLabel(psRev, prevPsRev)}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-[#8B93A3]">Tal.Food</p>
-          <p className="mt-1 font-mono text-lg font-bold text-[#FFD60A]">{formatRupiah(foodRev)}</p>
-          <p className="mt-0.5 text-[11px] text-[#8B93A3]">{deltaLabel(foodRev, prevFoodRev)}</p>
+          <p className="mt-1 whitespace-nowrap font-mono text-lg font-bold text-[#FFD60A]">{formatRupiah(foodRev)}</p>
+          <p className="mt-0.5 whitespace-nowrap text-[11px] text-[#8B93A3]">{deltaLabel(foodRev, prevFoodRev)}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-[#8B93A3]">Booking</p>
-          <p className="mt-1 font-mono text-lg font-bold text-white">{curBookings.length}</p>
-          <p className="mt-0.5 text-[11px] text-[#8B93A3]">{deltaLabel(curBookings.length, prevBookings.length)}</p>
+          <p className="mt-1 whitespace-nowrap font-mono text-lg font-bold text-white">{curBookings.length}</p>
+          <p className="mt-0.5 whitespace-nowrap text-[11px] text-[#8B93A3]">{deltaLabel(curBookings.length, prevBookings.length)}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-[#8B93A3]">Rata-rata / Tx</p>
-          <p className="mt-1 font-mono text-lg font-bold text-white">{formatRupiah(avgTx)}</p>
+          <p className="mt-1 whitespace-nowrap font-mono text-lg font-bold text-white">{formatRupiah(avgTx)}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-[#8B93A3]">Belum dibayar</p>
-          <p className="mt-1 font-mono text-lg font-bold text-[#F87171]">{formatRupiah(unpaidTotal)}</p>
+          <p className="mt-1 whitespace-nowrap font-mono text-lg font-bold text-[#F87171]">{formatRupiah(unpaidTotal)}</p>
         </div>
       </div>
 
