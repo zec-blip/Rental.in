@@ -1469,18 +1469,24 @@ export default function InternalAdminPage() {
         </div>
       )}
 
-      {/* Action Feedback Toast */}
+      {/* Minimal floating action toast (NO card/border banner) */}
       {actionMsg && (
-        <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3.5 py-2.5 text-xs font-bold text-[#CFE8FF]">
-          <span>{actionMsg}</span>
+        <motion.div
+          initial={{ opacity: 0, y: 12, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed bottom-20 left-1/2 z-[150] flex max-w-[90vw] -translate-x-1/2 items-center gap-3 rounded-full bg-[#171E2C] px-4 py-2.5 text-xs font-semibold text-white shadow-2xl md:bottom-6"
+        >
+          <span className="h-2 w-2 shrink-0 rounded-full bg-[#38BDF8]" />
+          <span className="truncate">{actionMsg}</span>
           <button
             type="button"
             onClick={() => setActionMsg(null)}
-            className="cursor-pointer text-[11px] opacity-70 hover:opacity-100"
+            className="shrink-0 cursor-pointer text-[11px] font-bold text-[#8B93A3] hover:text-white"
           >
             Tutup
           </button>
-        </div>
+        </motion.div>
       )}
 
       {/* Full-screen Scan Result Overlay */}
